@@ -199,7 +199,7 @@ In `examples/Compound`.
 | [Invoicing](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) | One model, an FMX client, an LCL client, console runners and tests, on SQLite or XML | Yes: [FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/FMX) (Delphi), [LCL](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) and [Zeos](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/Zeos) (Lazarus) |
 | [ASP](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ASP) | An object space served over HTTP by an ISAPI extension | Yes, Delphi, Windows |
 | [Conway](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Conway) | Game of Life computed entirely by OCL derivations | Yes, Delphi VCL, no database |
-| [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Nearly every Bold-aware VCL feature in one form | `.dpr`, FireDAC |
+| [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Nearly every Bold-aware VCL feature in one form | Builds, Delphi VCL (`.dproj`); FireDAC on PostgreSQL or SQL Server |
 | [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | The Building demo with the object space in a COM server | `.dpr`, IBX, COM |
 | [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Remote navigation compared with a COM service object | `.dpr`, IBX, COM |
 | [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |

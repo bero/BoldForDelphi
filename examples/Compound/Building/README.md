@@ -11,8 +11,10 @@ demonstrates exactly one thing.
 
 ## Running it
 
-Open `BldOwn.dpr`. There is no `.dproj`, so the IDE will create one. It is a VCL
-application, so it runs on Windows only.
+Open `BldOwn.dproj`. Its search path points at the repository's `Source`
+folders, so the example builds from this repository whatever Bold the IDE's
+library path holds. It is a VCL application for Win32 and Win64, so it runs on
+Windows only.
 
 This demo needs a database and there is no `.ini` file; the connection settings
 live in `Datamod.dfm`. As shipped, `BoldPersistenceHandleDB1.DatabaseAdapter`
@@ -194,7 +196,9 @@ the system to watch what the mapper actually issues.
 
 | File | What it holds |
 | --- | --- |
+| `BldOwn.dproj` | the Delphi project: Win32 and Win64, search path into the repository's `Source` |
 | `BldOwn.dpr` | data module, main form, and the person auto form |
+| `BldOwn.res`, `BldOwn_Icon.ico` | the program's resources and its icon |
 | `Datamod.pas` / `.dfm` | the model, the system and persistence handles, both FireDAC adapters, the two validators, the shared renderers, the filter and the comparer |
 | `Mainform.pas` / `.dfm` | everything else: the grids, the renderers written on the form, undo, logging, the DB actions |
 | `PersonAutoFormUnit.pas` / `.dfm` | the auto form, with a `TBoldFormSaver` |
