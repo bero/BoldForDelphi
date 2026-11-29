@@ -272,6 +272,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   **Action needed:** a unit that declares a `TBoldPersistenceProgressNotifier`
   adds `BoldPersistenceProgressNotifier` to its uses clause; the IDE does so
   when the form is saved. Forms load unchanged, the class name is the same.
+- `BoldSnooperHandle` and `BoldIDAdderHandle` import no dialog unit (#117).
+  The snooper handle's design-time note that `MachineName` moved to
+  `TBoldPropagatorHandleCom` goes through `BoldEffectiveEnvironment.InformUser`;
+  in the IDE that is a plain message box, without the warning icon.
+  `BoldIDAdderHandle` listed `Dialogs` without using it.
 - `TBoldExternalObjectSpaceEventHandler` has its `PropagatorHandle` property
   only on Windows, where the COM propagator exists. So `BoldExternalObjectSpaceEventHandler`
   and `BoldExpressionSubscriber` (`TExpressionSubscriber` listens to the handler)

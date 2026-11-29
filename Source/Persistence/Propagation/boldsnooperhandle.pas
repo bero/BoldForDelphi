@@ -62,11 +62,10 @@ implementation
 
 uses
   System.SysUtils,
-  System.UITypes,
-  VCL.Dialogs,
 
   BoldCoreConsts,
   BoldDefs,
+  BoldEnvironment,
   BoldPersistenceHandlePassThrough;
 
 function TBoldSnooperHandle.CreatePersistenceController: TBoldPersistenceController;
@@ -171,8 +170,8 @@ procedure TBoldSnooperHandle.ReadObsoleteProperty(Reader: TReader;
   const PropertyName, NewPropertyName, OldPropertyValue, ComponentName: string);
 begin
   if (csDesigning in ComponentState) then
-    MessageDlg(Format(sMovedToComponent,
-                      [ClassName, PropertyName, ComponentName, NewPropertyName, OldPropertyValue]), mtWarning, [mbOK], 0);
+    BoldEffectiveEnvironment.InformUser(Format(sMovedToComponent,
+      [ClassName, PropertyName, ComponentName, NewPropertyName, OldPropertyValue]));
 end;
 
 function TBoldSnooperHandle.GetIsLoaded: Boolean;

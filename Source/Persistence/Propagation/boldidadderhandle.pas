@@ -42,7 +42,6 @@ type
 implementation
 
 uses
-  Dialogs,
   SysUtils,
 
   BoldCoreConsts,
