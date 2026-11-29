@@ -61,7 +61,7 @@ type
     procedure HandleDesigntimeException(Sender: TObject); override;
     procedure UpdateDesigner(Sender: TObject); override;
     function IsFormOrDataModule(Sender: TObject): Boolean;override;
-    function AskUser(const Text: string): Boolean; override;
+    function AskUser(const Text: string): Boolean; overload; override;
     function QueryUser(const Title, Query: string): TBoldQueryResult; override;
     procedure InformUser(const Text: string); overload; override;
     procedure ProcessMessages; override;

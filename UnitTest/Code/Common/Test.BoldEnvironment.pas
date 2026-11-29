@@ -17,6 +17,7 @@ type
     procedure TestFreestandingAskUserNamesEnvironmentUnit;
     procedure TestFreestandingQueryUserNamesEnvironmentUnit;
     procedure TestInformUserFormatsArguments;
+    procedure TestAskUserFormatsArguments;
   end;
 
 implementation
@@ -27,14 +28,21 @@ uses
   BoldQueue;
 
 type
-  // Records what it is told instead of showing or logging it
-  TInformUserRecorder = class(TBoldFreestandingEnvironmentConfiguration)
+  // Records what it would show the user instead of showing or logging it
+  TUserDialogRecorder = class(TBoldFreestandingEnvironmentConfiguration)
   public
     LastText: string;
+    function AskUser(const Text: string): Boolean; overload; override;
     procedure InformUser(const Text: string); overload; override;
   end;
 
-procedure TInformUserRecorder.InformUser(const Text: string);
+function TUserDialogRecorder.AskUser(const Text: string): Boolean;
+begin
+  LastText := Text;
+  Result := True;
+end;
+
+procedure TUserDialogRecorder.InformUser(const Text: string);
 begin
   LastText := Text;
 end;
@@ -156,16 +164,35 @@ end;
 // environment's own InformUser, also through a descendant that overrides it.
 procedure TTestBoldEnvironment.TestInformUserFormatsArguments;
 var
-  Recorder: TInformUserRecorder;
+  Recorder: TUserDialogRecorder;
   Configuration: TBoldEnvironmentConfiguration;
 begin
-  Recorder := TInformUserRecorder.Create;
+  Recorder := TUserDialogRecorder.Create;
   try
     Configuration := Recorder;
     Configuration.InformUser('%s.%s has moved (%d)', ['TFoo', 'Bar', 2]);
     Assert.AreEqual('TFoo.Bar has moved (2)', Recorder.LastText, 'Through the base class');
     Recorder.InformUser('Old value was "%s"', ['x']);
     Assert.AreEqual('Old value was "x"', Recorder.LastText, 'Through the descendant');
+  finally
+    Recorder.Free;
+  end;
+end;
+
+// The overload with format arguments formats the question, passes it to the
+// environment's own AskUser and returns its answer.
+procedure TTestBoldEnvironment.TestAskUserFormatsArguments;
+var
+  Recorder: TUserDialogRecorder;
+  Configuration: TBoldEnvironmentConfiguration;
+begin
+  Recorder := TUserDialogRecorder.Create;
+  try
+    Configuration := Recorder;
+    Assert.IsTrue(Configuration.AskUser('Delete %d rows of %s?', [3, 'TFoo']), 'Answer through the base class');
+    Assert.AreEqual('Delete 3 rows of TFoo?', Recorder.LastText, 'Through the base class');
+    Assert.IsTrue(Recorder.AskUser('Drop table %s?', ['Bar']), 'Answer through the descendant');
+    Assert.AreEqual('Drop table Bar?', Recorder.LastText, 'Through the descendant');
   finally
     Recorder.Free;
   end;

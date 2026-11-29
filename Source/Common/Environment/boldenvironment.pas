@@ -53,7 +53,9 @@ type
     procedure HandleDesigntimeException(Sender: TObject); virtual;
     procedure UpdateDesigner(Sender: TObject); virtual;
     function IsFormOrDataModule(Sender: TObject): Boolean; virtual;
-    function AskUser(const Text: string): Boolean; virtual;
+    function AskUser(const Text: string): Boolean; overload; virtual;
+    // Formats Text with Args, as Format does, and passes the result to AskUser
+    function AskUser(const Text: string; const Args: array of const): Boolean; overload;
     function QueryUser(const Title, Query: string): TBoldQueryResult; virtual;
     procedure InformUser(const Text: string); overload; virtual;
     // Formats Text with Args, as Format does, and passes the result to InformUser
@@ -188,6 +190,11 @@ end;
 function TBoldEnvironmentConfiguration.AskUser(const Text: string): Boolean;
 begin
   raise UnsupportedError('AskUser');
+end;
+
+function TBoldEnvironmentConfiguration.AskUser(const Text: string; const Args: array of const): Boolean;
+begin
+  Result := AskUser(Format(Text, Args));
 end;
 
 function TBoldEnvironmentConfiguration.QueryUser(const Title, Query: string): TBoldQueryResult;
