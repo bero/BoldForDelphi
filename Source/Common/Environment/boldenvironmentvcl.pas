@@ -62,7 +62,7 @@ type
     procedure UpdateDesigner(Sender: TObject); override;
     function IsFormOrDataModule(Sender: TObject): Boolean;override;
     function AskUser(const Text: string): Boolean; overload; override;
-    function QueryUser(const Title, Query: string): TBoldQueryResult; override;
+    function QueryUser(const Title, Query: string): TBoldQueryResult; overload; override;
     procedure InformUser(const Text: string); overload; override;
     procedure ProcessMessages; override;
     procedure BringToFront; override;

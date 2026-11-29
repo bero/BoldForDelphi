@@ -396,7 +396,7 @@ var
     if not IsBoldTable and (not PSParams.IgnoreUnknownTables) and
       not BoldCleanDatabaseForced and
       not (Query in [qrYesAll, qrNoAll]) then
-        Query := BoldEffectiveEnvironment.QueryUser(sDeleteTable, Format(sDeleteNonBoldTable, [TableNameList[i]]));
+        Query := BoldEffectiveEnvironment.QueryUser(sDeleteTable, sDeleteNonBoldTable, [TableNameList[i]]);
 
     MayDelete := ((Query in [qrYes, qrYesAll]) or BoldCleanDatabaseForced) and (not PSParams.IgnoreUnknownTables);
 

@@ -374,7 +374,7 @@ begin
       if MappingInfo.GetDbTypeMapping(ObjectMapper.ExpressionName) = NO_CLASS then
       begin
         if QueryRes <> qrYesAll then
-          QueryRes := BoldEffectiveEnvironment.QueryUser(sMissingID, format(sAnIDWasMissing, [ObjectMapper.ExpressionName]));
+          QueryRes := BoldEffectiveEnvironment.QueryUser(sMissingID, sAnIDWasMissing, [ObjectMapper.ExpressionName]);
 
         if QueryRes in [qrYesAll, qrYes] then
         begin

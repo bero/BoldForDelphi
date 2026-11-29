@@ -18,6 +18,7 @@ type
     procedure TestFreestandingQueryUserNamesEnvironmentUnit;
     procedure TestInformUserFormatsArguments;
     procedure TestAskUserFormatsArguments;
+    procedure TestQueryUserFormatsArguments;
   end;
 
 implementation
@@ -31,8 +32,10 @@ type
   // Records what it would show the user instead of showing or logging it
   TUserDialogRecorder = class(TBoldFreestandingEnvironmentConfiguration)
   public
+    LastTitle: string;
     LastText: string;
     function AskUser(const Text: string): Boolean; overload; override;
+    function QueryUser(const Title, Query: string): TBoldQueryResult; overload; override;
     procedure InformUser(const Text: string); overload; override;
   end;
 
@@ -40,6 +43,13 @@ function TUserDialogRecorder.AskUser(const Text: string): Boolean;
 begin
   LastText := Text;
   Result := True;
+end;
+
+function TUserDialogRecorder.QueryUser(const Title, Query: string): TBoldQueryResult;
+begin
+  LastTitle := Title;
+  LastText := Query;
+  Result := qrYesAll;
 end;
 
 procedure TUserDialogRecorder.InformUser(const Text: string);
@@ -193,6 +203,27 @@ begin
     Assert.AreEqual('Delete 3 rows of TFoo?', Recorder.LastText, 'Through the base class');
     Assert.IsTrue(Recorder.AskUser('Drop table %s?', ['Bar']), 'Answer through the descendant');
     Assert.AreEqual('Drop table Bar?', Recorder.LastText, 'Through the descendant');
+  finally
+    Recorder.Free;
+  end;
+end;
+
+// The overload with format arguments formats the query, not the title, passes
+// both to the environment's own QueryUser and returns its answer.
+procedure TTestBoldEnvironment.TestQueryUserFormatsArguments;
+var
+  Recorder: TUserDialogRecorder;
+  Configuration: TBoldEnvironmentConfiguration;
+begin
+  Recorder := TUserDialogRecorder.Create;
+  try
+    Configuration := Recorder;
+    Assert.IsTrue(Configuration.QueryUser('Delete 100%', 'Delete table %s?', ['Foo']) = qrYesAll, 'Answer through the base class');
+    Assert.AreEqual('Delete 100%', Recorder.LastTitle, 'Title through the base class, not formatted');
+    Assert.AreEqual('Delete table Foo?', Recorder.LastText, 'Query through the base class');
+    Assert.IsTrue(Recorder.QueryUser('Missing ID', 'No ID for %s (%d)', ['TBar', 7]) = qrYesAll, 'Answer through the descendant');
+    Assert.AreEqual('Missing ID', Recorder.LastTitle, 'Title through the descendant');
+    Assert.AreEqual('No ID for TBar (7)', Recorder.LastText, 'Query through the descendant');
   finally
     Recorder.Free;
   end;

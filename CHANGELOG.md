@@ -194,14 +194,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `ApplyClassValues`, `AddClass(Values)`, `GetSuperclassNames`, the same for
   attributes,
   `GetTypeNames`).
-- `TBoldEnvironmentConfiguration.InformUser` and `AskUser` have an overload
-  that takes the arguments of `Format`:
+- `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
+  an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and
-  passes it to the environment's `InformUser`, and `AskUser(sQuestion, [Value])`
-  does the same and returns the answer. Bold's environments (VCL, LCL,
-  freestanding) declare their overrides `overload; override;`; an override
-  without the directive keeps working. `BoldFileHandler` and
-  `BoldSnooperHandle` call the `InformUser` overload.
+  passes it to the environment's `InformUser`; `AskUser(sQuestion, [Value])`
+  and `QueryUser(sTitle, sQuery, [Value])` do the same and return the answer
+  (`QueryUser` formats the query, not the title). Bold's environments (VCL,
+  LCL, freestanding) declare their overrides `overload; override;`; an override
+  without the directive keeps working. `BoldFileHandler`, `BoldSnooperHandle`,
+  `BoldPSDescriptionsSQL` and `BoldDbStructureValidator` call the overloads.
 
 ### Changed
 - The Free Pascal builds compile Bold without warnings; a clean build of the

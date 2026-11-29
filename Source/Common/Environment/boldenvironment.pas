@@ -56,7 +56,9 @@ type
     function AskUser(const Text: string): Boolean; overload; virtual;
     // Formats Text with Args, as Format does, and passes the result to AskUser
     function AskUser(const Text: string; const Args: array of const): Boolean; overload;
-    function QueryUser(const Title, Query: string): TBoldQueryResult; virtual;
+    function QueryUser(const Title, Query: string): TBoldQueryResult; overload; virtual;
+    // Formats Query (not Title) with Args, as Format does, and passes both to QueryUser
+    function QueryUser(const Title, Query: string; const Args: array of const): TBoldQueryResult; overload;
     procedure InformUser(const Text: string); overload; virtual;
     // Formats Text with Args, as Format does, and passes the result to InformUser
     procedure InformUser(const Text: string; const Args: array of const); overload;
@@ -200,6 +202,11 @@ end;
 function TBoldEnvironmentConfiguration.QueryUser(const Title, Query: string): TBoldQueryResult;
 begin
   raise UnsupportedError('QueryUser');
+end;
+
+function TBoldEnvironmentConfiguration.QueryUser(const Title, Query: string; const Args: array of const): TBoldQueryResult;
+begin
+  Result := QueryUser(Title, Format(Query, Args));
 end;
 
 procedure TBoldEnvironmentConfiguration.InformUser(const Text: string);
