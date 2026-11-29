@@ -113,7 +113,8 @@ function InstallableFormsRegistry: TBoldInstallableFormsRegistry;
 implementation
 
 uses
-  SysUtils,
+  System.Types,
+  System.SysUtils,
   BoldSystem,
   BoldAFP,
   BoldHashIndexes;

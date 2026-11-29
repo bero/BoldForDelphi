@@ -61,8 +61,9 @@ type
 implementation
 
 uses
-  Dialogs,
-  SysUtils,
+  System.SysUtils,
+  System.UITypes,
+  VCL.Dialogs,
 
   BoldCoreConsts,
   BoldDefs,
