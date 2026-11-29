@@ -423,8 +423,8 @@ object DataModule1: TDataModule1
     SQLDatabaseConfig.CreateDatabaseTemplate = 'CREATE DATABASE <DatabaseName>'
     SQLDatabaseConfig.DropDatabaseTemplate = 'DROP DATABASE <DatabaseName>'
     SQLDatabaseConfig.DatabaseExistsTemplate = 
-      'select exists(SELECT datname FROM pg_catalog.pg_database WHERE l' +
-      'ower(datname) = lower('#39'<DatabaseName>'#39'));'
+      'SELECT datname FROM pg_catalog.pg_database WHERE lower(datname) ' +
+      '= lower('#39'<DatabaseName>'#39')'
     SQLDatabaseConfig.DropColumnTemplate = 'ALTER TABLE <TableName> DROP <ColumnName>'
     SQLDatabaseConfig.DropTableTemplate = 'DROP TABLE <TableName>'
     SQLDatabaseConfig.DropIndexTemplate = 'DROP INDEX <IndexName>'
@@ -582,8 +582,8 @@ object DataModule1: TDataModule1
     SQLDatabaseConfig.CreateDatabaseTemplate = 'USE MASTER;GO;CREATE DATABASE <DatabaseName>'
     SQLDatabaseConfig.DropDatabaseTemplate = 'DROP DATABASE <DatabaseName>'
     SQLDatabaseConfig.DatabaseExistsTemplate = 
-      'IF EXISTS (SELECT name FROM master.sys.databases WHERE name = N'#39 +
-      '<DatabaseName>'#39')'
+      'SELECT name FROM master.sys.databases WHERE name = N'#39'<DatabaseNa' +
+      'me>'#39
     SQLDatabaseConfig.DropColumnTemplate = 
       'DECLARE @CONSTRAINTNAME NVARCHAR(200) SELECT @CONSTRAINTNAME=OD.' +
       'NAME   FROM   SYSOBJECTS OT, SYSCOLUMNS C, SYSOBJECTS OD   WHERE' +

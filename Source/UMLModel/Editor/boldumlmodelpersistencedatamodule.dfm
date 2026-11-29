@@ -49,8 +49,8 @@ object dmBoldUMLModelPersistence: TdmBoldUMLModelPersistence
     SQLDatabaseConfig.CreateDatabaseTemplate = 'USE MASTER;GO;CREATE DATABASE <DatabaseName>'
     SQLDatabaseConfig.DropDatabaseTemplate = 'DROP DATABASE <DatabaseName>'
     SQLDatabaseConfig.DatabaseExistsTemplate = 
-      'IF EXISTS (SELECT name FROM master.sys.databases WHERE name = N'#39 +
-      '<DatabaseName>'#39')'
+      'SELECT name FROM master.sys.databases WHERE name = N'#39'<DatabaseNa' +
+      'me>'#39
     SQLDatabaseConfig.DropColumnTemplate = 
       'DECLARE @CONSTRAINTNAME NVARCHAR(200) SELECT @CONSTRAINTNAME=OD.' +
       'NAME   FROM   SYSOBJECTS OT, SYSCOLUMNS C, SYSOBJECTS OD   WHERE' +

@@ -383,6 +383,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   "exists". So `CreateDatabase` with `DropExisting` tried to drop a database
   that was not there. The template now selects the name, as the other engines'
   templates do.
+  Two dfm files still stored older templates, which override the library's:
+  the Building example (`select exists(...)` for PostgreSQL, and for SQL Server
+  `IF EXISTS (...)` with no statement after it, the library's template until
+  2024) and the SQL Server adapter of the UML model editor's persistence data
+  module (`boldumlmodelpersistencedatamodule.dfm`). They now store the
+  library's current templates.
 - `TBase64.DecodeData` (`BoldBase64`) under Free Pascal on Windows decoded
   every byte from 128 up as `?`, so binary data that `BoldXMLStreaming`
   writes as base64, such as blobs in the XML file persistence, came back
