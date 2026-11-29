@@ -2320,7 +2320,242 @@ begin
   Assert.Pass('Publisher destroyed cleanly with NeedsPacking=true');
 end;
 
+type
+  ETestDeferredEventRaised = class(Exception);
+
+  { TBoldPublisher brackets every notification with StartNotify/EndNotify and runs
+    deferred events only once that nesting is back at zero. These tests pin that a
+    subscriber answering a query with False leaves the nesting balanced, that a
+    deferred event which raises does not stop later deferred events from running,
+    and that a destroyed publisher leaves no PackSubscriptions queued for itself.
+    No database. }
+  TTestBoldPublisherExceptionSafety = class(TBoldTestCase)
+  private
+    fPublisherOwner: TBoldSubscribableObject;
+    fSubscriber: TBoldExtendedPassthroughSubscriber;
+    fProbeFired: Integer;
+    fEventToQueue: TNotifyEvent;
+    procedure QueueOnReceive(Originator: TObject; OriginalEvent: TBoldEvent;
+      RequestedEvent: TBoldRequestedEvent; const Args: array of const);
+    function AnswerNo(Originator: TObject; OriginalEvent: TBoldEvent;
+      RequestedEvent: TBoldRequestedEvent; const Args: array of const; Subscriber: TBoldSubscriber): Boolean;
+    procedure Probe(Sender: TObject);
+    procedure RaiseOnDequeue(Sender: TObject);
+    function DeferredEventRunsImmediately: Boolean;
+    function DeferredEventRunsAfterNotification: Boolean;
+    procedure ForceDequeuePostNotify;
+    procedure RestoreNotificationNesting;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure TestSendQuery_RestoresNotificationNestingWhenSubscriberAnswersFalse;
+    procedure TestEndNotify_RunsLaterDeferredEventsAfterADeferredEventRaised;
+    procedure TestBoldForcedDequeuePostNotify_RunsLaterDeferredEventsAfterADeferredEventRaised;
+    procedure TestPublisherDestroy_DropsItsQueuedPackSubscriptions;
+  end;
+
+procedure TTestBoldPublisherExceptionSafety.SetUp;
+begin
+  inherited;
+  fProbeFired := 0;
+  fEventToQueue := nil;
+  RestoreNotificationNesting;
+  fPublisherOwner := TBoldSubscribableObject.Create;
+end;
+
+procedure TTestBoldPublisherExceptionSafety.TearDown;
+begin
+  FreeAndNil(fSubscriber);
+  FreeAndNil(fPublisherOwner);
+  RestoreNotificationNesting;
+  inherited;
+end;
+
+procedure TTestBoldPublisherExceptionSafety.QueueOnReceive(Originator: TObject; OriginalEvent: TBoldEvent;
+  RequestedEvent: TBoldRequestedEvent; const Args: array of const);
+begin
+  BoldAddEventToPostNotifyQueue(fEventToQueue, Self, Self);
+end;
+
+function TTestBoldPublisherExceptionSafety.AnswerNo(Originator: TObject; OriginalEvent: TBoldEvent;
+  RequestedEvent: TBoldRequestedEvent; const Args: array of const; Subscriber: TBoldSubscriber): Boolean;
+begin
+  Result := False;
+end;
+
+procedure TTestBoldPublisherExceptionSafety.Probe(Sender: TObject);
+begin
+  Inc(fProbeFired);
+end;
+
+procedure TTestBoldPublisherExceptionSafety.RaiseOnDequeue(Sender: TObject);
+begin
+  raise ETestDeferredEventRaised.Create('deferred event raised while the post-notify queue drained (unit test)');
+end;
+
+// A deferred event runs at once only while the notification nesting is zero;
+// otherwise it is queued.
+function TTestBoldPublisherExceptionSafety.DeferredEventRunsImmediately: Boolean;
+var
+  Before: Integer;
+begin
+  Before := fProbeFired;
+  BoldAddEventToPostNotifyQueue(Probe, Self, Self);
+  Result := fProbeFired = Before + 1;
+end;
+
+// Queues the probe inside a notification through the QueueOnReceive subscriber;
+// it runs only if that notification's EndNotify drains the post-notify queue.
+function TTestBoldPublisherExceptionSafety.DeferredEventRunsAfterNotification: Boolean;
+var
+  Before: Integer;
+begin
+  fEventToQueue := Probe;
+  Before := fProbeFired;
+  fPublisherOwner.SendExtendedEvent(beValueChanged, []);
+  Result := fProbeFired = Before + 1;
+end;
+
+procedure TTestBoldPublisherExceptionSafety.ForceDequeuePostNotify;
+var
+  Publisher: TBoldPublisher;
+begin
+  Publisher := nil;
+  Publisher := TBoldPublisher.Create(Publisher);
+  try
+    Publisher.BoldForcedDequeuePostNotify;
+  finally
+    Publisher.Free;
+  end;
+end;
+
+// A leaked nesting level would starve every later test of deferred events, so
+// give leaked levels back (at most a few) until deferred events run at once
+// again. The forced dequeue then runs any probe this fixture left queued, also
+// when the post-notify flag was left set and reaching zero no longer drains.
+procedure TTestBoldPublisherExceptionSafety.RestoreNotificationNesting;
+var
+  i: Integer;
+begin
+  i := 0;
+  while (not DeferredEventRunsImmediately) and (i < 3) do
+  begin
+    TBoldPublisher.EndNotify;
+    Inc(i);
+  end;
+  ForceDequeuePostNotify;
+end;
+
+procedure TTestBoldPublisherExceptionSafety.TestSendQuery_RestoresNotificationNestingWhenSubscriberAnswersFalse;
+begin
+  fSubscriber := TBoldExtendedPassthroughSubscriber.CreateWithReceiveAndAnswer(nil, AnswerNo);
+  fPublisherOwner.AddSmallSubscription(fSubscriber, [beValueChanged]);
+
+  Assert.IsFalse(fPublisherOwner.SendQuery(beValueChanged, [], nil), 'the query must report the subscriber''s No');
+  Assert.IsTrue(DeferredEventRunsImmediately,
+    'SendQuery exited before EndNotify when the subscriber answered False: the notification nesting is leaked');
+end;
+
+procedure TTestBoldPublisherExceptionSafety.TestEndNotify_RunsLaterDeferredEventsAfterADeferredEventRaised;
+var
+  Raised: Boolean;
+begin
+  fSubscriber := TBoldExtendedPassthroughSubscriber.CreateWithExtendedReceive(QueueOnReceive);
+  fPublisherOwner.AddSmallSubscription(fSubscriber, [beValueChanged]);
+  fEventToQueue := RaiseOnDequeue;
+  Raised := False;
+  try
+    fPublisherOwner.SendExtendedEvent(beValueChanged, []);
+  except
+    on E: ETestDeferredEventRaised do
+      Raised := True;
+  end;
+
+  Assert.IsTrue(Raised, 'the deferred event''s exception must propagate out of the notification that drained it');
+  Assert.IsTrue(DeferredEventRunsAfterNotification,
+    'EndNotify left the post-notify flag set when a deferred event raised: '
+    + 'no later notification drains the post-notify queue');
+end;
+
+procedure TTestBoldPublisherExceptionSafety.TestBoldForcedDequeuePostNotify_RunsLaterDeferredEventsAfterADeferredEventRaised;
+var
+  Raised: Boolean;
+begin
+  fSubscriber := TBoldExtendedPassthroughSubscriber.CreateWithExtendedReceive(QueueOnReceive);
+  fPublisherOwner.AddSmallSubscription(fSubscriber, [beValueChanged]);
+  Raised := False;
+  TBoldPublisher.StartNotify;
+  try
+    BoldAddEventToPostNotifyQueue(RaiseOnDequeue, Self, Self);
+    try
+      ForceDequeuePostNotify;
+    except
+      on E: ETestDeferredEventRaised do
+        Raised := True;
+    end;
+  finally
+    TBoldPublisher.EndNotify;
+  end;
+
+  Assert.IsTrue(Raised, 'the deferred event''s exception must propagate out of BoldForcedDequeuePostNotify');
+  Assert.IsTrue(DeferredEventRunsAfterNotification,
+    'BoldForcedDequeuePostNotify left the post-notify flag set when a deferred event raised: '
+    + 'no later notification drains the post-notify queue');
+end;
+
+// Bold's memory manager hands the freed publisher's block to the next publisher
+// at once, so a PackSubscriptions still queued for the freed one shows up as
+// packing the new publisher.
+procedure TTestBoldPublisherExceptionSafety.TestPublisherDestroy_DropsItsQueuedPackSubscriptions;
+var
+  Subscribers: array[0..6] of TBoldPassthroughSubscriber;
+  Publisher: TBoldPublisher;
+  Reused: TBoldPublisher;
+  Freed: Pointer;
+  i: Integer;
+begin
+  FillChar(Subscribers, SizeOf(Subscribers), 0);
+  Publisher := nil;
+  Reused := nil;
+  try
+    // Created inside the try, so that the finally frees whatever exists when a later step raises
+    for i := Low(Subscribers) to High(Subscribers) do
+      Subscribers[i] := TBoldPassthroughSubscriber.Create(nil);
+    Publisher := TBoldPublisher.Create(Publisher);
+    for i := 0 to 3 do
+      Publisher.AddSmallSubscription(Subscribers[i], [beValueChanged]);
+
+    TBoldPublisher.StartNotify;
+    try
+      // The third cancel queues PackSubscriptions; the fourth brings the count to 0,
+      // after which Destroy must still drop the queued entry
+      for i := 0 to 3 do
+        Publisher.CancelSubscriptionTo(Subscribers[i]);
+      Freed := Publisher;
+      FreeAndNil(Publisher);
+
+      Reused := TBoldPublisher.Create(Reused);
+      Assert.IsTrue(Freed = Pointer(Reused), 'precondition: the new publisher must reuse the freed block');
+      for i := 4 to 6 do
+        Reused.AddSmallSubscription(Subscribers[i], [beValueChanged]);
+      Reused.CancelSubscriptionTo(Subscribers[5]);
+    finally
+      TBoldPublisher.EndNotify;
+    end;
+
+    Assert.AreEqual(3, Reused.SubscriptionCount,
+      'a destroyed publisher left its PackSubscriptions queued, and it ran on the object now in its memory');
+  finally
+    for i := Low(Subscribers) to High(Subscribers) do
+      FreeAndNil(Subscribers[i]);
+    Reused.Free;
+    Publisher.Free;
+  end;
+end;
+
 initialization
   BoldRegisterTest(TTestBoldSubscription);
+  BoldRegisterTest(TTestBoldPublisherExceptionSafety);
 
 end.

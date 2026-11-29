@@ -335,6 +335,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- An access violation in `TBoldPublisher.PackSubscriptions` after a publisher
+  was freed during a notification, seen when the Building example opens the
+  model editor. `ClearEntry` reset `NeedsPacking` to `False` when the last
+  subscription went, while the `PackSubscriptions` it had queued stayed in the
+  post-notify queue; `Destroy` drops that entry only while the flag is set, so
+  the next `EndNotify` ran it on freed memory. `ClearEntry` now only sets the
+  flag; `PackSubscriptions` clears it. Also, a deferred event that raised left
+  the post-notify flag set, so no later `EndNotify` drained the queue again:
+  `EndNotify` and `BoldForcedDequeuePostNotify` now reset the flag in a
+  `finally`. Both fixes come from Attracs-Bold.
 - The IDE's About box told `GetModuleFileName` that its buffer was twice as
   large as it is (the size in bytes, where Windows expects characters), so a
   package path longer than 260 characters would have been written past the end

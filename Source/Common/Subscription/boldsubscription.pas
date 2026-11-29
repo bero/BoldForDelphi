@@ -519,9 +519,11 @@ begin
   begin
     OldInPostNotification := G_InPostNotification;
     G_InPostNotification := True;
-    G_PostNotifyQueue.DequeueAll;
-    G_InPostNotification := False;
-    G_InPostNotification := OldInPostNotification;
+    try
+      G_PostNotifyQueue.DequeueAll;
+    finally
+      G_InPostNotification := OldInPostNotification;
+    end;
   end;
 end;
 
@@ -541,8 +543,11 @@ begin
   if (G_NotificationNesting = 0) and Assigned(G_PostNotifyQueue) and (not G_InPostNotification) then
   begin
     G_InPostNotification := True;
-    G_PostNotifyQueue.DequeueAll; {may add and delete entries, Eventqueue can handle it}
-    G_InPostNotification := False;
+    try
+      G_PostNotifyQueue.DequeueAll; {may add and delete entries, Eventqueue can handle it}
+    finally
+      G_InPostNotification := False;
+    end;
   end;
 end;
 
@@ -746,8 +751,9 @@ begin
   end
   else
     Inc(fHoleCount);
-  if (fSubscriptionCount-fHoleCount < Length(fSubscriptionArray) div 2) then
-    NeedsPacking := fSubscriptionCount > 0;
+  // Only PackSubscriptions may clear the flag: Destroy drops the queued pack only while it is set
+  if (fSubscriptionCount > 0) and (fSubscriptionCount - fHoleCount < Length(fSubscriptionArray) div 2) then
+    NeedsPacking := True;
 end;
 
 procedure TBoldPublisher.AddSmallSubscription(Subscriber: TBoldSubscriber;
