@@ -353,6 +353,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- The Log menu actions of `BoldDebugActions` (`TBoldLogFormAction`, "Log view",
+  and the `TBoldLogAction` toggles for OCL, SQL, PMCalls and OSS logs) showed
+  no log window. `BoldLog.Show` reaches only the receivers registered with
+  `BoldLog`, and since 2024 the log window of `BoldLogHandlerForm` registers
+  itself only when `BoldLogForm` is first called, which nothing did. The
+  actions now ask for it before they show the log. VCL only; a log window for
+  the LCL and FireMonkey is #134.
 - An access violation in `TBoldPublisher.PackSubscriptions` after a publisher
   was freed during a notification, seen when the Building example opens the
   model editor. `ClearEntry` reset `NeedsPacking` to `False` when the last

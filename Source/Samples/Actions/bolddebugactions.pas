@@ -112,7 +112,15 @@ uses
   BoldDBInterfaces,
   BoldPMappers,
   BoldObjectSpaceExternalEvents,
-  BoldQueue;
+  BoldQueue,
+  BoldLogHandlerForm;
+
+// BoldLog.Show reaches only the receivers registered with BoldLog, and the log
+// window registers itself the first time it is asked for
+procedure EnsureLogWindow;
+begin
+  BoldLogHandlerForm.BoldLogForm;
+end;
 
 { TBoldSystemDebuggerAction }
 
@@ -222,6 +230,7 @@ begin
   else
   begin
     LogHandler := BoldLog;
+    EnsureLogWindow;
     BoldLog.Show;
     BoldLog.LogFmt('** Start logging %s calls', [GetLogType]);
   end;
@@ -271,7 +280,10 @@ begin
   if fShowing then
     BoldLog.Hide
   else
+  begin
+    EnsureLogWindow;
     BoldLog.Show;
+  end;
   fShowing := not fShowing;
 end;
 
