@@ -328,18 +328,19 @@ begin
   Reason := '';
 {$IFDEF MSWINDOWS}
   // SEM_FAILCRITICALERRORS: a file Windows cannot load as an image must not show
-  // the system's "Bad Image" message box. Free Pascal's SafeLoadLibrary sets no
-  // error mode
+  // the system's "Bad Image" message box, which waits for a click and so hangs a
+  // program without a user. dynlibs' SafeLoadLibrary keeps this error mode; the
+  // SysUtils one, which the uses clause would pick, sets SEM_NOOPENFILEERRORBOX
   OldErrorMode := SetErrorMode(SEM_FAILCRITICALERRORS or SEM_NOOPENFILEERRORBOX);
   try
-    Handle := SafeLoadLibrary(LibraryName);
+    Handle := dynlibs.SafeLoadLibrary(LibraryName);
     if Handle = NilHandle then
       Reason := WindowsErrorText(GetLastError);
   finally
     SetErrorMode(OldErrorMode);
   end;
 {$ELSE}
-  Handle := SafeLoadLibrary(LibraryName);
+  Handle := dynlibs.SafeLoadLibrary(LibraryName);
   if Handle = NilHandle then
     Reason := GetLoadErrorStr;
 {$ENDIF}
