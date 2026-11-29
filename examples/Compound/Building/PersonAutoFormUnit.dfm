@@ -309,7 +309,6 @@ object PersonAutoForm: TPersonAutoForm
     Top = 240
   end
   object BoldFormSaver1: TBoldFormSaver
-    OnlyFirstDirty = False
     Left = 208
     Top = 96
   end

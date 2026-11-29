@@ -169,7 +169,7 @@ begin
   if form is TPersonAutoForm then
   begin
     result := TPersonAutoForm(form).brhPerson;
-    TPersonAutoForm(form).BoldFormSaver1.SystemHandle := BoldSystemHandle1;
+    TPersonAutoForm(form).BoldFormSaver1.StaticSystemHandle := BoldSystemHandle1;
   end
   else
     result := nil;

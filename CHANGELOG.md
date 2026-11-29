@@ -389,6 +389,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   2024) and the SQL Server adapter of the UML model editor's persistence data
   module (`boldumlmodelpersistencedatamodule.dfm`). They now store the
   library's current templates.
+- The Building example (`BldOwn.dpr`) compiles and opens its person form
+  again. `TBoldFormSaver` lost `OnlyFirstDirty` and moved to
+  `StaticSystemHandle` in 2024, but `PersonAutoFormUnit.dfm` still stored the
+  property and `Datamod.pas` still set `SystemHandle`.
 - `TBase64.DecodeData` (`BoldBase64`) under Free Pascal on Windows decoded
   every byte from 128 up as `?`, so binary data that `BoldXMLStreaming`
   writes as base64, such as blobs in the XML file persistence, came back
