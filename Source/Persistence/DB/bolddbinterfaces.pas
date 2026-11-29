@@ -1747,9 +1747,9 @@ var
   {$ENDIF}
 begin
   Result := '';
-  Reason := Trim(BoldTryLoadLibrary(LibraryName));
-  if Reason = '' then
+  if BoldTryLoadLibrary(LibraryName, Reason) then
     Exit;
+  Reason := Trim(Reason);
   // dlerror names the library itself; the Windows error text does not
   if Pos(LibraryName, Reason) > 0 then
     Detail := Reason

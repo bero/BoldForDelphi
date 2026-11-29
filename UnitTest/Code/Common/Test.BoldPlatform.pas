@@ -74,9 +74,13 @@ const
   cPresentLibrary = 'libc.so.6';
   cMissingLibrary = 'libboldmissingclientlibrary.so';
   {$ENDIF}
+var
+  Reason: string;
 begin
-  Assert.AreEqual('', BoldTryLoadLibrary(cPresentLibrary), 'a library the system has loads, and nothing is reported');
-  Assert.IsTrue(BoldTryLoadLibrary(cMissingLibrary) <> '', 'a missing library gives the loader''s reason');
+  Assert.IsTrue(BoldTryLoadLibrary(cPresentLibrary, Reason), 'a library the system has loads: ' + Reason);
+  Assert.AreEqual('', Reason, 'nothing is reported for a library that loads');
+  Assert.IsFalse(BoldTryLoadLibrary(cMissingLibrary, Reason), 'a missing library does not load');
+  Assert.IsTrue(Reason <> '', 'a missing library gives the loader''s reason');
 end;
 
 initialization

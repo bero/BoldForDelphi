@@ -18,7 +18,7 @@ type
   TTestBoldClientLibrary = class(TBoldTestCase)
   published
     procedure TestCheckNamesAMissingLibraryAndWhatToDo;
-    {$IFDEF WIN64}
+    {$IFDEF MSWINDOWS}
     procedure TestCheckNamesTheBitnessOfALibraryOfTheOtherKind;
     {$ENDIF}
   end;
@@ -26,6 +26,10 @@ type
 implementation
 
 uses
+  {$IFDEF MSWINDOWS}
+  Classes,
+  BoldPlatform,
+  {$ENDIF}
   SysUtils,
   BoldDefs,
   BoldDBInterfaces;
@@ -48,18 +52,57 @@ begin
   Assert.IsTrue(Pos(cSetting, Text) > 0, 'names the setting that can give its full path: ' + Text);
 end;
 
-{$IFDEF WIN64}
-// Every 64-bit Windows keeps the 32-bit system libraries in SysWOW64: the file
-// is there, and a 64-bit program cannot load it.
+{$IFDEF MSWINDOWS}
+// A file with only the headers of a library of the other bitness: Windows cannot
+// load it, and its PE header names the bitness. A real 32-bit system library such
+// as SysWOW64\kernel32.dll does not do: Windows can hand a 64-bit program its own
+// copy of a system library it has already loaded.
 procedure TTestBoldClientLibrary.TestCheckNamesTheBitnessOfALibraryOfTheOtherKind;
+const
+  cMachineI386 = $014C;
+  cMachineAMD64 = $8664;
+  cPEOffset = $40;
 var
+  Header: array[0..cPEOffset + 7] of Byte;
+  Machine: Word;
+  OtherBitness: Integer;
   LibraryName: string;
+  Stream: TFileStream;
   Text: string;
 begin
-  LibraryName := IncludeTrailingPathDelimiter(GetEnvironmentVariable('SystemRoot')) + 'SysWOW64\kernel32.dll';
-  Assert.IsTrue(FileExists(LibraryName), 'precondition: ' + LibraryName + ' exists');
-  Text := BoldCheckClientLibrary(LibraryName, cSetting);
-  Assert.IsTrue(Pos(Format(BOLD_DATABASE_CLIENT_LIBRARY_BITNESS, [LibraryName, 32, 64]), Text) > 0, Text);
+  if SizeOf(Pointer) = 8 then
+  begin
+    OtherBitness := 32;
+    Machine := cMachineI386;
+  end
+  else
+  begin
+    OtherBitness := 64;
+    Machine := cMachineAMD64;
+  end;
+  FillChar(Header, SizeOf(Header), 0);
+  Header[0] := Ord('M');
+  Header[1] := Ord('Z');
+  Header[$3C] := cPEOffset; // e_lfanew: where the PE header starts
+  Header[cPEOffset] := Ord('P');
+  Header[cPEOffset + 1] := Ord('E');
+  Header[cPEOffset + 4] := Lo(Machine);
+  Header[cPEOffset + 5] := Hi(Machine);
+  LibraryName := IncludeTrailingPathDelimiter(GetEnvironmentVariable('TEMP')) +
+    'boldotherbitness' + IntToStr(BoldCurrentProcessId) + '.dll';
+  Stream := TFileStream.Create(LibraryName, fmCreate);
+  try
+    Stream.WriteBuffer(Header, SizeOf(Header));
+  finally
+    Stream.Free;
+  end;
+  try
+    Text := BoldCheckClientLibrary(LibraryName, cSetting);
+    Assert.IsTrue(Pos(Format(BOLD_DATABASE_CLIENT_LIBRARY_BITNESS,
+      [LibraryName, OtherBitness, SizeOf(Pointer) * 8]), Text) > 0, 'the text: ' + Text);
+  finally
+    DeleteFile(LibraryName);
+  end;
 end;
 {$ENDIF}
 

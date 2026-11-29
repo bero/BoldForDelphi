@@ -218,7 +218,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   returns `''` or the same text, on Windows with the file's bitness when it is
   the other one. It opens no connection and shows nothing; a program can pass
   the text to `BoldEffectiveEnvironment.InformUser`. `BoldTryLoadLibrary`
-  (`BoldPlatform`) is the loader call behind it.
+  (`BoldPlatform`) is the loader call behind it: it returns whether the library
+  loaded and the loader's reason, and on Windows a file that is no valid image
+  shows no system "Bad Image" message box.
 
 ### Changed
 - The Free Pascal builds compile Bold without warnings; a clean build of the

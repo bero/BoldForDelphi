@@ -42,9 +42,10 @@ function BoldTickCount: Int64;
 // Windows, fsync elsewhere).
 procedure BoldFlushFile(Handle: THandle);
 // Loads the shared library LibraryName (a file name or a full path) the way a
-// database driver does and unloads it again: '' when it loads, otherwise the
-// loader's reason (the system error text on Windows, dlerror elsewhere).
-function BoldTryLoadLibrary(const LibraryName: string): string;
+// database driver does and unloads it again. True when it loaded; otherwise
+// Reason is the loader's reason: the system error text on Windows (the error
+// code when Windows has no text for it), dlerror elsewhere.
+function BoldTryLoadLibrary(const LibraryName: string; out Reason: string): Boolean;
 
 implementation
 
@@ -294,44 +295,88 @@ begin
 end;
 {$ENDIF}
 
+{$IFDEF MSWINDOWS}
+// The system text for a Windows error code, or the code itself when Windows has
+// none. FORMAT_MESSAGE_IGNORE_INSERTS: a text with an insert, such as error 193's
+// "%1 is not a valid Win32 application", fails without it, which is why Free
+// Pascal's GetLoadErrorStr and SysErrorMessage return '' for it
+function WindowsErrorText(Code: DWORD): string;
+var
+  Buffer: array[0..1023] of WideChar;
+  Len: DWORD;
+  Text: UnicodeString;
+begin
+  Len := FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM or FORMAT_MESSAGE_IGNORE_INSERTS, nil, Code, 0,
+    @Buffer[0], Length(Buffer), nil);
+  while (Len > 0) and ((Buffer[Len - 1] <= ' ') or (Buffer[Len - 1] = '.')) do
+    Dec(Len);
+  SetString(Text, PWideChar(@Buffer[0]), Len);
+  Result := string(Text);
+  if Result = '' then
+    Result := IntToStr(Code);
+end;
+{$ENDIF}
+
 {$IFDEF FPC}
-function BoldTryLoadLibrary(const LibraryName: string): string;
+function BoldTryLoadLibrary(const LibraryName: string; out Reason: string): Boolean;
 var
   Handle: TLibHandle;
+{$IFDEF MSWINDOWS}
+  OldErrorMode: UINT;
+{$ENDIF}
 begin
-  Result := '';
+  Reason := '';
+{$IFDEF MSWINDOWS}
+  // SEM_FAILCRITICALERRORS: a file Windows cannot load as an image must not show
+  // the system's "Bad Image" message box. Free Pascal's SafeLoadLibrary sets no
+  // error mode
+  OldErrorMode := SetErrorMode(SEM_FAILCRITICALERRORS or SEM_NOOPENFILEERRORBOX);
+  try
+    Handle := SafeLoadLibrary(LibraryName);
+    if Handle = NilHandle then
+      Reason := WindowsErrorText(GetLastError);
+  finally
+    SetErrorMode(OldErrorMode);
+  end;
+{$ELSE}
   Handle := SafeLoadLibrary(LibraryName);
   if Handle = NilHandle then
-    Result := GetLoadErrorStr
-  else
+    Reason := GetLoadErrorStr;
+{$ENDIF}
+  Result := Handle <> NilHandle;
+  if Result then
     UnloadLibrary(Handle);
 end;
 {$ELSE}
 {$IFDEF MSWINDOWS}
-function BoldTryLoadLibrary(const LibraryName: string): string;
+function BoldTryLoadLibrary(const LibraryName: string; out Reason: string): Boolean;
 var
   Handle: HMODULE;
 begin
-  Result := '';
-  // SafeLoadLibrary, as FireDAC loads its vendor libraries: no error dialog, and
-  // the FPU control word is restored
-  Handle := SafeLoadLibrary(LibraryName);
-  if Handle = 0 then
-    Result := SysErrorMessage(GetLastError)
+  Reason := '';
+  // SafeLoadLibrary, as FireDAC loads its vendor libraries, so the FPU control word
+  // is restored. Its default error mode hides only the missing-file box;
+  // SEM_FAILCRITICALERRORS keeps a file Windows cannot load as an image from
+  // showing the system's "Bad Image" message box
+  Handle := SafeLoadLibrary(LibraryName, SEM_FAILCRITICALERRORS or SEM_NOOPENFILEERRORBOX);
+  Result := Handle <> 0;
+  if Result then
+    FreeLibrary(Handle)
   else
-    FreeLibrary(Handle);
+    Reason := WindowsErrorText(GetLastError);
 end;
 {$ELSE}
-function BoldTryLoadLibrary(const LibraryName: string): string;
+function BoldTryLoadLibrary(const LibraryName: string; out Reason: string): Boolean;
 var
   Handle: NativeUInt;
 begin
-  Result := '';
+  Reason := '';
   Handle := NativeUInt(dlopen(MarshaledAString(UTF8String(LibraryName)), RTLD_LAZY));
-  if Handle = 0 then
-    Result := string(UTF8String(dlerror))
+  Result := Handle <> 0;
+  if Result then
+    dlclose(Handle)
   else
-    dlclose(Handle);
+    Reason := string(UTF8String(dlerror));
 end;
 {$ENDIF}
 {$ENDIF}
