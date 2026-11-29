@@ -77,6 +77,8 @@ uses
   Test.BoldDbValidator in 'Code\Persistence\Test.BoldDbValidator.pas',
   Test.BoldDbCopy in 'Code\Persistence\Test.BoldDbCopy.pas',
   Test.BoldDbCopyFireDAC in 'Code\Persistence\Test.BoldDbCopyFireDAC.pas',
+  Test.BoldClientLibrary in 'Code\Persistence\Test.BoldClientLibrary.pas',
+  Test.BoldFireDACInterfaces in 'Code\Persistence\Test.BoldFireDACInterfaces.pas',
   Test.BoldAbstractSnooper in 'Code\Persistence\Test.BoldAbstractSnooper.pas',
   Test.BoldAbstractObjectUpgraderHandle in 'Code\Persistence\Test.BoldAbstractObjectUpgraderHandle.pas',
   Test.BoldPMapperLists in 'Code\PMapper\Test.BoldPMapperLists.pas',

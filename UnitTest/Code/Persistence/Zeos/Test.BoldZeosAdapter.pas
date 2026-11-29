@@ -42,6 +42,8 @@ type
     procedure TestBlobParameterStaysABlob;
     procedure TestCurrencyParameterRoundTrip;
     procedure TestCurrencyFieldAssignedToAParameter;
+    // A client library that cannot be loaded was reported as "Unknown Error" (#133)
+    procedure TestMissingClientLibraryRaisesClientLibraryError;
   end;
 
 implementation
@@ -441,6 +443,51 @@ begin
     Check.Close;
   finally
     fDatabase.ReleaseQuery(Check);
+  end;
+end;
+
+procedure TTestBoldZeosAdapter.TestMissingClientLibraryRaisesClientLibraryError;
+const
+  {$IFDEF MSWINDOWS}
+  cMissingLibrary = 'boldmissingclientlibrary.dll';
+  {$ELSE}
+  cMissingLibrary = 'libboldmissingclientlibrary.so';
+  {$ENDIF}
+var
+  Connection: TZConnection;
+  Adapter: TBoldDatabaseAdapterZeos;
+  Database: IBoldDatabase;
+  RaisedClass: string;
+  RaisedMessage: string;
+begin
+  Connection := TZConnection.Create(nil);
+  Adapter := TBoldDatabaseAdapterZeos.Create(nil);
+  try
+    // A protocol no other test uses, so that its driver has loaded no library yet
+    Connection.Protocol := 'firebird';
+    Connection.LibraryLocation := cMissingLibrary;
+    Adapter.DatabaseEngine := dbeGenericANSISQL92;
+    Adapter.Connection := Connection;
+    Database := Adapter.DatabaseInterface;
+    RaisedClass := '';
+    RaisedMessage := '';
+    try
+      Database.Open;
+    except
+      on E: Exception do
+      begin
+        RaisedClass := E.ClassName;
+        RaisedMessage := E.Message;
+      end;
+    end;
+    Assert.AreEqual(EBoldDatabaseClientLibraryError.ClassName, RaisedClass, RaisedMessage);
+    Assert.IsTrue(Pos(BOLD_DATABASE_CLIENT_LIBRARY_ZEOS, RaisedMessage) > 0,
+      'names the setting that can give the full path: ' + RaisedMessage);
+    Assert.IsTrue(Pos(cMissingLibrary, RaisedMessage) > 0, 'keeps Zeos''s text, which names the library: ' + RaisedMessage);
+  finally
+    Database := nil;
+    Adapter.Free;
+    Connection.Free;
   end;
 end;
 

@@ -23,6 +23,8 @@ type
     procedure TestOnlyTheFirstNCharactersCount;
     // The exception log names a second instance's file after it (#130)
     procedure TestTheProcessIdIsTheSameOnEveryCall;
+    // BoldCheckClientLibrary loads a database client library through it (#133)
+    procedure TestTryLoadLibraryLoadsWhatTheSystemHas;
   end;
 
 implementation
@@ -61,6 +63,20 @@ procedure TTestBoldPlatform.TestTheProcessIdIsTheSameOnEveryCall;
 begin
   Assert.IsTrue(BoldCurrentProcessId <> 0, 'a process id');
   Assert.IsTrue(BoldCurrentProcessId = BoldCurrentProcessId, 'the same on every call');
+end;
+
+procedure TTestBoldPlatform.TestTryLoadLibraryLoadsWhatTheSystemHas;
+const
+  {$IFDEF MSWINDOWS}
+  cPresentLibrary = 'kernel32.dll';
+  cMissingLibrary = 'boldmissingclientlibrary.dll';
+  {$ELSE}
+  cPresentLibrary = 'libc.so.6';
+  cMissingLibrary = 'libboldmissingclientlibrary.so';
+  {$ENDIF}
+begin
+  Assert.AreEqual('', BoldTryLoadLibrary(cPresentLibrary), 'a library the system has loads, and nothing is reported');
+  Assert.IsTrue(BoldTryLoadLibrary(cMissingLibrary) <> '', 'a missing library gives the loader''s reason');
 end;
 
 initialization

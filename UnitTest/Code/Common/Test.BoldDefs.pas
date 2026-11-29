@@ -49,6 +49,7 @@ var
   SQLErr: EBoldDatabaseSQLError;
   DeadlockErr: EBoldDatabaseDeadlockError;
   LoginErr: EBoldDatabaseLoginError;
+  ClientLibraryErr: EBoldDatabaseClientLibraryError;
 begin
   // Verify all database errors inherit from EBoldDatabaseError
   ConnErr := EBoldDatabaseConnectionError.Create('Connection error');
@@ -56,18 +57,21 @@ begin
   SQLErr := EBoldDatabaseSQLError.Create('SQL error');
   DeadlockErr := EBoldDatabaseDeadlockError.Create('Deadlock');
   LoginErr := EBoldDatabaseLoginError.Create('Login failed');
+  ClientLibraryErr := EBoldDatabaseClientLibraryError.Create('Client library not loaded');
   try
     Assert.IsTrue(ConnErr is EBoldDatabaseError, 'ConnectionError should inherit from EBoldDatabaseError');
     Assert.IsTrue(UpdateErr is EBoldDatabaseError, 'UpdateError should inherit from EBoldDatabaseError');
     Assert.IsTrue(SQLErr is EBoldDatabaseError, 'SQLError should inherit from EBoldDatabaseError');
     Assert.IsTrue(DeadlockErr is EBoldDatabaseError, 'DeadlockError should inherit from EBoldDatabaseError');
     Assert.IsTrue(LoginErr is EBoldDatabaseError, 'LoginError should inherit from EBoldDatabaseError');
+    Assert.IsTrue(ClientLibraryErr is EBoldDatabaseError, 'ClientLibraryError should inherit from EBoldDatabaseError');
   finally
     ConnErr.Free;
     UpdateErr.Free;
     SQLErr.Free;
     DeadlockErr.Free;
     LoginErr.Free;
+    ClientLibraryErr.Free;
   end;
 end;
 

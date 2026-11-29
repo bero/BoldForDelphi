@@ -203,6 +203,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   LCL, freestanding) declare their overrides `overload; override;`; an override
   without the directive keeps working. `BoldFileHandler`, `BoldSnooperHandle`,
   `BoldPSDescriptionsSQL` and `BoldDbStructureValidator` call the overloads.
+- A database client library that cannot be loaded, such as a missing
+  `libpq.dll`, is reported as `EBoldDatabaseClientLibraryError` (new error type
+  `bdetClientLibrary`) instead of "Unknown Error" (#133). Its message says what
+  to do: the bitness the library needs, where this platform's loader looks for
+  it (Windows: the program's folder and the PATH; Linux: the system library
+  folders and `LD_LIBRARY_PATH`, not the program's folder), and the setting that
+  can name it with its full path; the driver's own message follows in
+  parentheses and stays in `OriginalExceptionMessage`. The FireDAC adapter
+  recognises `er_FD_AccCantLoadLibrary`, the Zeos adapter its "library not
+  found" and "not compatible" errors; UniDAC is not covered yet.
+  `BoldCheckClientLibrary(LibraryName, LibrarySetting)` (`BoldDBInterfaces`)
+  checks a library before a program connects: it loads and unloads it and
+  returns `''` or the same text, on Windows with the file's bitness when it is
+  the other one. It opens no connection and shows nothing; a program can pass
+  the text to `BoldEffectiveEnvironment.InformUser`. `BoldTryLoadLibrary`
+  (`BoldPlatform`) is the loader call behind it.
 
 ### Changed
 - The Free Pascal builds compile Bold without warnings; a clean build of the

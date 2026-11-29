@@ -265,6 +265,7 @@ uses
 
   FireDAC.Stan.Option,
   FireDAC.Stan.Error,
+  FireDAC.Stan.Consts,
   FireDAC.Comp.Script,
   FireDAC.Comp.ScriptCommands,
   FireDAC.Phys.Intf,
@@ -973,7 +974,12 @@ begin
   if E is EFDDBEngineException then
     sErrorDetail := Format('%s %d: %s', [E.ClassName, EFDDBEngineException(E).ErrorCode, E.Message]);
   vConnectionString := FDConnection.ConnectionString;
-  Result := InternalGetDatabaseError(bdetError, E, vConnectionString, '', '', '', false, sErrorDetail);
+  // The driver could not load its vendor library, such as libpq (#133)
+  if (E is EFDException) and (EFDException(E).FDCode = er_FD_AccCantLoadLibrary) then
+    Result := InternalGetDatabaseError(bdetClientLibrary, E, vConnectionString, '', '', '', false, sErrorDetail,
+      BOLD_DATABASE_CLIENT_LIBRARY_FIREDAC)
+  else
+    Result := InternalGetDatabaseError(bdetError, E, vConnectionString, '', '', '', false, sErrorDetail);
 end;
 
 function TBoldFireDACConnection.GetExecQuery: IBoldExecQuery;

@@ -41,6 +41,10 @@ function BoldTickCount: Int64;
 // Writes the file's buffered data through to the device (FlushFileBuffers on
 // Windows, fsync elsewhere).
 procedure BoldFlushFile(Handle: THandle);
+// Loads the shared library LibraryName (a file name or a full path) the way a
+// database driver does and unloads it again: '' when it loads, otherwise the
+// loader's reason (the system error text on Windows, dlerror elsewhere).
+function BoldTryLoadLibrary(const LibraryName: string): string;
 
 implementation
 
@@ -51,8 +55,12 @@ uses
 {$ELSE}
   {$IFNDEF FPC}
   Posix.Unistd,
+  Posix.Dlfcn,
   {$ENDIF}
   Classes,
+{$ENDIF}
+{$IFDEF FPC}
+  dynlibs,
 {$ENDIF}
   SysUtils;
 
@@ -284,6 +292,48 @@ begin
   fsync(Handle);
   {$ENDIF}
 end;
+{$ENDIF}
+
+{$IFDEF FPC}
+function BoldTryLoadLibrary(const LibraryName: string): string;
+var
+  Handle: TLibHandle;
+begin
+  Result := '';
+  Handle := SafeLoadLibrary(LibraryName);
+  if Handle = NilHandle then
+    Result := GetLoadErrorStr
+  else
+    UnloadLibrary(Handle);
+end;
+{$ELSE}
+{$IFDEF MSWINDOWS}
+function BoldTryLoadLibrary(const LibraryName: string): string;
+var
+  Handle: HMODULE;
+begin
+  Result := '';
+  // SafeLoadLibrary, as FireDAC loads its vendor libraries: no error dialog, and
+  // the FPU control word is restored
+  Handle := SafeLoadLibrary(LibraryName);
+  if Handle = 0 then
+    Result := SysErrorMessage(GetLastError)
+  else
+    FreeLibrary(Handle);
+end;
+{$ELSE}
+function BoldTryLoadLibrary(const LibraryName: string): string;
+var
+  Handle: NativeUInt;
+begin
+  Result := '';
+  Handle := NativeUInt(dlopen(MarshaledAString(UTF8String(LibraryName)), RTLD_LAZY));
+  if Handle = 0 then
+    Result := string(UTF8String(dlerror))
+  else
+    dlclose(Handle);
+end;
+{$ENDIF}
 {$ENDIF}
 
 initialization

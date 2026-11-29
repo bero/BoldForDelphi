@@ -238,6 +238,7 @@ uses
   StrUtils,
 
   ZExceptions,
+  ZMessages,
   ZSqlProcessor,
 
   BoldUtils;
@@ -1171,16 +1172,41 @@ begin
   Result := NewDbConnection;
 end;
 
+{ True when E is Zeos's report that no client library could be loaded: the text
+  of SLibraryNotFound or SLibraryNotCompatible, whose %s is the library names.
+  Zeos gives no error code for it, so the fixed part of its own (translated)
+  text is compared. }
+function IsZeosClientLibraryError(const E: Exception): Boolean;
+
+  function StartsWithFixedPart(const Template: string): Boolean;
+  var
+    FixedPart: string;
+  begin
+    FixedPart := Copy(Template, 1, Pos('%s', Template) - 1);
+    Result := (FixedPart <> '') and (Copy(E.Message, 1, Length(FixedPart)) = FixedPart);
+  end;
+
+begin
+  Result := (E is EZSQLException) and
+    (StartsWithFixedPart(SLibraryNotFound) or StartsWithFixedPart(SLibraryNotCompatible));
+end;
+
 function TBoldZeosConnection.GetDatabaseError(const E: Exception; const sSQL: string): EBoldDatabaseError;
 var
   ErrorDetail: string;
+  ErrorType: TBoldDatabaseErrorType;
 begin
   ErrorDetail := '';
   if E is EZSQLException then
     ErrorDetail := Format('%s %d: %s', [E.ClassName, EZSQLException(E).ErrorCode, E.Message]);
-  Result := InternalGetDatabaseError(bdetError, E,
+  // The driver could not load its client library, such as libpq (#133)
+  if IsZeosClientLibraryError(E) then
+    ErrorType := bdetClientLibrary
+  else
+    ErrorType := bdetError;
+  Result := InternalGetDatabaseError(ErrorType, E,
     fZConnection.Protocol + '://' + fZConnection.HostName + '/' + fZConnection.Database,
-    '', '', '', false, ErrorDetail);
+    '', '', '', false, ErrorDetail, BOLD_DATABASE_CLIENT_LIBRARY_ZEOS);
 end;
 
 procedure TBoldZeosConnection.ExecuteScript(const Script: string);

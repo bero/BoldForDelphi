@@ -105,6 +105,32 @@ const
   BOLD_DATABASE_ERROR_SQL = 'Syntax of SQL "%s" is not correct. (%s)';
   BOLD_DATABASE_ERROR_UPDATE = 'Failed to update database';
   BOLD_DATABASE_ERROR_DEADLOCK = 'Deadlock occured. (%s)';
+  // A database client library that cannot be loaded (#133): the advice, then
+  // what failed. BoldClientLibraryErrorText (BoldDBInterfaces) fills them in.
+  BOLD_DATABASE_ERROR_CLIENT_LIBRARY = 'The database client library could not be loaded. %s (%s)';
+  {$IFDEF MSWINDOWS}
+  BOLD_DATABASE_CLIENT_LIBRARY_ADVICE =
+    'It must be a %d-bit library, like this program, and be in the program''s folder ' +
+    'or in a folder on the PATH, or %s must name it with its full path.';
+  {$ELSE}
+  {$IFDEF LINUX}
+  BOLD_DATABASE_CLIENT_LIBRARY_ADVICE =
+    'It must be a %d-bit library, like this program, where the dynamic linker finds it: ' +
+    'in a system library folder or in a folder on LD_LIBRARY_PATH (the program''s own ' +
+    'folder is not searched), or %s must name it with its full path. On Debian and ' +
+    'Ubuntu a name without a version number, such as libpq.so, comes with the ' +
+    'library''s -dev package.';
+  {$ELSE}
+  BOLD_DATABASE_CLIENT_LIBRARY_ADVICE =
+    'It must be a %d-bit library, like this program, where the system''s dynamic loader ' +
+    'finds it, or %s must name it with its full path.';
+  {$ENDIF}
+  {$ENDIF}
+  BOLD_DATABASE_CLIENT_LIBRARY_BITNESS = '%s is a %d-bit library and this program is %d-bit';
+  // The setting that names the client library, per adapter
+  BOLD_DATABASE_CLIENT_LIBRARY_SETTING = 'the database driver''s library setting';
+  BOLD_DATABASE_CLIENT_LIBRARY_FIREDAC = 'the VendorLib of the FireDAC driver link';
+  BOLD_DATABASE_CLIENT_LIBRARY_ZEOS = 'the LibraryLocation of the Zeos connection';
   // Load-bearing log-scan anchors: production log analysis greps for these
   // texts when hunting partial-commit corruption. Do not reword casually.
   BOLD_DATABASE_ERROR_TRANSACTION_LOST =
@@ -196,7 +222,8 @@ type
   TBoldValuePersistenceState = (bvpsCurrent, bvpsModified, bvpsInvalid, bvpsTransient);
   TBoldValuePersistenceStateSet = set of TBoldValuePersistenceState;
 
-  TBoldDatabaseErrorType = (bdetError, bdetConnection, bdetUpdate, bdetSQL, bdetDeadlock, bdetLogin);
+  TBoldDatabaseErrorType = (bdetError, bdetConnection, bdetUpdate, bdetSQL, bdetDeadlock, bdetLogin,
+    bdetClientLibrary);
 
   EBoldDatabaseError = class(EBold)
   private
@@ -214,6 +241,8 @@ type
   EBoldDatabaseSQLError = class(EBoldDatabaseError);
   EBoldDatabaseDeadlockError = class(EBoldDatabaseError);
   EBoldDatabaseLoginError = class(EBoldDatabaseError);
+  // The database client library (such as libpq) could not be loaded (#133)
+  EBoldDatabaseClientLibraryError = class(EBoldDatabaseError);
 
   // Log stuff
   TBoldLogType = (ltInfo, ltDetail, ltWarning, ltError, ltSeparator);

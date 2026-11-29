@@ -184,6 +184,8 @@
         <DCCReference Include="Code\Persistence\Test.BoldDbValidator.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldDbCopy.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldDbCopyFireDAC.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldClientLibrary.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldFireDACInterfaces.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldAbstractSnooper.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldAbstractObjectUpgraderHandle.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldPMapperLists.pas"/>

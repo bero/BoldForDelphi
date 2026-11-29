@@ -518,9 +518,12 @@ type
     procedure ReleaseExecQuery(var Query: IBoldExecQuery); virtual;
     procedure ReleaseAnotherDatabaseConnection(var ADatabase: IBoldDatabase);
     function GetSQLDatabaseConfig: TBoldSQLDatabaseConfig;
+    // sLibrarySetting: for bdetClientLibrary, the adapter's setting that names the
+    // client library, such as BOLD_DATABASE_CLIENT_LIBRARY_FIREDAC
     function InternalGetDatabaseError(const aErrorType: TBoldDatabaseErrorType;
         const E: Exception; sSQL, sServer, sDatabase, sUserName: string;
-        bUseWindowsAuth: Boolean; const sErrorDetail: string = ''): EBoldDatabaseError;
+        bUseWindowsAuth: Boolean; const sErrorDetail: string = '';
+        const sLibrarySetting: string = ''): EBoldDatabaseError;
   public
     constructor Create(SQLDataBaseConfig: TBoldSQLDatabaseConfig);
     destructor Destroy; override;
@@ -572,6 +575,18 @@ type
     property Field: TField read GetField;
     property FieldName: String read GetFieldName;
   end;
+
+// The message of EBoldDatabaseClientLibraryError (#133): what failed (Detail),
+// the bitness the library needs, where this platform's loader looks for it, and
+// LibrarySetting, the setting that can name it with its full path (such as
+// BOLD_DATABASE_CLIENT_LIBRARY_FIREDAC; '' gives a general wording).
+function BoldClientLibraryErrorText(const LibrarySetting, Detail: string): string;
+// Loads LibraryName (a file name or a full path, as the driver is given it) the
+// way a database driver does and unloads it again. Returns '' when it loads,
+// otherwise BoldClientLibraryErrorText for it. Opens no connection, so a program
+// can call it before connecting and show the text as it likes, for example with
+// BoldEffectiveEnvironment.InformUser.
+function BoldCheckClientLibrary(const LibraryName, LibrarySetting: string): string;
 
 procedure BoldLogSQL(const sql: TStrings); overload;
 procedure BoldLogSQL(const AQuery: IBoldQuery); overload;
@@ -1662,10 +1677,97 @@ begin
 end;
 
 
+function BoldClientLibraryErrorText(const LibrarySetting, Detail: string): string;
+var
+  Setting: string;
+begin
+  Setting := LibrarySetting;
+  if Setting = '' then
+    Setting := BOLD_DATABASE_CLIENT_LIBRARY_SETTING;
+  Result := Format(BOLD_DATABASE_ERROR_CLIENT_LIBRARY,
+    [Format(BOLD_DATABASE_CLIENT_LIBRARY_ADVICE, [SizeOf(Pointer) * 8, Setting]), Detail]);
+end;
+
+{$IFDEF MSWINDOWS}
+// The bitness of a Windows library from its PE header: 32, 64, or 0 when the
+// file cannot be read as one. Loading a library of the other bitness fails with
+// "not a valid Win32 application", which does not say what is wrong.
+function LibraryBitness(const FileName: string): Integer;
+const
+  cMachineI386 = $014C;
+  cMachineAMD64 = $8664;
+  cPESignature = $00004550; // 'PE'#0#0
+var
+  Stream: TFileStream;
+  PEOffset: Cardinal;
+  Signature: Cardinal;
+  Machine: Word;
+begin
+  Result := 0;
+  if not FileExists(FileName) then
+    Exit;
+  try
+    Stream := TFileStream.Create(FileName, fmOpenRead or fmShareDenyNone);
+    try
+      if Stream.Size < $40 then
+        Exit;
+      // e_lfanew, the offset of the PE header, is at $3C in the DOS header
+      Stream.Position := $3C;
+      Stream.ReadBuffer(PEOffset, SizeOf(PEOffset));
+      if Int64(PEOffset) + 6 > Stream.Size then
+        Exit;
+      Stream.Position := PEOffset;
+      Stream.ReadBuffer(Signature, SizeOf(Signature));
+      if Signature <> cPESignature then
+        Exit;
+      Stream.ReadBuffer(Machine, SizeOf(Machine));
+      case Machine of
+        cMachineI386: Result := 32;
+        cMachineAMD64: Result := 64;
+      end;
+    finally
+      Stream.Free;
+    end;
+  except
+    // An unreadable file has no bitness to report; the loader's reason stands
+    on EStreamError do
+      Result := 0;
+    on EOSError do
+      Result := 0;
+  end;
+end;
+{$ENDIF}
+
+function BoldCheckClientLibrary(const LibraryName, LibrarySetting: string): string;
+var
+  Reason: string;
+  Detail: string;
+  {$IFDEF MSWINDOWS}
+  Bitness: Integer;
+  {$ENDIF}
+begin
+  Result := '';
+  Reason := Trim(BoldTryLoadLibrary(LibraryName));
+  if Reason = '' then
+    Exit;
+  // dlerror names the library itself; the Windows error text does not
+  if Pos(LibraryName, Reason) > 0 then
+    Detail := Reason
+  else
+    Detail := LibraryName + ': ' + Reason;
+  {$IFDEF MSWINDOWS}
+  Bitness := LibraryBitness(LibraryName);
+  if (Bitness <> 0) and (Bitness <> SizeOf(Pointer) * 8) then
+    Detail := Detail + '; ' + Format(BOLD_DATABASE_CLIENT_LIBRARY_BITNESS,
+      [LibraryName, Bitness, SizeOf(Pointer) * 8]);
+  {$ENDIF}
+  Result := BoldClientLibraryErrorText(LibrarySetting, Detail);
+end;
+
 function TBoldDatabaseWrapper.InternalGetDatabaseError(const aErrorType:
     TBoldDatabaseErrorType; const E: Exception; sSQL, sServer, sDatabase,
     sUserName: string; bUseWindowsAuth: Boolean;
-    const sErrorDetail: string): EBoldDatabaseError;
+    const sErrorDetail: string; const sLibrarySetting: string): EBoldDatabaseError;
 var
   sMsg,
   sWindowsAuth,
@@ -1700,6 +1802,10 @@ begin
       end;
       sMsg := Format(BOLD_DATABASE_ERROR_LOGIN, [sUserName, sDatabase, sServer]);
       Result := EBoldDatabaseLoginError.Create(sMsg);
+    end;
+    bdetClientLibrary: begin
+      sMsg := BoldClientLibraryErrorText(sLibrarySetting, sDetail);
+      Result := EBoldDatabaseClientLibraryError.Create(sMsg);
     end;
 //    bdetError: begin
     else begin
