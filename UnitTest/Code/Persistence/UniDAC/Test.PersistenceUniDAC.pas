@@ -39,6 +39,9 @@ type
     procedure TestCreateAnotherDatabaseConnectionOwnsItsConnection;
     [Test]
     procedure TestGetDatabaseErrorKeepsTheOriginalErrorForProvidersWithoutCodeMap;
+    // A provider that cannot load its client library was reported as "Unknown Error" (#133)
+    [Test]
+    procedure TestGetDatabaseErrorReportsAClientLibraryThatCannotBeLoaded;
   end;
 
 implementation
@@ -328,6 +331,43 @@ begin
           Assert.IsNotNull(Err, 'a database error must be produced');
           Assert.IsTrue(Pos('UNIQUE constraint failed', Err.Message) > 0,
             'the original error text must survive the translation: ' + Err.Message);
+        finally
+          Err.Free;
+        end;
+      finally
+        E.Free;
+      end;
+    finally
+      Wrapper.Free;
+    end;
+  finally
+    Conn.Free;
+  end;
+end;
+
+procedure TTestPersistenceUniDAC.TestGetDatabaseErrorReportsAClientLibraryThatCannotBeLoaded;
+var
+  Conn: TUniConnection;
+  Wrapper: TBoldUniDACConnection;
+  E: Exception;
+  Err: EBoldDatabaseError;
+begin
+  { A provider that cannot load its client library raises a plain Exception with
+    an English text, such as InterBase's 'Cannot load client library: ...'. No
+    connection is opened here; only the exception matters. }
+  Conn := TUniConnection.Create(nil);
+  try
+    Conn.ProviderName := 'InterBase';
+    Wrapper := TBoldUniDACConnection.Create(Conn, UniDACAdapter.SQLDatabaseConfig);
+    try
+      E := Exception.Create('Cannot load client library: boldmissingclientlibrary.dll');
+      try
+        Err := Wrapper.GetDatabaseError(E);
+        try
+          Assert.IsTrue(Err is EBoldDatabaseClientLibraryError, 'mapped to ' + Err.ClassName);
+          Assert.IsTrue(Pos(BOLD_DATABASE_CLIENT_LIBRARY_UNIDAC, Err.Message) > 0,
+            'names the setting that can give the full path: ' + Err.Message);
+          Assert.IsTrue(Pos(E.Message, Err.Message) > 0, 'keeps UniDAC''s text: ' + Err.Message);
         finally
           Err.Free;
         end;

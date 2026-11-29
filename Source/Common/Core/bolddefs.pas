@@ -131,6 +131,7 @@ const
   BOLD_DATABASE_CLIENT_LIBRARY_SETTING = 'the database driver''s library setting';
   BOLD_DATABASE_CLIENT_LIBRARY_FIREDAC = 'the VendorLib of the FireDAC driver link';
   BOLD_DATABASE_CLIENT_LIBRARY_ZEOS = 'the LibraryLocation of the Zeos connection';
+  BOLD_DATABASE_CLIENT_LIBRARY_UNIDAC = 'the client library option of the UniDAC connection''s SpecificOptions (ClientLibrary; for Oracle OCIDLL)';
   // Load-bearing log-scan anchors: production log analysis greps for these
   // texts when hunting partial-commit corruption. Do not reword casually.
   BOLD_DATABASE_ERROR_TRANSACTION_LOST =

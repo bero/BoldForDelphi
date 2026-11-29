@@ -1047,6 +1047,11 @@ const
   cOracleSQLProvider = 'Oracle'; // TOracleUniProvider.GetProviderName
   cInterBaseProvider = 'InterBase';
   cMSSQLDeadLock = 1205;
+  // A provider that cannot load its client library raises a plain Exception with
+  // an English text: 'Cannot load client library: ' (InterBase, ODBC, SQLite,
+  // MongoDB), 'Cannot load OCI: ' (Oracle), 'Cannot load ' and the OLE DB library
+  // (SQL Server). The PostgreSQL and MySQL providers load no client library.
+  cCannotLoadPrefix = 'Cannot load ';
 begin
   aErrorType := bdetError;
   sErrorDetail := '';
@@ -1080,8 +1085,11 @@ begin
     // which carries class, code and message. This method runs inside except blocks,
     // so raising here would replace the real database error with our own.
   end;
+  // The provider could not load its client library (#133)
+  if (E.ClassType = Exception) and (Copy(E.Message, 1, Length(cCannotLoadPrefix)) = cCannotLoadPrefix) then
+    aErrorType := bdetClientLibrary;
   Result := InternalGetDatabaseError(aErrorType, E, sSQL, sServer, sDatabase,
-      sUsername, bUseWindowsAuth, sErrorDetail);
+      sUsername, bUseWindowsAuth, sErrorDetail, BOLD_DATABASE_CLIENT_LIBRARY_UNIDAC);
 end;
 
 function TBoldUniDACConnection.GetExecQuery: IBoldExecQuery;

@@ -212,7 +212,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   can name it with its full path; the driver's own message follows in
   parentheses and stays in `OriginalExceptionMessage`. The FireDAC adapter
   recognises `er_FD_AccCantLoadLibrary`, the Zeos adapter its "library not
-  found" and "not compatible" errors; UniDAC is not covered yet.
+  found" and "not compatible" errors, the UniDAC adapter the plain exception
+  "Cannot load ..." of its providers (InterBase, Oracle, SQL Server OLE DB, ODBC,
+  SQLite, MongoDB; the PostgreSQL and MySQL providers load no client library).
   `BoldCheckClientLibrary(LibraryName, LibrarySetting)` (`BoldDBInterfaces`)
   checks a library before a program connects: it loads and unloads it and
   returns `''` or the same text, on Windows with the file's bitness when it is
