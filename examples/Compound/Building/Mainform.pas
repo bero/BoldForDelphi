@@ -221,7 +221,7 @@ type
     procedure UndoSubscriberSubscribeToElement(element: TBoldElement;
       Subscriber: TBoldSubscriber);
     procedure UndoSubscriberReceive(sender: TBoldPlaceableSubscriber;
-      Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: Integer);
+      Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
   private
     { Private declarations }
     function CurrentBuildingHandle: TBoldListHandle;
@@ -290,7 +290,7 @@ begin
 end;
 
 procedure Tallform.UndoSubscriberReceive(sender: TBoldPlaceableSubscriber;
-  Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: Integer);
+  Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
 begin
   UpdateUndo;
 end;

@@ -390,9 +390,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   module (`boldumlmodelpersistencedatamodule.dfm`). They now store the
   library's current templates.
 - The Building example (`BldOwn.dpr`) compiles and opens its person form
-  again. `TBoldFormSaver` lost `OnlyFirstDirty` and moved to
-  `StaticSystemHandle` in 2024, but `PersonAutoFormUnit.dfm` still stored the
-  property and `Datamod.pas` still set `SystemHandle`.
+  again. In 2024 `TBoldFormSaver` lost `OnlyFirstDirty`, and its own
+  `SystemHandle` gave way to the inherited `StaticSystemHandle`, but
+  `PersonAutoFormUnit.dfm` still stored the property and `Datamod.pas` still
+  set `SystemHandle`. Its main form opens in the form designer without
+  "incompatible parameter list": `UndoSubscriberReceive` declared
+  `RequestedEvent` as `Integer`, the event type as `TBoldRequestedEvent`.
 - `TBase64.DecodeData` (`BoldBase64`) under Free Pascal on Windows decoded
   every byte from 128 up as `?`, so binary data that `BoldXMLStreaming`
   writes as base64, such as blobs in the XML file persistence, came back
