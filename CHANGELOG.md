@@ -194,6 +194,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `ApplyClassValues`, `AddClass(Values)`, `GetSuperclassNames`, the same for
   attributes,
   `GetTypeNames`).
+- `TBoldEnvironmentConfiguration.InformUser` has an overload that takes the
+  arguments of `Format`: `BoldEffectiveEnvironment.InformUser(sText, [Value])`
+  formats the text and passes it to the environment's `InformUser`. Bold's
+  environments (VCL, LCL, freestanding) declare their override
+  `overload; override;`. `BoldFileHandler` and `BoldSnooperHandle` call it.
 
 ### Changed
 - The Free Pascal builds compile Bold without warnings; a clean build of the

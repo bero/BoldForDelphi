@@ -55,7 +55,9 @@ type
     function IsFormOrDataModule(Sender: TObject): Boolean; virtual;
     function AskUser(const Text: string): Boolean; virtual;
     function QueryUser(const Title, Query: string): TBoldQueryResult; virtual;
-    procedure InformUser(const Text: string); virtual;
+    procedure InformUser(const Text: string); overload; virtual;
+    // Formats Text with Args, as Format does, and passes the result to InformUser
+    procedure InformUser(const Text: string; const Args: array of const); overload;
     procedure ProcessMessages; virtual;
     procedure BringToFront; virtual;
     procedure FocusMainForm; virtual;
@@ -81,7 +83,7 @@ type
     procedure FocusMainForm; override;
     // Logs instead of raising: informing needs no answer, and a freestanding program
     // (no GUI framework registered) must not fail because it cannot show a message.
-    procedure InformUser(const Text: string); override;
+    procedure InformUser(const Text: string); overload; override;
   end;
 
 var
@@ -196,6 +198,11 @@ end;
 procedure TBoldEnvironmentConfiguration.InformUser(const Text: string);
 begin
   raise UnsupportedError('InformUser');
+end;
+
+procedure TBoldEnvironmentConfiguration.InformUser(const Text: string; const Args: array of const);
+begin
+  InformUser(Format(Text, Args));
 end;
 
 procedure TBoldEnvironmentConfiguration.BringToFront;

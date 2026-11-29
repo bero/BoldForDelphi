@@ -16,6 +16,7 @@ type
     procedure TestSecondFrameworkRegistrationRaises;
     procedure TestFreestandingAskUserNamesEnvironmentUnit;
     procedure TestFreestandingQueryUserNamesEnvironmentUnit;
+    procedure TestInformUserFormatsArguments;
   end;
 
 implementation
@@ -24,6 +25,19 @@ uses
   BoldDefs,
   BoldEnvironment,
   BoldQueue;
+
+type
+  // Records what it is told instead of showing or logging it
+  TInformUserRecorder = class(TBoldFreestandingEnvironmentConfiguration)
+  public
+    LastText: string;
+    procedure InformUser(const Text: string); overload; override;
+  end;
+
+procedure TInformUserRecorder.InformUser(const Text: string);
+begin
+  LastText := Text;
+end;
 
 const
   // The Delphi test application on Windows links Bold VCL units, which
@@ -135,6 +149,25 @@ begin
     Assert.IsTrue(Pos('BoldEnvironmentVCL', ErrorText) > 0, 'QueryUser error: ' + ErrorText);
   finally
     Configuration.Free;
+  end;
+end;
+
+// The overload with format arguments formats the text and passes it to the
+// environment's own InformUser, also through a descendant that overrides it.
+procedure TTestBoldEnvironment.TestInformUserFormatsArguments;
+var
+  Recorder: TInformUserRecorder;
+  Configuration: TBoldEnvironmentConfiguration;
+begin
+  Recorder := TInformUserRecorder.Create;
+  try
+    Configuration := Recorder;
+    Configuration.InformUser('%s.%s has moved (%d)', ['TFoo', 'Bar', 2]);
+    Assert.AreEqual('TFoo.Bar has moved (2)', Recorder.LastText, 'Through the base class');
+    Recorder.InformUser('Old value was "%s"', ['x']);
+    Assert.AreEqual('Old value was "x"', Recorder.LastText, 'Through the descendant');
+  finally
+    Recorder.Free;
   end;
 end;
 

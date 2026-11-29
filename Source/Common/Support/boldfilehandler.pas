@@ -185,7 +185,7 @@ begin
     FlushFile;
   except
     on e:Exception do
-      BoldEffectiveEnvironment.InformUser(SysUtils.Format(sFileSaveProblem, [e.Message]));
+      BoldEffectiveEnvironment.InformUser(sFileSaveProblem, [e.Message]);
   end;
   FreeAndNil(fStringList);
   BoldFileHandlerList.remove(self);
@@ -430,7 +430,7 @@ begin
   else
   begin
     BoldLog.LogFmt(sModuleReadOnly, [FFileName], ltError);
-    BoldEffectiveEnvironment.InformUser(SysUtils.Format(sModuleReadOnly, [fFileName]));
+    BoldEffectiveEnvironment.InformUser(sModuleReadOnly, [fFileName]);
   end;
 end;
 

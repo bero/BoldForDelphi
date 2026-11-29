@@ -170,8 +170,8 @@ procedure TBoldSnooperHandle.ReadObsoleteProperty(Reader: TReader;
   const PropertyName, NewPropertyName, OldPropertyValue, ComponentName: string);
 begin
   if (csDesigning in ComponentState) then
-    BoldEffectiveEnvironment.InformUser(Format(sMovedToComponent,
-      [ClassName, PropertyName, ComponentName, NewPropertyName, OldPropertyValue]));
+    BoldEffectiveEnvironment.InformUser(sMovedToComponent,
+      [ClassName, PropertyName, ComponentName, NewPropertyName, OldPropertyValue]);
 end;
 
 function TBoldSnooperHandle.GetIsLoaded: Boolean;
