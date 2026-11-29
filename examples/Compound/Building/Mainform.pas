@@ -49,7 +49,8 @@ uses
   BoldUndoActions,
   BoldCaptionController,
   BoldAction,
-  BoldFormSaverActions;
+  BoldFormSaverActions,
+  BoldEnvironmentVCL;
 
 type
   Tallform = class(TForm)
@@ -236,6 +237,8 @@ var
 implementation
 
 uses
+  System.UITypes,
+
   BuildingClasses,
   BoldGUI,
   PersonAutoFormUnit,
@@ -441,7 +444,8 @@ end;
 function Tallform.bsrRentPerResidentValidateCharacter(aFollower: TBoldFollower;
   const Value: string): Boolean;
 begin
-  Result := value[1] in ['0'..'9', '-', '+', 'e', 'E', FormatSettings.DecimalSeparator];
+  Result := CharInSet(Value[1], ['0'..'9', '-', '+', 'e', 'E'])
+    or (Value[1] = FormatSettings.DecimalSeparator);
 end;
 
 function Tallform.bsrRentPerResidentValidateString(aFollower: TBoldFollower;
@@ -499,7 +503,7 @@ begin
   try
     for I := 0 to UndoList.Count-1 do
       lbUndo.Items.Add(TimeToStr(UndoList[i].Created) + ':'+ UndoList[i].Name {+ ' ' + UndoList[i].Content});
-    lbUndo.ItemIndex := i;
+    lbUndo.ItemIndex := UndoList.Count - 1;
     for I := 0 to RedoList.Count-1 do
       lbRedo.Items.Add(TimeToStr(RedoList[i].Created) + ':'+ RedoList[i].Name {+ ' ' + RedoList[i].Content});
   finally

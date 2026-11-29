@@ -398,7 +398,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `RequestedEvent` as `Integer`, the event type as `TBoldRequestedEvent`.
   It also ships `BldOwn.dproj` now, with a search path into the repository's
   `Source` folders: the project the IDE made from the `.dpr` had none, so it
-  built against whatever Bold the IDE's library path held.
+  built against whatever Bold the IDE's library path held. The main form
+  compiles without warnings or hints: the rent-per-resident character check
+  uses `CharInSet` (it accepts exactly the characters it accepted before), and
+  the undo list selects its newest entry instead of the loop variable left
+  undefined after the loop.
 - `TBase64.DecodeData` (`BoldBase64`) under Free Pascal on Windows decoded
   every byte from 128 up as `?`, so binary data that `BoldXMLStreaming`
   writes as base64, such as blobs in the XML file persistence, came back
