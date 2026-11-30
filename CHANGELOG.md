@@ -366,6 +366,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- The standalone model editor wrote a UTF-8 `.bld` file without a BOM back
+  with its non-ASCII characters double encoded (#128): it read the file in the
+  system's code page, as `TMoldBLDRW.ModelFromFile` does, and wrote UTF-8, so
+  on Windows a `¿` came back as `Â¿`, one layer more with every save. A file
+  is now written in the encoding it was read in (UTF-8 with or without a BOM,
+  or ANSI: the system's code page on Windows, Windows-1252 elsewhere), so it
+  comes back byte for byte; a new model is UTF-8 with a BOM, which the Delphi
+  IDE reads as UTF-8.
 - The Log menu actions of `BoldDebugActions` (`TBoldLogFormAction`, "Log view",
   and the `TBoldLogAction` toggles for OCL, SQL, PMCalls and OSS logs) showed
   no log window. `BoldLog.Show` reaches only the receivers registered with

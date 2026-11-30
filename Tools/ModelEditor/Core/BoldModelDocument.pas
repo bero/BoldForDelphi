@@ -15,6 +15,13 @@ unit BoldModelDocument;
   Linux and on Windows is the same. GenerateCode runs TBoldGenerator with
   the Delphi templates into a folder of the caller's choice.
 
+  A model is written in the encoding it was read in (FileEncoding), so that
+  a file comes back byte for byte also with non-ASCII characters: UTF-8 with
+  its BOM, UTF-8 without one when the bytes are valid UTF-8, and ANSI
+  otherwise, which is the system's code page on Windows, as the IDE reads
+  and writes a .bld file there, and Windows-1252 elsewhere. A new model is
+  UTF-8 with a BOM, which the IDE reads as UTF-8 (without one it reads ANSI).
+
   Modified follows every change of the UML model, through the broadcast of
   member events of its object space (TBoldUMLSupport.SubscribeToEntireModel),
   so a change made in a client's grid counts as one made in code.
@@ -43,10 +50,14 @@ uses
 type
   EBoldModelDocument = class(Exception);
 
+  { How a model file is encoded; see FileEncoding }
+  TBoldModelFileEncoding = (mfeUTF8, mfeUTF8WithBOM, mfeANSI);
+
   TBoldModelDocument = class
   private
     FModel: TBoldModel;
     FFileName: string;
+    FFileEncoding: TBoldModelFileEncoding;
     FModified: Boolean;
     // nil for Bold's own type names
     FTypeNameHandle: TBoldTypeNameHandle;
@@ -61,9 +72,11 @@ type
   public
     constructor Create;
     destructor Destroy; override;
-    { An empty model with no file name; the model before is dropped }
+    { An empty model with no file name, written as UTF-8 with a BOM; the
+      model before is dropped }
     procedure NewModel;
-    { Reads a .bld file; the model read before is dropped }
+    { Reads a .bld file in the encoding it has; the model read before is
+      dropped }
     procedure Open(const AFileName: string);
     { Writes the model to the file it was read from, or to AFileName }
     procedure Save;
@@ -104,6 +117,8 @@ type
     property UMLModel: TUMLModel read GetUMLModel;
     { Empty for a new model that was not saved yet }
     property FileName: string read FFileName;
+    { The encoding Open found, which Save and SaveAs write with }
+    property FileEncoding: TBoldModelFileEncoding read FFileEncoding;
     { The model was changed since it was opened, made or saved }
     property Modified: Boolean read FModified;
   end;
@@ -122,6 +137,87 @@ uses
 
 const
   cBldLineBreak = #13#10;
+
+{$IFNDEF MSWINDOWS}
+var
+  G_Windows1252: TEncoding = nil;
+{$ENDIF}
+
+{ The encoding of a model file that is not UTF-8: the system's code page on
+  Windows, where the IDE reads and writes .bld files with it, and
+  Windows-1252 elsewhere, where the system's code page is UTF-8 }
+function AnsiEncoding: TEncoding;
+begin
+  {$IFDEF MSWINDOWS}
+  Result := TEncoding.ANSI;
+  {$ELSE}
+  if not Assigned(G_Windows1252) then
+    G_Windows1252 := TEncoding.GetEncoding(1252);
+  Result := G_Windows1252;
+  {$ENDIF}
+end;
+
+{ True when the bytes are UTF-8: each lead byte followed by its continuation
+  bytes (as BoldFileHandler reads generated files) }
+function IsUTF8(const ABytes: TBytes): Boolean;
+var
+  i, Continuations: Integer;
+begin
+  Result := False;
+  i := 0;
+  while i < Length(ABytes) do
+  begin
+    case ABytes[i] of
+      $00..$7F: Continuations := 0;
+      $C2..$DF: Continuations := 1;
+      $E0..$EF: Continuations := 2;
+      $F0..$F4: Continuations := 3;
+    else
+      Exit;
+    end;
+    Inc(i);
+    while Continuations > 0 do
+    begin
+      if (i >= Length(ABytes)) or ((ABytes[i] and $C0) <> $80) then
+        Exit;
+      Inc(i);
+      Dec(Continuations);
+    end;
+  end;
+  Result := True;
+end;
+
+{ The text of a model file and its encoding }
+function ReadModelFile(const AFileName: string; out AEncoding: TBoldModelFileEncoding): string;
+var
+  Stream: TFileStream;
+  Bytes, BOM: TBytes;
+begin
+  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Bytes, Stream.Size);
+    if Length(Bytes) > 0 then
+      Stream.ReadBuffer(Bytes[0], Length(Bytes));
+  finally
+    Stream.Free;
+  end;
+  BOM := TEncoding.UTF8.GetPreamble;
+  if (Length(Bytes) >= Length(BOM)) and CompareMem(@Bytes[0], @BOM[0], Length(BOM)) then
+  begin
+    AEncoding := mfeUTF8WithBOM;
+    Result := TEncoding.UTF8.GetString(Bytes, Length(BOM), Length(Bytes) - Length(BOM));
+  end
+  else if IsUTF8(Bytes) then
+  begin
+    AEncoding := mfeUTF8;
+    Result := TEncoding.UTF8.GetString(Bytes);
+  end
+  else
+  begin
+    AEncoding := mfeANSI;
+    Result := AnsiEncoding.GetString(Bytes);
+  end;
+end;
 
 resourcestring
   sNoFileName = 'The model has no file name yet; use SaveAs';
@@ -261,12 +357,26 @@ procedure TBoldModelDocument.NewModel;
 begin
   ReplaceModel(nil);
   FFileName := '';
+  // The IDE reads a .bld file with a BOM as UTF-8, one without as ANSI
+  FFileEncoding := mfeUTF8WithBOM;
 end;
 
 procedure TBoldModelDocument.Open(const AFileName: string);
+var
+  Lines: TStringList;
+  Encoding: TBoldModelFileEncoding;
 begin
-  ReplaceModel(TMoldBLDRW.ModelFromFile(AFileName));
+  // Not TMoldBLDRW.ModelFromFile: its LoadFromFile reads a file without a
+  // BOM in the system's code page, so a UTF-8 model came back double encoded
+  Lines := TStringList.Create;
+  try
+    Lines.Text := ReadModelFile(AFileName, Encoding);
+    ReplaceModel(TMoldBLDRW.StringsToModel(Lines));
+  finally
+    Lines.Free;
+  end;
   FFileName := AFileName;
+  FFileEncoding := Encoding;
 end;
 
 function TBoldModelDocument.AsText: string;
@@ -296,11 +406,21 @@ end;
 procedure TBoldModelDocument.SaveAs(const AFileName: string);
 var
   Stream: TFileStream;
-  Bytes: TBytes;
+  Bytes, BOM: TBytes;
 begin
-  Bytes := TEncoding.UTF8.GetBytes(AsText);
+  // In the encoding the model was read in
+  if FFileEncoding = mfeANSI then
+    Bytes := AnsiEncoding.GetBytes(AsText)
+  else
+    Bytes := TEncoding.UTF8.GetBytes(AsText);
+  if FFileEncoding = mfeUTF8WithBOM then
+    BOM := TEncoding.UTF8.GetPreamble
+  else
+    SetLength(BOM, 0);
   Stream := TFileStream.Create(AFileName, fmCreate);
   try
+    if Length(BOM) > 0 then
+      Stream.WriteBuffer(BOM[0], Length(BOM));
     if Length(Bytes) > 0 then
       Stream.WriteBuffer(Bytes[0], Length(Bytes));
   finally
@@ -400,5 +520,12 @@ begin
   FTypeNameHandle := Handle;
   FTypeNamesFile := AFormFile;
 end;
+
+{$IFNDEF MSWINDOWS}
+initialization
+
+finalization
+  FreeAndNil(G_Windows1252);
+{$ENDIF}
 
 end.

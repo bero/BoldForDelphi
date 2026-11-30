@@ -33,7 +33,12 @@ an FMX client built with Delphi, both for Windows and Linux.
   is what a client shows and edits.
 - `Save` and `SaveAs(FileName)` write the UML model back as the Delphi
   IDE's `.bld` link does, with CRLF line breaks on every platform, so a file
-  saved on Linux and on Windows is the same.
+  saved on Linux and on Windows is the same. A file is written in the
+  encoding `Open` found (`FileEncoding`), so it comes back byte for byte also
+  with non-ASCII characters: UTF-8 with its BOM, UTF-8 without one, or ANSI,
+  which is the system's code page on Windows (as the IDE reads and writes a
+  `.bld` file) and Windows-1252 elsewhere. A new model is UTF-8 with a BOM,
+  which the IDE reads as UTF-8; a file without a BOM it reads as ANSI.
 - `GenerateCode(Folder)` runs Bold's code generator with the Delphi
   templates, as the IDE's Save and Generate does: the unit named by the
   model's tagged value `Bold.UnitName`, its `_Interface.inc`, and an include

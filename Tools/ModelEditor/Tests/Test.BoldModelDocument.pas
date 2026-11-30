@@ -63,6 +63,16 @@ type
     // A new model is boldified for the check, which gives its root class
     // Bold's tagged values: Modified tells whether the model changed
     procedure TestValidateOfANewModelSetsModifiedWhenBoldifyingChangedIt;
+    // A model is written back in the encoding it was read in, so a model the
+    // IDE wrote comes back byte for byte, also with non-ASCII characters (the
+    // derivation OCL of DemoModel.bld given an "a umlaut" here)
+    procedure TestAUTF8ModelComesBackByteForByte;
+    procedure TestAUTF8ModelWithABOMKeepsItsBOM;
+    // A file that is not UTF-8 is ANSI: the system's code page on Windows,
+    // as the IDE writes it, and Windows-1252 elsewhere
+    procedure TestAWindows1252ModelComesBackByteForByte;
+    // A new model is UTF-8 with a BOM, which the IDE reads as UTF-8
+    procedure TestANewModelIsSavedAsUTF8WithABOM;
   end;
 
 implementation
@@ -572,6 +582,131 @@ begin
   finally
     Document.Free;
   end;
+end;
+
+{ The bytes of a file }
+function FileBytes(const AFileName: string): TBytes;
+var
+  Stream: TFileStream;
+begin
+  Stream := TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
+  try
+    SetLength(Result, Stream.Size);
+    if Length(Result) > 0 then
+      Stream.ReadBuffer(Result[0], Length(Result));
+  finally
+    Stream.Free;
+  end;
+end;
+
+{ DemoModel.bld with an "a umlaut" in the string literal of a derivation OCL,
+  written to AFileName in AEncoding, after its preamble when ABOM; returns
+  the bytes written }
+function WriteDemoModelWithANonASCIICharacter(const AFileName: string; AEncoding: TEncoding;
+  ABOM: Boolean): TBytes;
+const
+  cLiteral = 'firstName + '' '' + lastName';
+var
+  Text: string;
+  Preamble, Body: TBytes;
+  Stream: TFileStream;
+begin
+  // DemoModel.bld is ASCII
+  Text := TEncoding.UTF8.GetString(FileBytes(RepositoryFile('examples/Shared/DemoModel.bld')));
+  Assert.IsTrue(Pos(cLiteral, Text) > 0, 'precondition: DemoModel.bld has the derivation ' + cLiteral);
+  Text := StringReplace(Text, cLiteral, 'firstName + '' '#$00E4' '' + lastName', []);
+  Body := AEncoding.GetBytes(Text);
+  if ABOM then
+    Preamble := AEncoding.GetPreamble
+  else
+    SetLength(Preamble, 0);
+  Stream := TFileStream.Create(AFileName, fmCreate);
+  try
+    if Length(Preamble) > 0 then
+      Stream.WriteBuffer(Preamble[0], Length(Preamble));
+    Stream.WriteBuffer(Body[0], Length(Body));
+  finally
+    Stream.Free;
+  end;
+  Result := FileBytes(AFileName);
+end;
+
+{ Opens AFileName, saves it as ASavedName and checks that the bytes are AExpected }
+procedure CheckOpenAndSaveGivesTheBytesBack(const AFileName, ASavedName: string; const AExpected: TBytes;
+  const AWhat: string);
+var
+  Document: TBoldModelDocument;
+  Saved: TBytes;
+  i: Integer;
+begin
+  Document := TBoldModelDocument.Create;
+  try
+    Document.Open(AFileName);
+    Assert.IsTrue(Pos(' '#$00E4' ', Document.AsText) > 0, AWhat + ': the model holds the character as read');
+    Document.SaveAs(ASavedName);
+  finally
+    Document.Free;
+  end;
+  Saved := FileBytes(ASavedName);
+  for i := 0 to Length(Saved) - 1 do
+    if (i >= Length(AExpected)) or (Saved[i] <> AExpected[i]) then
+      Assert.Fail(Format('%s: the saved file differs at byte %d', [AWhat, i]));
+  Assert.AreEqual(Length(AExpected), Length(Saved), AWhat + ': the saved file has the length of the original');
+end;
+
+procedure TTestBoldModelDocument.TestAUTF8ModelComesBackByteForByte;
+var
+  Original: string;
+begin
+  Original := IncludeTrailingPathDelimiter(FTempFolder) + 'UTF8.bld';
+  CheckOpenAndSaveGivesTheBytesBack(Original, IncludeTrailingPathDelimiter(FTempFolder) + 'UTF8Saved.bld',
+    WriteDemoModelWithANonASCIICharacter(Original, TEncoding.UTF8, False), 'UTF-8 without a BOM');
+end;
+
+procedure TTestBoldModelDocument.TestAUTF8ModelWithABOMKeepsItsBOM;
+var
+  Original: string;
+begin
+  Original := IncludeTrailingPathDelimiter(FTempFolder) + 'UTF8BOM.bld';
+  CheckOpenAndSaveGivesTheBytesBack(Original, IncludeTrailingPathDelimiter(FTempFolder) + 'UTF8BOMSaved.bld',
+    WriteDemoModelWithANonASCIICharacter(Original, TEncoding.UTF8, True), 'UTF-8 with a BOM');
+end;
+
+procedure TTestBoldModelDocument.TestAWindows1252ModelComesBackByteForByte;
+var
+  Original: string;
+  Windows1252: TEncoding;
+begin
+  Original := IncludeTrailingPathDelimiter(FTempFolder) + 'Windows1252.bld';
+  Windows1252 := TEncoding.GetEncoding(1252);
+  try
+    CheckOpenAndSaveGivesTheBytesBack(Original, IncludeTrailingPathDelimiter(FTempFolder) + 'Windows1252Saved.bld',
+      WriteDemoModelWithANonASCIICharacter(Original, Windows1252, False), 'Windows-1252');
+  finally
+    Windows1252.Free;
+  end;
+end;
+
+procedure TTestBoldModelDocument.TestANewModelIsSavedAsUTF8WithABOM;
+var
+  Document: TBoldModelDocument;
+  Saved: string;
+  Bytes, BOM: TBytes;
+begin
+  Saved := IncludeTrailingPathDelimiter(FTempFolder) + 'New.bld';
+  Document := TBoldModelDocument.Create;
+  try
+    Assert.AreEqual(Ord(mfeUTF8WithBOM), Ord(Document.FileEncoding), 'the encoding of a new model');
+    Document.SaveAs(Saved);
+    Document.Open(Saved);
+    Assert.AreEqual(Ord(mfeUTF8WithBOM), Ord(Document.FileEncoding), 'read back with its BOM');
+  finally
+    Document.Free;
+  end;
+  Bytes := FileBytes(Saved);
+  BOM := TEncoding.UTF8.GetPreamble;
+  Assert.IsTrue((Length(Bytes) > Length(BOM)) and CompareMem(@Bytes[0], @BOM[0], Length(BOM)),
+    'the file starts with the UTF-8 BOM');
 end;
 
 initialization
