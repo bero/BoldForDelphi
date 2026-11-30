@@ -2,9 +2,9 @@
 unit fModelEditorMain;
 
 { The LCL client of the standalone model editor (#128): the classes of a
-  model in one grid, the attributes of the selected class in another, and
-  the findings of the consistency check in a third; a double click on a
-  finding selects what it is about.
+  model in one grid, the attributes and the roles (associations) of the
+  selected class side by side below it, and the findings of the consistency
+  check at the bottom; a double click on a finding selects what it is about.
 
   What it shows and does is in the data module the LCL and the FMX client
   share (../Core/BoldModelEditorData.pas): the model document, the Bold
@@ -12,9 +12,10 @@ unit fModelEditorMain;
   question about unsaved changes. The form adds what is the LCL's: the
   grids (a TDBGrid on a TDataSource on each dataset), an action per command
   with its menu item and button, and the dialogs. The grids show and
-  select; a class or an attribute is added and changed in its dialog
-  (fModelEditorClass, fModelEditorAttribute), opened by Add, Edit or a
-  double click, and deleted by its command.
+  select; a class, an attribute or an association is added and changed in
+  its dialog (fModelEditorClass, fModelEditorAttribute,
+  fModelEditorAssociation), opened by Add, Edit or a double click, and
+  deleted by its command.
 
   BoldEnvironmentLCL, named in the uses clause below, drains Bold's display
   queue from the LCL's idle handling, so the grids follow a change of the
@@ -60,6 +61,10 @@ type
     mniAddAttribute: TMenuItem;
     mniEditAttribute: TMenuItem;
     mniDeleteAttribute: TMenuItem;
+    mniModelSep3: TMenuItem;
+    mniAddAssociation: TMenuItem;
+    mniEditRole: TMenuItem;
+    mniDeleteAssociation: TMenuItem;
     mniModelSep2: TMenuItem;
     mniValidate: TMenuItem;
     alActions: TActionList;
@@ -76,6 +81,9 @@ type
     actAddAttribute: TAction;
     actEditAttribute: TAction;
     actDeleteAttribute: TAction;
+    actAddAssociation: TAction;
+    actEditRole: TAction;
+    actDeleteAssociation: TAction;
     actValidate: TAction;
     pnlClasses: TPanel;
     pnlClassBar: TPanel;
@@ -92,6 +100,14 @@ type
     btnEditAttribute: TButton;
     btnDeleteAttribute: TButton;
     grdAttributes: TDBGrid;
+    splRoles: TSplitter;
+    pnlRoles: TPanel;
+    pnlRoleBar: TPanel;
+    lblRoles: TLabel;
+    btnAddAssociation: TButton;
+    btnEditRole: TButton;
+    btnDeleteAssociation: TButton;
+    grdRoles: TDBGrid;
     splFindings: TSplitter;
     pnlFindings: TPanel;
     pnlFindingBar: TPanel;
@@ -101,6 +117,7 @@ type
     sbStatus: TStatusBar;
     dsClasses: TDataSource;
     dsAttributes: TDataSource;
+    dsRoles: TDataSource;
     dsFindings: TDataSource;
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
@@ -124,6 +141,10 @@ type
     procedure actDeleteAttributeExecute(Sender: TObject);
     procedure grdClassesDblClick(Sender: TObject);
     procedure grdAttributesDblClick(Sender: TObject);
+    procedure actAddAssociationExecute(Sender: TObject);
+    procedure actEditRoleExecute(Sender: TObject);
+    procedure actDeleteAssociationExecute(Sender: TObject);
+    procedure grdRolesDblClick(Sender: TObject);
     procedure actValidateExecute(Sender: TObject);
     procedure grdFindingsDblClick(Sender: TObject);
     procedure alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
@@ -143,6 +164,7 @@ type
     FSelfTestSuperclass: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
     function EditAttribute(const ACaption: string; var AValues: TModelEditorAttributeValues): Boolean;
+    function EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
@@ -177,13 +199,19 @@ uses
   BoldLogSinks,
   BoldExceptionTrace,
   BoldExceptionLog,
+  BoldUMLTypes,
   fModelEditorClass,
-  fModelEditorAttribute;
+  fModelEditorAttribute,
+  fModelEditorAssociation;
 
 resourcestring
   sSaveChanges = 'Save the changes of %s?';
   sAttributesOf = 'Attributes of %s';
   sAttributes = 'Attributes';
+  sRolesOf = 'Roles of %s';
+  sRoles = 'Roles';
+  sAddAssociation = 'Add association to %s';
+  sEditAssociation = 'Edit association %s';
   sConsistencyCheck = 'Consistency check';
   sAddClass = 'Add class';
   sEditClass = 'Edit class %s';
@@ -277,6 +305,7 @@ begin
   FData.OnChooseSaveFile := ChooseSaveFile;
   dsClasses.DataSet := FData.bdsClasses;
   dsAttributes.DataSet := FData.bdsAttributes;
+  dsRoles.DataSet := FData.bdsRoles;
   dsFindings.DataSet := FData.bdsViolations;
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
   dlgSave.Filter := dlgOpen.Filter;
@@ -296,6 +325,7 @@ begin
   Application.OnIdle := nil;
   // The grids let go of the datasets before the data module frees them
   dsFindings.DataSet := nil;
+  dsRoles.DataSet := nil;
   dsAttributes.DataSet := nil;
   dsClasses.DataSet := nil;
   FreeAndNil(FData);
@@ -346,9 +376,15 @@ begin
   Caption := FData.Title;
   AClass := FData.CurrentClass;
   if Assigned(AClass) then
-    lblAttributes.Caption := Format(sAttributesOf, [AClass.name])
+  begin
+    lblAttributes.Caption := Format(sAttributesOf, [AClass.name]);
+    lblRoles.Caption := Format(sRolesOf, [AClass.name]);
+  end
   else
+  begin
     lblAttributes.Caption := sAttributes;
+    lblRoles.Caption := sRoles;
+  end;
   if FData.ValidationSummary <> '' then
     lblFindings.Caption := FData.ValidationSummary
   else
@@ -368,6 +404,9 @@ begin
   actAddAttribute.Enabled := FData.CanAddAttribute;
   actEditAttribute.Enabled := FData.CanEditAttribute;
   actDeleteAttribute.Enabled := FData.CanDeleteAttribute;
+  actAddAssociation.Enabled := FData.CanAddAssociation;
+  actEditRole.Enabled := FData.CanEditRole;
+  actDeleteAssociation.Enabled := FData.CanDeleteAssociation;
 end;
 
 procedure TfrmModelEditorMain.actNewExecute(Sender: TObject);
@@ -478,6 +517,25 @@ begin
   end;
 end;
 
+function TfrmModelEditorMain.EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
+var
+  ClassNames: TStringList;
+begin
+  if FSelfTest then
+  begin
+    if FSelfTestName <> '' then
+      AValues.Other.RoleName := FSelfTestName;
+    Exit(FSelfTestDialogOK);
+  end;
+  ClassNames := TStringList.Create;
+  try
+    FData.GetClassNames(ClassNames);
+    Result := EditAssociationValues(ACaption, FData.CurrentClass.name, ClassNames, AValues);
+  finally
+    ClassNames.Free;
+  end;
+end;
+
 procedure TfrmModelEditorMain.actAddClassExecute(Sender: TObject);
 var
   Values: TModelEditorClassValues;
@@ -536,6 +594,36 @@ end;
 procedure TfrmModelEditorMain.actDeleteAttributeExecute(Sender: TObject);
 begin
   FData.DeleteAttribute;
+end;
+
+procedure TfrmModelEditorMain.actAddAssociationExecute(Sender: TObject);
+var
+  Values: TModelEditorAssociationValues;
+begin
+  Values := FData.NewAssociationValues;
+  if EditAssociation(Format(sAddAssociation, [FData.CurrentClass.name]), Values) then
+    FData.AddAssociation(Values);
+end;
+
+procedure TfrmModelEditorMain.actEditRoleExecute(Sender: TObject);
+var
+  Values: TModelEditorAssociationValues;
+begin
+  if not FData.CanEditRole then
+    Exit;
+  Values := FData.AssociationValues(FData.CurrentRole);
+  if EditAssociation(Format(sEditAssociation, [Values.Name]), Values) then
+    FData.ApplyAssociationValues(FData.CurrentRole, Values);
+end;
+
+procedure TfrmModelEditorMain.grdRolesDblClick(Sender: TObject);
+begin
+  actEditRole.Execute;
+end;
+
+procedure TfrmModelEditorMain.actDeleteAssociationExecute(Sender: TObject);
+begin
+  FData.DeleteAssociation;
 end;
 
 procedure TfrmModelEditorMain.actValidateExecute(Sender: TObject);
@@ -599,6 +687,10 @@ var
   SuperclassNames: TStringList;
   AttributeValues: TModelEditorAttributeValues;
   TypeNames: TStringList;
+  RoleCount: Integer;
+  AssociationDialog: TfrmModelEditorAssociation;
+  AssociationValues: TModelEditorAssociationValues;
+  ClassNames: TStringList;
 
   procedure Check(const AWhat: string; APassed: Boolean; const AActual: string);
   begin
@@ -632,6 +724,18 @@ var
       if FData.bdsClasses.FieldByName('Name').AsString = AName then
         Exit(True);
       FData.bdsClasses.Next;
+    end;
+  end;
+
+  function SelectRoleNamed(const AName: string): Boolean;
+  begin
+    Result := False;
+    FData.bdsRoles.First;
+    while not FData.bdsRoles.Eof do
+    begin
+      if FData.bdsRoles.FieldByName('Role').AsString = AName then
+        Exit(True);
+      FData.bdsRoles.Next;
     end;
   end;
 
@@ -773,6 +877,82 @@ begin
     finally
       TypeNames.Free;
       AttributeDialog.Free;
+    end;
+
+    // The roles of the selected class: its associations, added and changed
+    // in the association dialog
+    Check('the role grid shows the role dataset', grdRoles.DataSource.DataSet = FData.bdsRoles, '');
+    Check('the role grid is read-only', grdRoles.ReadOnly and not (dgEditing in grdRoles.Options) and
+      (dgRowSelect in grdRoles.Options) and ([dgDisableInsert, dgDisableDelete] <= grdRoles.Options), '');
+    Check('select Invoice for its roles', SelectClassNamed('Invoice'), '');
+    Settle;
+    RoleCount := FData.bdsRoles.RecordCount;
+    Check('the role grid follows', RoleCount = 4, IntToStr(RoleCount));
+    Check('the label of the role grid', lblRoles.Caption = 'Roles of Invoice', lblRoles.Caption);
+    Check('Add association is enabled', actAddAssociation.Enabled, '');
+    Check('Edit association is enabled for a role', actEditRole.Enabled, '');
+    FSelfTestDialogOK := False;
+    actAddAssociation.Execute;
+    Settle;
+    Check('Add association, then Cancel, adds nothing', FData.bdsRoles.RecordCount = RoleCount,
+      IntToStr(FData.bdsRoles.RecordCount));
+    FSelfTestDialogOK := True;
+    FSelfTestName := 'Reminders';
+    actAddAssociation.Execute;
+    FSelfTestName := '';
+    Settle;
+    Check('Add association, then OK, adds the role the dialog names', Assigned(FData.CurrentRole) and
+      (FData.CurrentRole.name = 'Reminders'), FData.bdsRoles.FieldByName('Role').AsString);
+    Check('a row more', FData.bdsRoles.RecordCount = RoleCount + 1, IntToStr(FData.bdsRoles.RecordCount));
+    Check('and the grid shows it', FData.bdsRoles.FieldByName('Role').AsString = 'Reminders',
+      FData.bdsRoles.FieldByName('Role').AsString);
+    FSelfTestName := 'Notices';
+    actEditRole.Execute;
+    FSelfTestName := '';
+    Settle;
+    Check('Edit association renames the role', Assigned(FData.CurrentRole) and (FData.CurrentRole.name = 'Notices'),
+      FData.bdsRoles.FieldByName('Role').AsString);
+    Check('and the grid shows the new name', FData.bdsRoles.FieldByName('Role').AsString = 'Notices',
+      FData.bdsRoles.FieldByName('Role').AsString);
+    actDeleteAssociation.Execute;
+    Settle;
+    Check('Delete association removes the row', FData.bdsRoles.RecordCount = RoleCount,
+      IntToStr(FData.bdsRoles.RecordCount));
+
+    // The association dialog shows the values and gives them back; created,
+    // not shown
+    Check('select the role Lines', SelectRoleNamed('Lines'), '');
+    AssociationDialog := TfrmModelEditorAssociation.Create(nil);
+    ClassNames := TStringList.Create;
+    try
+      FData.GetClassNames(ClassNames);
+      AssociationValues := FData.AssociationValues(FData.CurrentRole);
+      AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
+      Check('the association dialog shows the association', AssociationDialog.edtName.Text = 'InvoiceLines',
+        AssociationDialog.edtName.Text);
+      Check('and the other class', AssociationDialog.cbOtherClass.Text = 'InvoiceLine',
+        AssociationDialog.cbOtherClass.Text);
+      Check('and both roles', (AssociationDialog.edtOtherRole.Text = 'Lines') and
+        (AssociationDialog.edtOwnRole.Text = 'Invoice'),
+        AssociationDialog.edtOtherRole.Text + ' ' + AssociationDialog.edtOwnRole.Text);
+      Check('the boxes name the directions', (AssociationDialog.gbOther.Caption = 'From Invoice to InvoiceLine') and
+        (AssociationDialog.gbOwn.Caption = 'From InvoiceLine to Invoice'), AssociationDialog.gbOther.Caption);
+      Check('OK is enabled for an association with names', AssociationDialog.btnOK.Enabled, '');
+      AssociationDialog.edtOtherRole.Text := '';
+      Check('and disabled for a role without a name', not AssociationDialog.btnOK.Enabled, '');
+      AssociationDialog.edtOtherRole.Text := 'Items';
+      AssociationDialog.cbOtherAggregation.ItemIndex := Ord(akComposite);
+      AssociationDialog.cbOtherClass.ItemIndex := AssociationDialog.cbOtherClass.Items.IndexOf('Payment');
+      AssociationDialog.ValuesChange(AssociationDialog.cbOtherClass);
+      Check('the boxes follow the other class', AssociationDialog.gbOwn.Caption = 'From Payment to Invoice',
+        AssociationDialog.gbOwn.Caption);
+      AssociationDialog.SaveValues(AssociationValues);
+      Check('the association dialog gives the values back', (AssociationValues.Other.RoleName = 'Items') and
+        (AssociationValues.Other.Aggregation = akComposite) and (AssociationValues.OtherClass = 'Payment'),
+        AssociationValues.Other.RoleName + ' ' + AssociationValues.OtherClass);
+    finally
+      ClassNames.Free;
+      AssociationDialog.Free;
     end;
 
     actAddClass.Execute;

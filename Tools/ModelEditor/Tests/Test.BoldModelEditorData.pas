@@ -37,6 +37,13 @@ type
     // For WillRaise: Customer given its subclass Sub, or no superclass
     procedure MakeCustomerASubclassOfSub;
     procedure TakeCustomersSuperclass;
+    // Selects the role AName of the selected class in bdsRoles
+    procedure SelectRoleNamed(const AName: string);
+    // For WillRaise: the selected role given an empty role name, an empty
+    // name for its own end, or an other class the model does not have
+    procedure ApplyAnEmptyRoleName;
+    procedure ApplyAnEmptyOwnRoleName;
+    procedure AddAnAssociationToAnUnknownClass;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -102,6 +109,18 @@ type
     procedure TestOpenDropsTheFindings;
     // The findings are shown, not edited
     procedure TestTheFindingsAreReadOnly;
+    // Associations: the roles of the selected class are the association ends
+    // it navigates to, edited in a dialog with both ends of the association
+    procedure TestSelectingAClassShowsItsRoles;
+    procedure TestTheRolesAreReadOnly;
+    procedure TestAssociationValues;
+    procedure TestNewAssociationValues;
+    procedure TestAddAssociationWithTheValuesOfADialog;
+    procedure TestApplyAssociationValuesChangesBothEnds;
+    procedure TestDeleteAssociationRemovesTheRoleFromBothClasses;
+    procedure TestAnAssociationNeedsRoleNamesAndAnOtherClass;
+    procedure TestAnAddedAssociationIsSavedAndGenerated;
+    procedure TestSelectViolationElementSelectsTheRole;
   end;
 
 implementation
@@ -110,6 +129,7 @@ uses
   SysUtils,
   Classes,
   DB,
+  BoldUMLTypes,
   BoldUMLModel,
   BoldUMLAttributes,
   ModelEditorTestSupport;
@@ -119,8 +139,8 @@ const
   cDemoModel = 'examples/Shared/DemoModel.bld';
   cTypeNamesForm = 'examples/Simple/ObjectSpace/CustomAttributes/MainForm.dfm';
 
-{ The Name field of every row, sorted, as comma text }
-function SortedNames(ADataSet: TDataSet): string;
+{ The Name field (or AFieldName) of every row, sorted, as comma text }
+function SortedNames(ADataSet: TDataSet; const AFieldName: string = 'Name'): string;
 var
   Names: TStringList;
 begin
@@ -129,7 +149,7 @@ begin
     ADataSet.First;
     while not ADataSet.Eof do
     begin
-      Names.Add(ADataSet.FieldByName('Name').AsString);
+      Names.Add(ADataSet.FieldByName(AFieldName).AsString);
       ADataSet.Next;
     end;
     Names.Sort;
@@ -218,6 +238,49 @@ begin
   AClass := ClassNamed(FData.Document.UMLModel, AName);
   Assert.IsNotNull(AClass, 'the model has a class ' + AName);
   Assert.IsTrue(FData.SelectClass(AClass), 'the class ' + AName + ' is selected');
+end;
+
+procedure TTestBoldModelEditorData.SelectRoleNamed(const AName: string);
+var
+  AClass: TUMLClass;
+  i: Integer;
+begin
+  AClass := FData.CurrentClass;
+  Assert.IsNotNull(AClass, 'a class is selected');
+  for i := 0 to AClass.associationEnd.Count - 1 do
+    if AClass.associationEnd[i].otherEnd.name = AName then
+    begin
+      Assert.IsTrue(FData.SelectRole(AClass.associationEnd[i].otherEnd), 'the role ' + AName + ' is selected');
+      Exit;
+    end;
+  Assert.Fail(AClass.name + ' has a role ' + AName);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAnEmptyRoleName;
+var
+  Values: TModelEditorAssociationValues;
+begin
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Values.Other.RoleName := '';
+  FData.ApplyAssociationValues(FData.CurrentRole, Values);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAnEmptyOwnRoleName;
+var
+  Values: TModelEditorAssociationValues;
+begin
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Values.Own.RoleName := ' ';
+  FData.ApplyAssociationValues(FData.CurrentRole, Values);
+end;
+
+procedure TTestBoldModelEditorData.AddAnAssociationToAnUnknownClass;
+var
+  Values: TModelEditorAssociationValues;
+begin
+  Values := FData.NewAssociationValues;
+  Values.OtherClass := 'NoSuchClass';
+  FData.AddAssociation(Values);
 end;
 
 procedure TTestBoldModelEditorData.DeleteTheSelectedClass;
@@ -809,9 +872,14 @@ begin
   Assert.IsFalse(FData.CanDeleteClass, 'the root class of a boldified model');
   Assert.IsTrue(FData.CanAddAttribute, 'an attribute of the root class');
   Assert.IsFalse(FData.CanDeleteAttribute, 'the root class has no attributes');
+  Assert.IsTrue(FData.CanAddAssociation, 'an association of the root class');
+  Assert.IsFalse(FData.CanEditRole, 'the root class has no roles');
+  Assert.IsFalse(FData.CanDeleteAssociation, 'no role is selected');
   SelectClassNamed('Payment');
   Assert.IsTrue(FData.CanDeleteClass, 'another class');
   Assert.IsTrue(FData.CanDeleteAttribute, 'the selected attribute of Payment');
+  Assert.IsTrue(FData.CanEditRole, 'the selected role of Payment');
+  Assert.IsTrue(FData.CanDeleteAssociation, 'the association of that role');
 end;
 
 procedure TTestBoldModelEditorData.TestTypeNamesOfAForm;
@@ -930,6 +998,206 @@ begin
   OpenInvoicing;
   for i := 0 to FData.bdsViolations.FieldCount - 1 do
     Assert.IsTrue(FData.bdsViolations.Fields[i].ReadOnly, FData.bdsViolations.Fields[i].FieldName + ' is read-only');
+end;
+
+procedure TTestBoldModelEditorData.TestSelectingAClassShowsItsRoles;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Assert.AreEqual('BillingAddress,Customer,Lines,Payments', SortedNames(FData.bdsRoles, 'Role'),
+    'the roles Invoice navigates to');
+  SelectRoleNamed('Lines');
+  Assert.AreEqual('InvoiceLine', FData.bdsRoles.FieldByName('Class').AsString, 'the class of the role');
+  Assert.AreEqual('*', FData.bdsRoles.FieldByName('Multiplicity').AsString, 'its multiplicity');
+  Assert.IsTrue(FData.bdsRoles.FieldByName('Navigable').AsBoolean, 'navigable');
+  Assert.AreEqual('none', FData.bdsRoles.FieldByName('Aggregation').AsString, 'no aggregation');
+  Assert.AreEqual('InvoiceLines', FData.bdsRoles.FieldByName('Association').AsString, 'its association');
+  SelectClassNamed('InvoiceLine');
+  Assert.AreEqual('Invoice,Product', SortedNames(FData.bdsRoles, 'Role'), 'the roles InvoiceLine navigates to');
+end;
+
+procedure TTestBoldModelEditorData.TestTheRolesAreReadOnly;
+var
+  i: Integer;
+begin
+  OpenInvoicing;
+  for i := 0 to FData.bdsRoles.FieldCount - 1 do
+    Assert.IsTrue(FData.bdsRoles.Fields[i].ReadOnly, 'the role column ' + FData.bdsRoles.Fields[i].FieldName);
+end;
+
+procedure TTestBoldModelEditorData.TestAssociationValues;
+var
+  Values: TModelEditorAssociationValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Assert.AreEqual('InvoiceLines', Values.Name, 'the association');
+  Assert.AreEqual('InvoiceLine', Values.OtherClass, 'the other class');
+  Assert.AreEqual('Lines', Values.Other.RoleName, 'the role Invoice navigates');
+  Assert.AreEqual('*', Values.Other.Multiplicity, 'its multiplicity');
+  Assert.IsTrue(Values.Other.Navigable, 'navigable');
+  Assert.AreEqual(Ord(akNone), Ord(Values.Other.Aggregation), 'no aggregation');
+  Assert.AreEqual('Invoice', Values.Own.RoleName, 'the role at Invoice''s own end');
+  Assert.AreEqual('1', Values.Own.Multiplicity, 'its multiplicity');
+end;
+
+procedure TTestBoldModelEditorData.TestNewAssociationValues;
+var
+  Values: TModelEditorAssociationValues;
+  Names: TStringList;
+  i: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Values := FData.NewAssociationValues;
+  Assert.IsTrue(Values.Name <> '', 'an association name');
+  for i := 0 to FData.Document.UMLModel.associations.Count - 1 do
+    Assert.IsFalse(SameText(Values.Name, FData.Document.UMLModel.associations[i].name),
+      'a name no association has: ' + Values.Name);
+  Names := TStringList.Create;
+  try
+    FData.GetClassNames(Names);
+    Assert.IsTrue(Names.IndexOf(Values.OtherClass) >= 0, 'an other class of the model: ' + Values.OtherClass);
+    Assert.IsTrue(Names.IndexOf('Customer') >= 0, 'the class list holds every class');
+  finally
+    Names.Free;
+  end;
+  Assert.IsTrue(Values.Other.RoleName <> '', 'a role name');
+  Assert.IsTrue(Values.Own.RoleName <> '', 'a role name for the own end');
+  Assert.IsTrue(Values.Other.Navigable and Values.Own.Navigable, 'navigable both ways');
+  Assert.AreEqual(Ord(akNone), Ord(Values.Other.Aggregation), 'no aggregation');
+  FData.AddAssociation(Values);
+  Assert.IsTrue(FData.Validate <> sError, 'the new values make a valid association: ' + FindingsText(FData));
+end;
+
+procedure TTestBoldModelEditorData.TestAddAssociationWithTheValuesOfADialog;
+var
+  Values: TModelEditorAssociationValues;
+  Count: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Count := FData.bdsRoles.RecordCount;
+  Values := FData.NewAssociationValues;
+  Values.Name := 'CustomerPayments';
+  Values.OtherClass := 'Payment';
+  Values.Other.RoleName := 'Payments';
+  Values.Other.Multiplicity := '0..*';
+  Values.Own.RoleName := 'Payer';
+  Values.Own.Multiplicity := '0..1';
+  FData.AddAssociation(Values);
+  Assert.AreEqual(Count + 1, FData.bdsRoles.RecordCount, 'a role more');
+  Assert.AreEqual('Customer', FData.CurrentClass.name, 'the class stays selected');
+  Assert.AreEqual('Payments', FData.CurrentRole.name, 'the new role is selected');
+  Assert.AreEqual('Payment', FData.CurrentRole.type_.name, 'of the other class');
+  Assert.AreEqual('CustomerPayments', FData.CurrentRole.association.name, 'in the new association');
+  SelectClassNamed('Payment');
+  SelectRoleNamed('Payer');
+  Assert.AreEqual('Customer', FData.bdsRoles.FieldByName('Class').AsString, 'the other end, from Payment');
+  Assert.AreEqual('0..1', FData.bdsRoles.FieldByName('Multiplicity').AsString, 'its multiplicity');
+end;
+
+procedure TTestBoldModelEditorData.TestApplyAssociationValuesChangesBothEnds;
+var
+  Values: TModelEditorAssociationValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Values.Name := 'InvoiceItems';
+  Values.Other.RoleName := 'Items';
+  Values.Other.Aggregation := akComposite;
+  Values.Own.RoleName := 'Owner';
+  FData.ApplyAssociationValues(FData.CurrentRole, Values);
+  // The model, not the row: without a message loop the dataset shows a
+  // changed row only later (BoldSharedClock); the clients' self-tests check rows
+  Assert.AreEqual('Items', FData.CurrentRole.name, 'the role is still selected, with its new name');
+  Assert.AreEqual(Ord(akComposite), Ord(FData.CurrentRole.aggregation), 'and the aggregation');
+  Assert.AreEqual('InvoiceItems', FData.CurrentRole.association.name, 'and the association');
+  Assert.AreEqual('Owner', FData.CurrentRole.otherEnd.name, 'and the own end');
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Values.OtherClass := 'Payment';
+  FData.ApplyAssociationValues(FData.CurrentRole, Values);
+  Assert.AreEqual('Payment', FData.CurrentRole.type_.name, 'the role leads to the class the dialog chose');
+  SelectClassNamed('Payment');
+  SelectRoleNamed('Owner');
+  Assert.AreEqual('Invoice', FData.bdsRoles.FieldByName('Class').AsString, 'the own end, from Payment');
+  SelectClassNamed('InvoiceLine');
+  Assert.AreEqual('Product', SortedNames(FData.bdsRoles, 'Role'), 'InvoiceLine no longer takes part');
+end;
+
+procedure TTestBoldModelEditorData.TestDeleteAssociationRemovesTheRoleFromBothClasses;
+var
+  i: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Payments');
+  FData.DeleteAssociation;
+  Assert.AreEqual('BillingAddress,Customer,Lines', SortedNames(FData.bdsRoles, 'Role'), 'Invoice has no Payments');
+  for i := 0 to FData.Document.UMLModel.associations.Count - 1 do
+    Assert.AreNotEqual('InvoicePayments', FData.Document.UMLModel.associations[i].name, 'the association is gone');
+  SelectClassNamed('Payment');
+  Assert.AreEqual(0, FData.bdsRoles.RecordCount, 'Payment has no roles left');
+  Assert.IsTrue(FData.Modified, 'a change');
+end;
+
+procedure TTestBoldModelEditorData.TestAnAssociationNeedsRoleNamesAndAnOtherClass;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Assert.WillRaise(ApplyAnEmptyRoleName, EBoldModelEditor, 'the role needs a name');
+  Assert.WillRaise(ApplyAnEmptyOwnRoleName, EBoldModelEditor, 'the own end needs a name');
+  Assert.AreEqual('Lines', FData.CurrentRole.name, 'a refused value changes nothing');
+  Assert.AreEqual('Invoice', FData.CurrentRole.otherEnd.name, 'nor the own end');
+  Assert.WillRaise(AddAnAssociationToAnUnknownClass, EBoldModelEditor, 'the other class must exist');
+end;
+
+procedure TTestBoldModelEditorData.TestAnAddedAssociationIsSavedAndGenerated;
+var
+  Saved: string;
+  Values: TModelEditorAssociationValues;
+  Interfaces: string;
+begin
+  Saved := IncludeTrailingPathDelimiter(FTempFolder) + 'WithAssociation.bld';
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Values := FData.NewAssociationValues;
+  Values.Name := 'CustomerPayments';
+  Values.OtherClass := 'Payment';
+  Values.Other.RoleName := 'Payments';
+  Values.Own.RoleName := 'Payer';
+  FData.AddAssociation(Values);
+  FData.SaveAs(Saved);
+  FData.Open(Saved);
+  SelectClassNamed('Customer');
+  SelectRoleNamed('Payments');
+  Assert.AreEqual('Payment', FData.bdsRoles.FieldByName('Class').AsString, 'read back, the role leads to Payment');
+  FData.GenerateCode(FTempFolder);
+  Interfaces := TextOf(IncludeTrailingPathDelimiter(FTempFolder) + 'InvoicingClasses_Interface.inc');
+  Assert.Contains(Interfaces, 'property Payments', 'the role of Customer in the generated code');
+  Assert.Contains(Interfaces, 'property Payer', 'the role of Payment in the generated code');
+end;
+
+procedure TTestBoldModelEditorData.TestSelectViolationElementSelectsTheRole;
+var
+  Role: TUMLAssociationEnd;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Role := FData.CurrentRole;
+  Role.name := 'begin';
+  SelectClassNamed('Customer');
+  Assert.AreEqual(Ord(sError), Ord(FData.Validate), 'an error');
+  Assert.IsTrue(SelectViolationWith(FData, 'is a reserved word'), 'the reserved word: ' + FindingsText(FData));
+  Assert.IsTrue(FData.SelectViolationElement, 'the role is selected');
+  Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in the class that navigates it');
+  Assert.AreSame(Role, FData.CurrentRole, 'the role the finding is about');
 end;
 
 initialization

@@ -2,10 +2,10 @@ object frmModelEditorMain: TfrmModelEditorMain
   Left = 200
   Height = 760
   Top = 80
-  Width = 960
+  Width = 1200
   Caption = 'Bold Model Editor'
   ClientHeight = 760
-  ClientWidth = 960
+  ClientWidth = 1200
   Menu = mnuMain
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
@@ -94,17 +94,17 @@ object frmModelEditorMain: TfrmModelEditorMain
     Left = 0
     Height = 285
     Top = 306
-    Width = 960
-    Align = alClient
+    Width = 600
+    Align = alLeft
     BevelOuter = bvNone
     ClientHeight = 285
-    ClientWidth = 960
+    ClientWidth = 600
     TabOrder = 1
     object pnlAttributeBar: TPanel
       Left = 0
       Height = 36
       Top = 0
-      Width = 960
+      Width = 600
       Align = alTop
       BevelOuter = bvNone
       ClientHeight = 36
@@ -120,7 +120,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         ParentFont = False
       end
       object btnAddAttribute: TButton
-        Left = 300
+        Left = 220
         Height = 28
         Top = 4
         Width = 120
@@ -128,7 +128,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 0
       end
       object btnEditAttribute: TButton
-        Left = 426
+        Left = 346
         Height = 28
         Top = 4
         Width = 120
@@ -136,7 +136,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 2
       end
       object btnDeleteAttribute: TButton
-        Left = 552
+        Left = 472
         Height = 28
         Top = 4
         Width = 120
@@ -148,7 +148,7 @@ object frmModelEditorMain: TfrmModelEditorMain
       Left = 0
       Height = 249
       Top = 36
-      Width = 960
+      Width = 600
       Align = alClient
       Color = clWindow
       Columns = <>
@@ -157,6 +157,83 @@ object frmModelEditorMain: TfrmModelEditorMain
       ReadOnly = True
       TabOrder = 1
       OnDblClick = grdAttributesDblClick
+    end
+  end
+  object splRoles: TSplitter
+    Left = 600
+    Height = 285
+    Top = 306
+    Width = 6
+    Align = alLeft
+    ResizeAnchor = akLeft
+  end
+  object pnlRoles: TPanel
+    Left = 606
+    Height = 285
+    Top = 306
+    Width = 594
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 285
+    ClientWidth = 594
+    TabOrder = 2
+    object pnlRoleBar: TPanel
+      Left = 0
+      Height = 36
+      Top = 0
+      Width = 594
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 36
+      ClientWidth = 594
+      TabOrder = 0
+      object lblRoles: TLabel
+        Left = 8
+        Height = 17
+        Top = 10
+        Width = 40
+        Caption = 'Roles'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object btnAddAssociation: TButton
+        Left = 200
+        Height = 28
+        Top = 4
+        Width = 126
+        Action = actAddAssociation
+        TabOrder = 0
+      end
+      object btnEditRole: TButton
+        Left = 332
+        Height = 28
+        Top = 4
+        Width = 126
+        Action = actEditRole
+        TabOrder = 1
+      end
+      object btnDeleteAssociation: TButton
+        Left = 464
+        Height = 28
+        Top = 4
+        Width = 126
+        Action = actDeleteAssociation
+        TabOrder = 2
+      end
+    end
+    object grdRoles: TDBGrid
+      Left = 0
+      Height = 249
+      Top = 36
+      Width = 594
+      Align = alClient
+      Color = clWindow
+      Columns = <>
+      DataSource = dsRoles
+      Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
+      ReadOnly = True
+      TabOrder = 1
+      OnDblClick = grdRolesDblClick
     end
   end
   object splFindings: TSplitter
@@ -177,7 +254,7 @@ object frmModelEditorMain: TfrmModelEditorMain
     BevelOuter = bvNone
     ClientHeight = 140
     ClientWidth = 960
-    TabOrder = 2
+    TabOrder = 3
     object pnlFindingBar: TPanel
       Left = 0
       Height = 36
@@ -285,6 +362,18 @@ object frmModelEditorMain: TfrmModelEditorMain
       object mniDeleteAttribute: TMenuItem
         Action = actDeleteAttribute
       end
+      object mniModelSep3: TMenuItem
+        Caption = '-'
+      end
+      object mniAddAssociation: TMenuItem
+        Action = actAddAssociation
+      end
+      object mniEditRole: TMenuItem
+        Action = actEditRole
+      end
+      object mniDeleteAssociation: TMenuItem
+        Action = actDeleteAssociation
+      end
       object mniModelSep2: TMenuItem
         Caption = '-'
       end
@@ -367,6 +456,21 @@ object frmModelEditorMain: TfrmModelEditorMain
       Hint = 'Delete the selected attribute'
       OnExecute = actDeleteAttributeExecute
     end
+    object actAddAssociation: TAction
+      Caption = 'Add association...'
+      Hint = 'Add an association of the selected class to another class'
+      OnExecute = actAddAssociationExecute
+    end
+    object actEditRole: TAction
+      Caption = 'Edit association...'
+      Hint = 'Edit the association of the selected role (or double-click it)'
+      OnExecute = actEditRoleExecute
+    end
+    object actDeleteAssociation: TAction
+      Caption = 'Delete association'
+      Hint = 'Delete the association of the selected role, with both its roles'
+      OnExecute = actDeleteAssociationExecute
+    end
     object actValidate: TAction
       Caption = '&Check consistency'
       Hint = 'Check the model as Bold''s model editor does; double-click a finding to select what it is about'
@@ -379,6 +483,10 @@ object frmModelEditorMain: TfrmModelEditorMain
   end
   object dsAttributes: TDataSource
     Left = 680
+    Top = 200
+  end
+  object dsRoles: TDataSource
+    Left = 760
     Top = 200
   end
   object dsFindings: TDataSource

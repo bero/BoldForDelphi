@@ -2,9 +2,9 @@
 
 { The FMX client of the standalone model editor (#128), the FireMonkey twin
   of ../LCL/fModelEditorMain.pas: the classes of a model in one grid, the
-  attributes of the selected class in another, and the findings of the
-  consistency check in a third; a double click on a finding selects what it
-  is about.
+  attributes and the roles (associations) of the selected class side by side
+  below it, and the findings of the consistency check at the bottom; a
+  double click on a finding selects what it is about.
 
   What it shows and does is in the data module the two clients share
   (../Core/BoldModelEditorData.pas): the model document, the Bold handles,
@@ -14,9 +14,10 @@
   and a TLinkGridToDataSource), an action per command with its menu item and
   button, and the dialogs. The bind sources get their datasets in
   FormCreate, as the data module is made there. The grids show and select;
-  a class or an attribute is added and changed in its dialog
-  (fModelEditorClass, fModelEditorAttribute), opened by Add, Edit or a
-  double click on a cell (OnCellDblClick), and deleted by its command.
+  a class, an attribute or an association is added and changed in its
+  dialog (fModelEditorClass, fModelEditorAttribute, fModelEditorAssociation),
+  opened by Add, Edit or a double click on a cell (OnCellDblClick), and
+  deleted by its command.
 
   The project defines BOLD_NO_VCL, so Bold's control packs link no VCL
   unit. Nothing drains Bold's display queue by itself under FMX: AppIdle
@@ -76,6 +77,10 @@ type
     mniAddAttribute: TMenuItem;
     mniEditAttribute: TMenuItem;
     mniDeleteAttribute: TMenuItem;
+    mniModelSep3: TMenuItem;
+    mniAddAssociation: TMenuItem;
+    mniEditRole: TMenuItem;
+    mniDeleteAssociation: TMenuItem;
     mniModelSep2: TMenuItem;
     mniValidate: TMenuItem;
     alActions: TActionList;
@@ -92,6 +97,9 @@ type
     actAddAttribute: TAction;
     actEditAttribute: TAction;
     actDeleteAttribute: TAction;
+    actAddAssociation: TAction;
+    actEditRole: TAction;
+    actDeleteAssociation: TAction;
     actValidate: TAction;
     layToolbar: TLayout;
     btnNew: TButton;
@@ -114,6 +122,14 @@ type
     btnEditAttribute: TButton;
     btnDeleteAttribute: TButton;
     grdAttributes: TStringGrid;
+    splRoles: TSplitter;
+    layRoles: TLayout;
+    layRoleBar: TLayout;
+    lblRoles: TLabel;
+    btnAddAssociation: TButton;
+    btnEditRole: TButton;
+    btnDeleteAssociation: TButton;
+    grdRoles: TStringGrid;
     splFindings: TSplitter;
     layFindings: TLayout;
     layFindingBar: TLayout;
@@ -124,10 +140,12 @@ type
     lblStatus: TLabel;
     bsClasses: TBindSourceDB;
     bsAttributes: TBindSourceDB;
+    bsRoles: TBindSourceDB;
     bsFindings: TBindSourceDB;
     BindingsList1: TBindingsList;
     lnkClasses: TLinkGridToDataSource;
     lnkAttributes: TLinkGridToDataSource;
+    lnkRoles: TLinkGridToDataSource;
     lnkFindings: TLinkGridToDataSource;
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
@@ -150,6 +168,10 @@ type
     procedure actDeleteAttributeExecute(Sender: TObject);
     procedure grdClassesCellDblClick(const Column: TColumn; const Row: Integer);
     procedure grdAttributesCellDblClick(const Column: TColumn; const Row: Integer);
+    procedure actAddAssociationExecute(Sender: TObject);
+    procedure actEditRoleExecute(Sender: TObject);
+    procedure actDeleteAssociationExecute(Sender: TObject);
+    procedure grdRolesCellDblClick(const Column: TColumn; const Row: Integer);
     procedure actValidateExecute(Sender: TObject);
     procedure grdFindingsCellDblClick(const Column: TColumn; const Row: Integer);
     procedure alActionsUpdate(Action: TBasicAction; var Handled: Boolean);
@@ -170,6 +192,7 @@ type
     FStatus: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
     function EditAttribute(const ACaption: string; var AValues: TModelEditorAttributeValues): Boolean;
+    function EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
@@ -205,13 +228,19 @@ uses
   BoldLogSinks,
   BoldExceptionTrace,
   BoldExceptionLog,
+  BoldUMLTypes,
   fModelEditorClass,
-  fModelEditorAttribute;
+  fModelEditorAttribute,
+  fModelEditorAssociation;
 
 resourcestring
   sSaveChanges = 'Save the changes of %s?';
   sAttributesOf = 'Attributes of %s';
   sAttributes = 'Attributes';
+  sRolesOf = 'Roles of %s';
+  sRoles = 'Roles';
+  sAddAssociation = 'Add association to %s';
+  sEditAssociation = 'Edit association %s';
   sConsistencyCheck = 'Consistency check';
   sAddClass = 'Add class';
   sEditClass = 'Edit class %s';
@@ -267,12 +296,15 @@ begin
   // The grids are bound to the datasets of the data module through these
   bsClasses.DataSet := FData.bdsClasses;
   bsAttributes.DataSet := FData.bdsAttributes;
+  bsRoles.DataSet := FData.bdsRoles;
   bsFindings.DataSet := FData.bdsViolations;
   // The headings in bold, over the style's font
   lblClasses.StyledSettings := lblClasses.StyledSettings - [TStyledSetting.Style];
   lblClasses.TextSettings.Font.Style := [TFontStyle.fsBold];
   lblAttributes.StyledSettings := lblAttributes.StyledSettings - [TStyledSetting.Style];
   lblAttributes.TextSettings.Font.Style := [TFontStyle.fsBold];
+  lblRoles.StyledSettings := lblRoles.StyledSettings - [TStyledSetting.Style];
+  lblRoles.TextSettings.Font.Style := [TFontStyle.fsBold];
   lblFindings.StyledSettings := lblFindings.StyledSettings - [TStyledSetting.Style];
   lblFindings.TextSettings.Font.Style := [TFontStyle.fsBold];
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
@@ -294,6 +326,7 @@ begin
   Application.OnIdle := nil;
   // The bindings let go of the datasets before the data module frees them
   bsFindings.DataSet := nil;
+  bsRoles.DataSet := nil;
   bsAttributes.DataSet := nil;
   bsClasses.DataSet := nil;
   FreeAndNil(FData);
@@ -349,9 +382,15 @@ begin
   Caption := FData.Title;
   AClass := FData.CurrentClass;
   if Assigned(AClass) then
-    lblAttributes.Text := Format(sAttributesOf, [AClass.name])
+  begin
+    lblAttributes.Text := Format(sAttributesOf, [AClass.name]);
+    lblRoles.Text := Format(sRolesOf, [AClass.name]);
+  end
   else
+  begin
     lblAttributes.Text := sAttributes;
+    lblRoles.Text := sRoles;
+  end;
   if FData.ValidationSummary <> '' then
     lblFindings.Text := FData.ValidationSummary
   else
@@ -372,6 +411,9 @@ begin
   actAddAttribute.Enabled := FData.CanAddAttribute;
   actEditAttribute.Enabled := FData.CanEditAttribute;
   actDeleteAttribute.Enabled := FData.CanDeleteAttribute;
+  actAddAssociation.Enabled := FData.CanAddAssociation;
+  actEditRole.Enabled := FData.CanEditRole;
+  actDeleteAssociation.Enabled := FData.CanDeleteAssociation;
 end;
 
 procedure TfrmModelEditorMain.actNewExecute(Sender: TObject);
@@ -512,6 +554,25 @@ begin
   FData.DeleteClass;
 end;
 
+function TfrmModelEditorMain.EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
+var
+  ClassNames: TStringList;
+begin
+  if FSelfTest then
+  begin
+    if FSelfTestName <> '' then
+      AValues.Other.RoleName := FSelfTestName;
+    Exit(FSelfTestDialogOK);
+  end;
+  ClassNames := TStringList.Create;
+  try
+    FData.GetClassNames(ClassNames);
+    Result := EditAssociationValues(ACaption, FData.CurrentClass().name, ClassNames, AValues);
+  finally
+    ClassNames.Free;
+  end;
+end;
+
 procedure TfrmModelEditorMain.actAddAttributeExecute(Sender: TObject);
 var
   Values: TModelEditorAttributeValues;
@@ -535,6 +596,36 @@ end;
 procedure TfrmModelEditorMain.grdAttributesCellDblClick(const Column: TColumn; const Row: Integer);
 begin
   actEditAttribute.Execute;
+end;
+
+procedure TfrmModelEditorMain.actAddAssociationExecute(Sender: TObject);
+var
+  Values: TModelEditorAssociationValues;
+begin
+  Values := FData.NewAssociationValues;
+  if EditAssociation(Format(sAddAssociation, [FData.CurrentClass().name]), Values) then
+    FData.AddAssociation(Values);
+end;
+
+procedure TfrmModelEditorMain.actEditRoleExecute(Sender: TObject);
+var
+  Values: TModelEditorAssociationValues;
+begin
+  if not FData.CanEditRole then
+    Exit;
+  Values := FData.AssociationValues(FData.CurrentRole());
+  if EditAssociation(Format(sEditAssociation, [Values.Name]), Values) then
+    FData.ApplyAssociationValues(FData.CurrentRole(), Values);
+end;
+
+procedure TfrmModelEditorMain.grdRolesCellDblClick(const Column: TColumn; const Row: Integer);
+begin
+  actEditRole.Execute;
+end;
+
+procedure TfrmModelEditorMain.actDeleteAssociationExecute(Sender: TObject);
+begin
+  FData.DeleteAssociation;
 end;
 
 procedure TfrmModelEditorMain.actDeleteAttributeExecute(Sender: TObject);
@@ -667,6 +758,10 @@ var
   SuperclassNames: TStringList;
   AttributeValues: TModelEditorAttributeValues;
   TypeNames: TStringList;
+  RoleCount: Integer;
+  AssociationDialog: TfrmModelEditorAssociation;
+  AssociationValues: TModelEditorAssociationValues;
+  ClassNames: TStringList;
 begin
   Log := TStringList.Create;
   Failures := 0;
@@ -827,6 +922,86 @@ begin
       finally
         TypeNames.Free;
         AttributeDialog.Free;
+      end;
+
+      // The roles of the selected class: its associations, added and changed
+      // in the association dialog
+      Check('the role grid is read-only', grdRoles.ReadOnly and not (TGridOption.Editing in grdRoles.Options) and
+        (TGridOption.RowSelect in grdRoles.Options), '');
+      Check('the role grid has the columns', (ColumnIndex(grdRoles, 'Role') >= 0) and
+        (ColumnIndex(grdRoles, 'Class') >= 0) and (ColumnIndex(grdRoles, 'Association') >= 0),
+        IntToStr(grdRoles.ColumnCount) + ' columns');
+      grdClasses.SelectRow(RowNamed(grdClasses, 'Invoice'));
+      Settle;
+      RoleCount := grdRoles.RowCount;
+      Check('the role grid follows', RoleCount = 4, IntToStr(RoleCount));
+      Check('the role grid shows the roles of Invoice', RowWith(grdRoles, 'Role', 'Lines') >= 0,
+        IntToStr(RowWith(grdRoles, 'Role', 'Lines')));
+      Check('the label of the role grid', lblRoles.Text = 'Roles of Invoice', lblRoles.Text);
+      Check('Add association is enabled', actAddAssociation.Enabled, '');
+      FSelfTestDialogOK := False;
+      actAddAssociation.Execute;
+      Settle;
+      Check('Add association, then Cancel, adds nothing', grdRoles.RowCount = RoleCount, IntToStr(grdRoles.RowCount));
+      FSelfTestDialogOK := True;
+      FSelfTestName := 'Reminders';
+      actAddAssociation.Execute;
+      FSelfTestName := '';
+      Settle;
+      Check('Add association, then OK, adds the role the dialog names', (FData.CurrentRole() <> nil) and
+        (FData.CurrentRole().name = 'Reminders'), SelectedCell(grdRoles, 'Role'));
+      Check('a row more', grdRoles.RowCount = RoleCount + 1, IntToStr(grdRoles.RowCount));
+      Check('and the grid selects it', SelectedCell(grdRoles, 'Role') = 'Reminders', SelectedCell(grdRoles, 'Role'));
+      Check('Edit association is enabled for the role', actEditRole.Enabled, '');
+      FSelfTestName := 'Notices';
+      actEditRole.Execute;
+      FSelfTestName := '';
+      Settle;
+      Check('Edit association renames the role', (FData.CurrentRole() <> nil) and
+        (FData.CurrentRole().name = 'Notices'), SelectedCell(grdRoles, 'Role'));
+      Check('and the grid shows the new name', RowWith(grdRoles, 'Role', 'Notices') >= 0,
+        IntToStr(RowWith(grdRoles, 'Role', 'Notices')));
+      actDeleteAssociation.Execute;
+      Settle;
+      Check('Delete association removes the row', grdRoles.RowCount = RoleCount, IntToStr(grdRoles.RowCount));
+
+      // The association dialog shows the values and gives them back; created,
+      // not shown. A role selected in the grid as a click selects it
+      grdRoles.SelectRow(RowWith(grdRoles, 'Role', 'Lines'));
+      Settle;
+      Check('selecting a row of the role grid selects the role', (FData.CurrentRole() <> nil) and
+        (FData.CurrentRole().name = 'Lines'), SelectedCell(grdRoles, 'Role'));
+      AssociationDialog := TfrmModelEditorAssociation.Create(nil);
+      ClassNames := TStringList.Create;
+      try
+        FData.GetClassNames(ClassNames);
+        AssociationValues := FData.AssociationValues(FData.CurrentRole());
+        AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
+        Check('the association dialog shows the association', AssociationDialog.edtName.Text = 'InvoiceLines',
+          AssociationDialog.edtName.Text);
+        Check('and the other class', AssociationDialog.OtherClassName = 'InvoiceLine', AssociationDialog.OtherClassName);
+        Check('and both roles', (AssociationDialog.edtOtherRole.Text = 'Lines') and
+          (AssociationDialog.edtOwnRole.Text = 'Invoice'),
+          AssociationDialog.edtOtherRole.Text + ' ' + AssociationDialog.edtOwnRole.Text);
+        Check('the boxes name the directions', (AssociationDialog.gbOther.Text = 'From Invoice to InvoiceLine') and
+          (AssociationDialog.gbOwn.Text = 'From InvoiceLine to Invoice'), AssociationDialog.gbOther.Text);
+        Check('OK is enabled for an association with names', AssociationDialog.btnOK.Enabled, '');
+        AssociationDialog.edtOtherRole.Text := '';
+        AssociationDialog.ValuesChange(AssociationDialog.edtOtherRole);
+        Check('and disabled for a role without a name', not AssociationDialog.btnOK.Enabled, '');
+        AssociationDialog.edtOtherRole.Text := 'Items';
+        AssociationDialog.cbOtherAggregation.ItemIndex := Ord(akComposite);
+        AssociationDialog.cbOtherClass.ItemIndex := AssociationDialog.cbOtherClass.Items.IndexOf('Payment');
+        AssociationDialog.ValuesChange(AssociationDialog.cbOtherClass);
+        Check('the boxes follow the other class', AssociationDialog.gbOwn.Text = 'From Payment to Invoice',
+          AssociationDialog.gbOwn.Text);
+        AssociationDialog.SaveValues(AssociationValues);
+        Check('the association dialog gives the values back', (AssociationValues.Other.RoleName = 'Items') and
+          (AssociationValues.Other.Aggregation = akComposite) and (AssociationValues.OtherClass = 'Payment'),
+          AssociationValues.Other.RoleName + ' ' + AssociationValues.OtherClass);
+      finally
+        ClassNames.Free;
+        AssociationDialog.Free;
       end;
 
       actAddClass.Execute;

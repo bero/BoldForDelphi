@@ -89,4 +89,41 @@ object dmModelEditor: TdmModelEditor
     Left = 160
     Top = 216
   end
+  object lhRoles: TBoldListHandle
+    RootHandle = lhClasses
+    Expression = 'associationEnd.otherEnd->orderby(name)'
+    Left = 280
+    Top = 88
+  end
+  object bdsRoles: TBoldDataSet
+    FieldDescriptions = <
+      item
+        BoldProperties.Expression = 'name'
+        FieldName = 'Role'
+      end
+      item
+        BoldProperties.Expression = 'type.name'
+        FieldName = 'Class'
+      end
+      item
+        BoldProperties.Expression = 'multiplicity'
+        FieldName = 'Multiplicity'
+      end
+      item
+        BoldProperties.Expression = 'isNavigable'
+        FieldName = 'Navigable'
+      end
+      item
+        BoldProperties.Expression = 'aggregation.asString'
+        FieldName = 'Aggregation'
+      end
+      item
+        BoldProperties.Expression = 'association.name'
+        FieldName = 'Association'
+      end>
+    AutoOpen = False
+    BoldHandle = lhRoles
+    Left = 280
+    Top = 152
+  end
 end

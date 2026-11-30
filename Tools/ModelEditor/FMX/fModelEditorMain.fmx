@@ -3,7 +3,7 @@ object frmModelEditorMain: TfrmModelEditorMain
   Top = 0
   Caption = 'Bold Model Editor'
   ClientHeight = 820
-  ClientWidth = 1000
+  ClientWidth = 1240
   FormFactor.Width = 320
   FormFactor.Height = 480
   FormFactor.Devices = [Desktop]
@@ -237,7 +237,7 @@ object frmModelEditorMain: TfrmModelEditorMain
     Size.Width = 1000.000000000000000000
     Size.Height = 30.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 3
+    TabOrder = 5
     object lblStatus: TLabel
       Align = Client
       Margins.Left = 8.000000000000000000
@@ -248,8 +248,8 @@ object frmModelEditorMain: TfrmModelEditorMain
     end
   end
   object layAttributes: TLayout
-    Align = Client
-    Size.Width = 1000.000000000000000000
+    Align = Left
+    Size.Width = 620.000000000000000000
     Size.Height = 324.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 2
@@ -324,6 +324,92 @@ object frmModelEditorMain: TfrmModelEditorMain
       OnCellDblClick = grdAttributesCellDblClick
     end
   end
+  object splRoles: TSplitter
+    Align = Left
+    Cursor = crHSplit
+    MinSize = 20.000000000000000000
+    Position.X = 620.000000000000000000
+    Size.Width = 6.000000000000000000
+    Size.Height = 324.000000000000000000
+    Size.PlatformDefault = False
+  end
+  object layRoles: TLayout
+    Align = Client
+    Size.Width = 614.000000000000000000
+    Size.Height = 324.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+    object layRoleBar: TLayout
+      Align = Top
+      Size.Width = 614.000000000000000000
+      Size.Height = 36.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 0
+      object lblRoles: TLabel
+        Align = Left
+        Margins.Left = 8.000000000000000000
+        Size.Width = 180.000000000000000000
+        Size.Height = 36.000000000000000000
+        Size.PlatformDefault = False
+        Text = 'Roles'
+      end
+      object btnAddAssociation: TButton
+        Action = actAddAssociation
+        Align = Left
+        Margins.Left = 4.000000000000000000
+        Margins.Top = 4.000000000000000000
+        Margins.Right = 4.000000000000000000
+        Margins.Bottom = 4.000000000000000000
+        Size.Width = 130.000000000000000000
+        Size.Height = 28.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+        ShowHint = True
+      end
+      object btnEditRole: TButton
+        Action = actEditRole
+        Align = Left
+        Margins.Left = 4.000000000000000000
+        Margins.Top = 4.000000000000000000
+        Margins.Right = 4.000000000000000000
+        Margins.Bottom = 4.000000000000000000
+        Size.Width = 130.000000000000000000
+        Size.Height = 28.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 1
+        ShowHint = True
+      end
+      object btnDeleteAssociation: TButton
+        Action = actDeleteAssociation
+        Align = Left
+        Margins.Left = 4.000000000000000000
+        Margins.Top = 4.000000000000000000
+        Margins.Right = 4.000000000000000000
+        Margins.Bottom = 4.000000000000000000
+        Size.Width = 130.000000000000000000
+        Size.Height = 28.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 2
+        ShowHint = True
+      end
+    end
+    object grdRoles: TStringGrid
+      Align = Client
+      CanFocus = True
+      ClipChildren = True
+      Margins.Left = 8.000000000000000000
+      Margins.Right = 8.000000000000000000
+      Margins.Bottom = 4.000000000000000000
+      Size.Width = 598.000000000000000000
+      Size.Height = 200.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 1
+      RowCount = 0
+      ReadOnly = True
+      Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+      OnCellDblClick = grdRolesCellDblClick
+    end
+  end
   object mnuMain: TMainMenu
     Left = 600
     Top = 120
@@ -379,6 +465,18 @@ object frmModelEditorMain: TfrmModelEditorMain
       end
       object mniDeleteAttribute: TMenuItem
         Action = actDeleteAttribute
+      end
+      object mniModelSep3: TMenuItem
+        Text = '-'
+      end
+      object mniAddAssociation: TMenuItem
+        Action = actAddAssociation
+      end
+      object mniEditRole: TMenuItem
+        Action = actEditRole
+      end
+      object mniDeleteAssociation: TMenuItem
+        Action = actDeleteAssociation
       end
       object mniModelSep2: TMenuItem
         Text = '-'
@@ -464,6 +562,21 @@ object frmModelEditorMain: TfrmModelEditorMain
       Hint = 'Delete the selected attribute'
       OnExecute = actDeleteAttributeExecute
     end
+    object actAddAssociation: TAction
+      Text = 'Add association...'
+      Hint = 'Add an association of the selected class to another class'
+      OnExecute = actAddAssociationExecute
+    end
+    object actEditRole: TAction
+      Text = 'Edit association...'
+      Hint = 'Edit the association of the selected role (or double-click it)'
+      OnExecute = actEditRoleExecute
+    end
+    object actDeleteAssociation: TAction
+      Text = 'Delete association'
+      Hint = 'Delete the association of the selected role, with both its roles'
+      OnExecute = actDeleteAssociationExecute
+    end
     object actValidate: TAction
       Text = 'Check consistency'
       Hint = 'Check the model as Bold''s model editor does; double-click a finding to select what it is about'
@@ -478,6 +591,11 @@ object frmModelEditorMain: TfrmModelEditorMain
   object bsAttributes: TBindSourceDB
     ScopeMappings = <>
     Left = 680
+    Top = 200
+  end
+  object bsRoles: TBindSourceDB
+    ScopeMappings = <>
+    Left = 920
     Top = 200
   end
   object bsFindings: TBindSourceDB
@@ -532,6 +650,36 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Derived'
           Width = 100
+        end>
+    end
+    object lnkRoles: TLinkGridToDataSource
+      Category = 'Quick Bindings'
+      DataSource = bsRoles
+      GridControl = grdRoles
+      Columns = <
+        item
+          MemberName = 'Role'
+          Width = 140
+        end
+        item
+          MemberName = 'Class'
+          Width = 130
+        end
+        item
+          MemberName = 'Multiplicity'
+          Width = 80
+        end
+        item
+          MemberName = 'Navigable'
+          Width = 70
+        end
+        item
+          MemberName = 'Aggregation'
+          Width = 80
+        end
+        item
+          MemberName = 'Association'
+          Width = 150
         end>
     end
     object lnkFindings: TLinkGridToDataSource

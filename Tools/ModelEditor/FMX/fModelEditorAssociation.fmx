@@ -1,0 +1,208 @@
+object frmModelEditorAssociation: TfrmModelEditorAssociation
+  Left = 0
+  Top = 0
+  BorderStyle = Single
+  Caption = 'Association'
+  ClientHeight = 392
+  ClientWidth = 440
+  Position = OwnerFormCenter
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  DesignerMasterStyle = 0
+  object lblName: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 16.000000000000000000
+    Size.Width = 100.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Association'
+  end
+  object edtName: TEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 0
+    Position.X = 122.000000000000000000
+    Position.Y = 12.000000000000000000
+    Size.Width = 306.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    OnChangeTracking = ValuesChange
+  end
+  object lblOtherClass: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 52.000000000000000000
+    Size.Width = 100.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Other class'
+  end
+  object cbOtherClass: TComboBox
+    Position.X = 122.000000000000000000
+    Position.Y = 48.000000000000000000
+    Size.Width = 306.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    OnChange = ValuesChange
+  end
+  object gbOther: TGroupBox
+    Position.X = 12.000000000000000000
+    Position.Y = 84.000000000000000000
+    Size.Width = 416.000000000000000000
+    Size.Height = 124.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'From the class to the other class'
+    TabOrder = 2
+    object lblOtherRole: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 24.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Role'
+    end
+    object edtOtherRole: TEdit
+      Touch.InteractiveGestures = [LongTap, DoubleTap]
+      TabOrder = 0
+      Position.X = 110.000000000000000000
+      Position.Y = 20.000000000000000000
+      Size.Width = 290.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+      OnChangeTracking = ValuesChange
+    end
+    object lblOtherMultiplicity: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 58.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Multiplicity'
+    end
+    object cbOtherMultiplicity: TComboEdit
+      Touch.InteractiveGestures = [LongTap, DoubleTap]
+      TabOrder = 1
+      Position.X = 110.000000000000000000
+      Position.Y = 54.000000000000000000
+      Size.Width = 110.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+    end
+    object chkOtherNavigable: TCheckBox
+      Position.X = 240.000000000000000000
+      Position.Y = 57.000000000000000000
+      Size.Width = 120.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 2
+      Text = 'Navigable'
+    end
+    object lblOtherAggregation: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 92.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Aggregation'
+    end
+    object cbOtherAggregation: TComboBox
+      Position.X = 110.000000000000000000
+      Position.Y = 88.000000000000000000
+      Size.Width = 110.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 3
+    end
+  end
+  object gbOwn: TGroupBox
+    Position.X = 12.000000000000000000
+    Position.Y = 216.000000000000000000
+    Size.Width = 416.000000000000000000
+    Size.Height = 124.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'From the other class back'
+    TabOrder = 3
+    object lblOwnRole: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 24.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Role'
+    end
+    object edtOwnRole: TEdit
+      Touch.InteractiveGestures = [LongTap, DoubleTap]
+      TabOrder = 0
+      Position.X = 110.000000000000000000
+      Position.Y = 20.000000000000000000
+      Size.Width = 290.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+      OnChangeTracking = ValuesChange
+    end
+    object lblOwnMultiplicity: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 58.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Multiplicity'
+    end
+    object cbOwnMultiplicity: TComboEdit
+      Touch.InteractiveGestures = [LongTap, DoubleTap]
+      TabOrder = 1
+      Position.X = 110.000000000000000000
+      Position.Y = 54.000000000000000000
+      Size.Width = 110.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+    end
+    object chkOwnNavigable: TCheckBox
+      Position.X = 240.000000000000000000
+      Position.Y = 57.000000000000000000
+      Size.Width = 120.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 2
+      Text = 'Navigable'
+    end
+    object lblOwnAggregation: TLabel
+      Position.X = 10.000000000000000000
+      Position.Y = 92.000000000000000000
+      Size.Width = 90.000000000000000000
+      Size.Height = 20.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Aggregation'
+    end
+    object cbOwnAggregation: TComboBox
+      Position.X = 110.000000000000000000
+      Position.Y = 88.000000000000000000
+      Size.Width = 110.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 3
+    end
+  end
+  object btnOK: TButton
+    Default = True
+    ModalResult = 1
+    Position.X = 256.000000000000000000
+    Position.Y = 352.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    Text = 'OK'
+  end
+  object btnCancel: TButton
+    Cancel = True
+    ModalResult = 2
+    Position.X = 346.000000000000000000
+    Position.Y = 352.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 5
+    Text = 'Cancel'
+  end
+end

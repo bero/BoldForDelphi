@@ -194,6 +194,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `ApplyClassValues`, `AddClass(Values)`, `GetSuperclassNames`, the same for
   attributes,
   `GetTypeNames`).
+- The standalone model editor edits associations (#128). Beside the
+  attributes, each client shows the roles of the selected class (role, class,
+  multiplicity, navigable, aggregation, association) in a read-only grid;
+  Add association, Edit association (or a double click) and Delete
+  association work through an association dialog with the association's
+  name, the other class and a box per direction, each with role name,
+  multiplicity, navigable and aggregation. Delete removes the association
+  with both its ends. A finding about a role selects it in the class that
+  navigates it. The shared data module does it without user interface
+  (`bdsRoles`, `AssociationValues`, `NewAssociationValues`, `GetClassNames`,
+  `ApplyAssociationValues`, `AddAssociation`, `DeleteAssociation`).
 - `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
   an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and

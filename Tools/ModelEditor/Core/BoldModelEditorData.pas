@@ -18,11 +18,16 @@ unit BoldModelEditorData;
     lhClasses     its classes (classes)
     lhAttributes  the attributes of the class selected in lhClasses
                   (feature->filterOnType(UMLAttribute))
+    lhRoles       the roles of the class selected in lhClasses: the
+                  association ends it navigates to, by name
+                  (associationEnd.otherEnd->orderby(name)). An end's type is
+                  the class at that end, so a class's associationEnd are the
+                  ends at the class, and their otherEnd the roles it navigates.
     lhViolations  the findings of the last consistency check, the most
                   severe first (validator.violation->orderdescending(severity),
                   as the IDE's validation form lists them)
-  bdsClasses, bdsAttributes and bdsViolations are TBoldDataSets on the
-  three list handles; bdsViolations is read-only.
+  bdsClasses, bdsAttributes, bdsRoles and bdsViolations are TBoldDataSets on
+  the four list handles, all read-only.
   Selecting a row in bdsClasses moves lhClasses, and lhAttributes follows,
   as in the Master-Detail demo. The handles get the object space of the
   document's model in Connect, after each New and Open: each model has an
@@ -35,7 +40,9 @@ unit BoldModelEditorData;
   ApplyClassValues or AddClass (ApplyAttributeValues, AddAttribute). A new
   class needs its namespace, its Bold tagged values and, in a boldified
   model, the root class as its superclass, and a deleted one hands its
-  subclasses to its superclass. }
+  subclasses to its superclass. An association is edited from one of its
+  classes: AssociationValues holds both ends, the role the selected class
+  navigates (Other) and the end at the class itself (Own). }
 
 interface
 
@@ -48,6 +55,7 @@ uses
   BoldReferenceHandle,
   BoldListHandle,
   BoldDataSet,
+  BoldUMLTypes,
   BoldUMLAttributes,
   BoldUMLModel,
   BoldModelDocument;
@@ -81,6 +89,26 @@ type
     Derived: Boolean;
   end;
 
+  { One end of an association in a client's association dialog }
+  TModelEditorAssociationEndValues = record
+    RoleName: string;
+    Multiplicity: string;
+    Navigable: Boolean;
+    Aggregation: TAggregationKind;
+  end;
+
+  { What a client's association dialog shows and edits, seen from the
+    selected class: the association's name, the class at the other end, the
+    role the selected class navigates to (Other: a row of bdsRoles) and the
+    end at the selected class itself (Own), the role the other class
+    navigates to }
+  TModelEditorAssociationValues = record
+    Name: string;
+    OtherClass: string;
+    Other: TModelEditorAssociationEndValues;
+    Own: TModelEditorAssociationEndValues;
+  end;
+
   TdmModelEditor = class(TDataModule)
     rhModel: TBoldReferenceHandle;
     lhClasses: TBoldListHandle;
@@ -89,6 +117,8 @@ type
     bdsAttributes: TBoldDataSet;
     lhViolations: TBoldListHandle;
     bdsViolations: TBoldDataSet;
+    lhRoles: TBoldListHandle;
+    bdsRoles: TBoldDataSet;
   private
     FDocument: TBoldModelDocument;
     // A consistency check ran since the model was made or opened
@@ -104,6 +134,7 @@ type
     function ClassNamed(const AName: string): TUMLClass;
     procedure CheckSuperclass(AClass: TUMLClass; const AName: string);
     procedure SetAttributeValues(AAttribute: TUMLAttribute; const AValues: TModelEditorAttributeValues);
+    procedure CheckAssociationValues(const AValues: TModelEditorAssociationValues);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -189,16 +220,48 @@ type
       <Numeric>, <Moment>, <ValueSet>). A type that is not among them can
       still be typed. }
     procedure GetTypeNames(AList: TStrings);
+    { The values of the association of a role (a row of bdsRoles), seen
+      from the class that navigates it }
+    function AssociationValues(ARole: TUMLAssociationEnd): TModelEditorAssociationValues;
+    { The values a new association of the selected class gets: a name no
+      association has (NewAssociation ...), the first other class by name
+      (not the root class of a boldified model; the class itself when there
+      is no other), roles named after the classes and unique among the
+      members of the class that navigates them, 0..* to the other class and
+      0..1 back, navigable both ways, no aggregation }
+    function NewAssociationValues: TModelEditorAssociationValues;
+    { The classes a client's association dialog offers as the other class:
+      every class of the model, sorted }
+    procedure GetClassNames(AList: TStrings);
+    { Gives the association of a role the values of a client's dialog, both
+      ends, and moves the role to the other class of the dialog. Both roles
+      and the association need a name and the other class must exist;
+      a refused value changes nothing. }
+    procedure ApplyAssociationValues(ARole: TUMLAssociationEnd; const AValues: TModelEditorAssociationValues);
+    { A new association of the selected class with the values of a client's
+      dialog, in the namespace of the class, persistent when both classes
+      are; its role (the end at the other class) is selected in bdsRoles and
+      returned. Without values: NewAssociationValues. }
+    function AddAssociation(const AValues: TModelEditorAssociationValues): TUMLAssociationEnd; overload;
+    function AddAssociation: TUMLAssociationEnd; overload;
+    { Deletes the association of the selected role, with both its ends }
+    procedure DeleteAssociation;
     function SelectClass(AClass: TUMLClass): Boolean;
     function SelectAttribute(AAttribute: TUMLAttribute): Boolean;
+    function SelectRole(ARole: TUMLAssociationEnd): Boolean;
     function CurrentClass: TUMLClass;
     function CurrentAttribute: TUMLAttribute;
+    { The role selected in bdsRoles; nil when none is }
+    function CurrentRole: TUMLAssociationEnd;
     { What the clients enable their commands by }
     function CanEditClass: Boolean;
     function CanEditAttribute: Boolean;
     function CanDeleteClass: Boolean;
     function CanAddAttribute: Boolean;
     function CanDeleteAttribute: Boolean;
+    function CanAddAssociation: Boolean;
+    function CanEditRole: Boolean;
+    function CanDeleteAssociation: Boolean;
 
     { The consistency check (TBoldModelDocument.Validate): its findings are
       the rows of bdsViolations; the highest severity is returned }
@@ -211,8 +274,9 @@ type
     function CurrentViolation: TViolation;
     { Selects what the selected finding is about: a class in bdsClasses, an
       attribute in bdsClasses and bdsAttributes, the owner class of another
-      feature, the class at an association end. False when the finding is
-      about something else, as the model, or about an element that is gone }
+      feature, a role (association end) in bdsRoles of the class that
+      navigates it. False when the finding is about something else, as the
+      model, or about an element that is gone }
     function SelectViolationElement: Boolean;
 
     { The file name of the model, or Untitled, with a * when modified }
@@ -258,6 +322,9 @@ resourcestring
   sNotASuperclass = '"%s" cannot be the superclass of %s';
   sNotASuperclassOfANewClass = '"%s" cannot be the superclass of a new class';
   sAttributeNeedsAName = 'An attribute needs a name';
+  sAssociationNeedsAName = 'An association needs a name';
+  sRoleNeedsAName = 'Both ends of an association need a role name';
+  sNoSuchClass = 'The model has no class "%s"';
   sTheRootClass = 'The root class %s of a boldified model cannot be deleted';
   sNoFindings = 'Consistency check: no findings';
   sFindings = 'Consistency check: %d errors, %d warnings, %d hints';
@@ -266,6 +333,9 @@ const
   cNewClassName = 'NewClass';
   cNewAttributeName = 'NewAttribute';
   cNewAttributeType = 'String';
+  cNewAssociationName = 'NewAssociation';
+  cNewRoleMultiplicity = '0..*';
+  cNewOwnRoleMultiplicity = '0..1';
 
 { ABase, or ABase_1, ABase_2 ... as TBoldUMLSupport.UniqueName numbers
   them: the first one that ATaken does not hold, compared without case }
@@ -280,6 +350,36 @@ begin
     Inc(i);
     Result := Format('%s_%d', [ABase, i]);
   end;
+end;
+
+{ The names of what AClass has under a name: its features and the roles it
+  navigates }
+procedure AddMemberNames(AClass: TUMLClass; ANames: TStrings);
+var
+  i: Integer;
+begin
+  for i := 0 to AClass.feature.Count - 1 do
+    ANames.Add(AClass.feature[i].name);
+  for i := 0 to AClass.associationEnd.Count - 1 do
+    if Assigned(AClass.associationEnd[i].otherEnd) then
+      ANames.Add(AClass.associationEnd[i].otherEnd.name);
+end;
+
+function EndValues(AEnd: TUMLAssociationEnd): TModelEditorAssociationEndValues;
+begin
+  Result.RoleName := AEnd.name;
+  Result.Multiplicity := AEnd.multiplicity;
+  Result.Navigable := AEnd.isNavigable;
+  Result.Aggregation := AEnd.aggregation;
+end;
+
+procedure SetEndValues(AEnd: TUMLAssociationEnd; const AValues: TModelEditorAssociationEndValues);
+begin
+  AEnd.name := AValues.RoleName;
+  AEnd.multiplicity := AValues.Multiplicity;
+  AEnd.isNavigable := AValues.Navigable;
+  if AEnd.aggregation <> AValues.Aggregation then
+    AEnd.aggregation := AValues.Aggregation;
 end;
 
 { The name of a class's superclass, empty when it has none }
@@ -338,6 +438,8 @@ begin
     Disconnect;
   FreeAndNil(bdsViolations);
   FreeAndNil(lhViolations);
+  FreeAndNil(bdsRoles);
+  FreeAndNil(lhRoles);
   FreeAndNil(bdsAttributes);
   FreeAndNil(bdsClasses);
   FreeAndNil(lhAttributes);
@@ -359,12 +461,16 @@ begin
   rhModel.Value := Model;
   bdsClasses.Open;
   bdsAttributes.Open;
+  bdsRoles.Open;
   bdsViolations.Open;
-  // Shown, not edited: the clients edit classes and attributes in a dialog
+  // Shown, not edited: the clients edit classes, attributes and associations
+  // in a dialog
   for i := 0 to bdsClasses.FieldCount - 1 do
     bdsClasses.Fields[i].ReadOnly := True;
   for i := 0 to bdsAttributes.FieldCount - 1 do
     bdsAttributes.Fields[i].ReadOnly := True;
+  for i := 0 to bdsRoles.FieldCount - 1 do
+    bdsRoles.Fields[i].ReadOnly := True;
   for i := 0 to bdsViolations.FieldCount - 1 do
     bdsViolations.Fields[i].ReadOnly := True;
   FValidated := False;
@@ -376,6 +482,7 @@ var
 begin
   CancelEdits;
   bdsViolations.Close;
+  bdsRoles.Close;
   bdsAttributes.Close;
   bdsClasses.Close;
   rhModel.Value := nil;
@@ -520,6 +627,19 @@ end;
 function TdmModelEditor.SelectAttribute(AAttribute: TUMLAttribute): Boolean;
 begin
   Result := SelectRow(bdsAttributes, AAttribute);
+end;
+
+function TdmModelEditor.SelectRole(ARole: TUMLAssociationEnd): Boolean;
+begin
+  Result := SelectRow(bdsRoles, ARole);
+end;
+
+function TdmModelEditor.CurrentRole: TUMLAssociationEnd;
+begin
+  if bdsRoles.Active and (bdsRoles.ActiveBoldObject is TUMLAssociationEnd) then
+    Result := TUMLAssociationEnd(bdsRoles.ActiveBoldObject)
+  else
+    Result := nil;
 end;
 
 function TdmModelEditor.CurrentClass: TUMLClass;
@@ -737,6 +857,21 @@ begin
   Result := CurrentAttribute <> nil;
 end;
 
+function TdmModelEditor.CanAddAssociation: Boolean;
+begin
+  Result := CurrentClass <> nil;
+end;
+
+function TdmModelEditor.CanEditRole: Boolean;
+begin
+  Result := CurrentRole <> nil;
+end;
+
+function TdmModelEditor.CanDeleteAssociation: Boolean;
+begin
+  Result := CurrentRole <> nil;
+end;
+
 procedure TdmModelEditor.DeleteClass;
 var
   AClass: TUMLClass;
@@ -851,6 +986,160 @@ begin
   Refresh;
 end;
 
+function TdmModelEditor.AssociationValues(ARole: TUMLAssociationEnd): TModelEditorAssociationValues;
+begin
+  Result.Name := ARole.association.name;
+  if Assigned(ARole.type_) then
+    Result.OtherClass := ARole.type_.name
+  else
+    Result.OtherClass := '';
+  Result.Other := EndValues(ARole);
+  Result.Own := EndValues(ARole.otherEnd);
+end;
+
+function TdmModelEditor.NewAssociationValues: TModelEditorAssociationValues;
+var
+  AClass: TUMLClass;
+  Model: TUMLModel;
+  Names: TStringList;
+  i: Integer;
+begin
+  AClass := RequiredClass;
+  Model := FDocument.UMLModel;
+  Names := TStringList.Create;
+  try
+    Names.CaseSensitive := False;
+    for i := 0 to Model.associations.Count - 1 do
+      Names.Add(Model.associations[i].name);
+    Result.Name := UniqueName(cNewAssociationName, Names);
+    Names.Clear;
+    GetClassNames(Names);
+    Result.OtherClass := AClass.name;
+    for i := 0 to Names.Count - 1 do
+      if not SameText(Names[i], AClass.name) and not IsRootClass(ClassNamed(Names[i])) then
+      begin
+        Result.OtherClass := Names[i];
+        Break;
+      end;
+    Names.Clear;
+    AddMemberNames(AClass, Names);
+    Result.Other.RoleName := UniqueName(Result.OtherClass, Names);
+    Names.Clear;
+    AddMemberNames(ClassNamed(Result.OtherClass), Names);
+    Result.Own.RoleName := UniqueName(AClass.name, Names);
+  finally
+    Names.Free;
+  end;
+  Result.Other.Multiplicity := cNewRoleMultiplicity;
+  Result.Other.Navigable := True;
+  Result.Other.Aggregation := akNone;
+  Result.Own.Multiplicity := cNewOwnRoleMultiplicity;
+  Result.Own.Navigable := True;
+  Result.Own.Aggregation := akNone;
+end;
+
+procedure TdmModelEditor.GetClassNames(AList: TStrings);
+var
+  Model: TUMLModel;
+  Names: TStringList;
+  i: Integer;
+begin
+  Model := FDocument.UMLModel;
+  Names := TStringList.Create;
+  try
+    Names.CaseSensitive := False;
+    for i := 0 to Model.classes.Count - 1 do
+      Names.Add(Model.classes[i].name);
+    Names.Sort;
+    AList.Assign(Names);
+  finally
+    Names.Free;
+  end;
+end;
+
+procedure TdmModelEditor.CheckAssociationValues(const AValues: TModelEditorAssociationValues);
+begin
+  if Trim(AValues.Name) = '' then
+    raise EBoldModelEditor.Create(sAssociationNeedsAName);
+  if (Trim(AValues.Other.RoleName) = '') or (Trim(AValues.Own.RoleName) = '') then
+    raise EBoldModelEditor.Create(sRoleNeedsAName);
+  if ClassNamed(AValues.OtherClass) = nil then
+    raise EBoldModelEditor.CreateFmt(sNoSuchClass, [AValues.OtherClass]);
+end;
+
+procedure TdmModelEditor.ApplyAssociationValues(ARole: TUMLAssociationEnd; const AValues: TModelEditorAssociationValues);
+var
+  OtherClass: TUMLClass;
+begin
+  // Checked before anything changes, so a refused value changes nothing
+  CheckAssociationValues(AValues);
+  OtherClass := ClassNamed(AValues.OtherClass);
+  ARole.association.name := AValues.Name;
+  SetEndValues(ARole, AValues.Other);
+  SetEndValues(ARole.otherEnd, AValues.Own);
+  if ARole.type_ <> OtherClass then
+    ARole.type_ := OtherClass;
+  // The roles are ordered by name: the row of the role may have moved
+  SelectRole(ARole);
+end;
+
+function TdmModelEditor.AddAssociation(const AValues: TModelEditorAssociationValues): TUMLAssociationEnd;
+var
+  Model: TUMLModel;
+  AClass, OtherClass: TUMLClass;
+  Namespace: TUMLNamespace;
+  Association: TUMLAssociation;
+  OwnEnd: TUMLAssociationEnd;
+begin
+  CheckAssociationValues(AValues);
+  PostEdits;
+  AClass := RequiredClass;
+  OtherClass := ClassNamed(AValues.OtherClass);
+  Model := FDocument.UMLModel;
+  Namespace := Model;
+  if Assigned(AClass.namespace_) then
+    Namespace := AClass.namespace_;
+  // As Bold's model editor makes a new association, with both ends
+  Association := TUMLAssociation.Create(Model.BoldSystem);
+  TBoldUMLSupport.EnsureBoldTaggedValues(Association);
+  Association.namespace_ := Namespace;
+  Association.name := AValues.Name;
+  Association.persistent := AClass.persistent and OtherClass.persistent;
+  OwnEnd := TUMLAssociationEnd.Create(Model.BoldSystem);
+  TBoldUMLSupport.EnsureBoldTaggedValues(OwnEnd);
+  OwnEnd.association := Association;
+  OwnEnd.type_ := AClass;
+  SetEndValues(OwnEnd, AValues.Own);
+  Result := TUMLAssociationEnd.Create(Model.BoldSystem);
+  TBoldUMLSupport.EnsureBoldTaggedValues(Result);
+  Result.association := Association;
+  Result.type_ := OtherClass;
+  SetEndValues(Result, AValues.Other);
+  SelectRole(Result);
+end;
+
+function TdmModelEditor.AddAssociation: TUMLAssociationEnd;
+begin
+  Result := AddAssociation(NewAssociationValues);
+end;
+
+procedure TdmModelEditor.DeleteAssociation;
+var
+  Role: TUMLAssociationEnd;
+  Association: TUMLAssociation;
+  i: Integer;
+begin
+  Role := CurrentRole;
+  if not Assigned(Role) then
+    Exit;
+  CancelEdits;
+  Association := Role.association;
+  for i := Association.connection.Count - 1 downto 0 do
+    Association.connection[i].Delete;
+  Association.Delete;
+  Refresh;
+end;
+
 function TdmModelEditor.Validate: TSeverity;
 begin
   PostEdits;
@@ -892,6 +1181,7 @@ var
   Violation: TViolation;
   Element: TUMLModelElement;
   OwnerClass: TUMLClassifier;
+  Role: TUMLAssociationEnd;
 begin
   Result := False;
   Violation := CurrentViolation;
@@ -902,8 +1192,14 @@ begin
     Exit(SelectClass(TUMLClass(Element)));
   if Element is TUMLAssociationEnd then
   begin
-    OwnerClass := TUMLAssociationEnd(Element).type_;
-    Exit((OwnerClass is TUMLClass) and SelectClass(TUMLClass(OwnerClass)));
+    // A role is a row of the class that navigates it, the class at its other end
+    Role := TUMLAssociationEnd(Element);
+    if not Assigned(Role.otherEnd) then
+      Exit;
+    OwnerClass := Role.otherEnd.type_;
+    if not ((OwnerClass is TUMLClass) and SelectClass(TUMLClass(OwnerClass))) then
+      Exit;
+    Exit(SelectRole(Role));
   end;
   if Element is TUMLFeature then
   begin

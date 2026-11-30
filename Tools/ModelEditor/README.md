@@ -7,8 +7,8 @@ classes, for Delphi and Lazarus projects alike, without the Delphi IDE.
 Use it where the Delphi IDE is not at hand: with Lazarus or on Linux. Bold's
 classic model editor (`Source/UMLModel/Editor`) is VCL and runs inside the
 Delphi IDE, through the design package `dclBold`. So far the standalone editor
-edits the classes and their attributes, and checks the model as Bold's model
-editor does.
+edits the classes, their attributes and their associations, and checks the
+model as Bold's model editor does.
 
 It follows the pattern of the Invoicing example: a part without user
 interface, and two programs on top of it, an LCL client built with Lazarus and
@@ -77,14 +77,19 @@ in `Source/UMLModel/Editor`. It holds:
 - the document, and the Bold handles on its UML model: `rhModel` (the model),
   `lhClasses` (`classes`) and `lhAttributes`, rooted on `lhClasses`
   (`feature->filterOnType(UMLAttribute)`), so the attributes follow the
-  selected class, as in the Master-Detail demo; `lhViolations` holds the
+  selected class, as in the Master-Detail demo; `lhRoles`, rooted on
+  `lhClasses` too (`associationEnd.otherEnd->orderby(name)`), holds the roles
+  the selected class navigates to: an end's type is the class at that end,
+  so a class's `associationEnd` are the ends at the class and their
+  `otherEnd` its roles; `lhViolations` holds the
   findings of the last check, the most severe first
   (`validator.violation->orderdescending(severity)`, as the IDE's validation
   form lists them);
 - `bdsClasses` (name, superclass, abstract, persistent) and `bdsAttributes`
-  (name, type, persistent, derived), the `TBoldDataSet`s the clients' grids
-  show. They are read-only: a client edits a class or an attribute in a
-  dialog of its own. `bdsViolations` (severity, description, element) shows
+  (name, type, persistent, derived) and `bdsRoles` (role, class, multiplicity,
+  navigable, aggregation, association), the `TBoldDataSet`s the clients'
+  grids show. They are read-only: a client edits a class, an attribute or an
+  association in a dialog of its own. `bdsViolations` (severity, description, element) shows
   the findings and is read-only too;
 - the commands: `NewModel`, `Open`, `Save`, `SaveAs`, `GenerateCode`,
   `LoadTypeNames` (with `TypeNamesName`, the form's file name for a status
@@ -106,7 +111,18 @@ in `Source/UMLModel/Editor`. It holds:
   `Validate`, the check, with
   `ValidationSummary` (the numbers of errors, warnings and hints for a
   status line) and `SelectViolationElement`, which selects what the selected
-  finding is about: its class, or its attribute in its class. A new class gets the Bold tagged
+  finding is about: its class, its attribute in its class, or a role in the
+  class that navigates it. Associations: `TModelEditorAssociationValues` holds
+  the association's name, the other class and both ends, the role the
+  selected class navigates (`Other`) and the end at the class itself (`Own`),
+  each with role name, multiplicity, navigable and aggregation;
+  `AssociationValues`, `NewAssociationValues` (a name no association has,
+  the first other class by name, roles named after the classes, 0..* and
+  0..1), `GetClassNames` (the other classes the dialog offers),
+  `ApplyAssociationValues`, `AddAssociation` (in the namespace of the class,
+  with the Bold tagged values on the association and both ends, as Bold's
+  model editor makes one) and `DeleteAssociation` (both ends with it); the
+  association and both roles need a name. A new class gets the Bold tagged
   values and, in a boldified model, the root class as its superclass, as in
   Bold's model editor; a deleted class hands its subclasses to its
   superclass; the root class of a boldified model is not deleted. Adding,
