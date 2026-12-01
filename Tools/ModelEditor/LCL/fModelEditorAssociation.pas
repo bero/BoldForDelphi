@@ -8,7 +8,8 @@ unit fModelEditorAssociation;
   navigates back (Own), each with its multiplicity, whether it is navigable,
   its aggregation and, for a derived association, its derivation. A
   derivation is typed, or edited with Bold's OCL editor through OnEditOcl in
-  the class that navigates the role. The multiplicity is picked or typed. It
+  the class that navigates the role; when it is empty a note under it says
+  that the role is derived in Delphi code. The multiplicity is picked or typed. It
   edits the values the shared data module gives (AssociationValues,
   NewAssociationValues); the client gives them back to ApplyAssociationValues
   or AddAssociation. OK is enabled while the association and both roles have
@@ -43,6 +44,7 @@ type
     lblOtherDerivation: TLabel;
     memOtherDerivation: TMemo;
     btnOtherDerivation: TButton;
+    lblOtherDerivedInCode: TLabel;
     gbOwn: TGroupBox;
     lblOwnRole: TLabel;
     edtOwnRole: TEdit;
@@ -54,6 +56,7 @@ type
     lblOwnDerivation: TLabel;
     memOwnDerivation: TMemo;
     btnOwnDerivation: TButton;
+    lblOwnDerivedInCode: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure ValuesChange(Sender: TObject);
@@ -169,7 +172,10 @@ var
 begin
   Expression := AMemo.Text;
   if Assigned(FOnEditOcl) and FOnEditOcl(AClassName, Expression) then
+  begin
     AMemo.Text := Expression;
+    ValuesChange(AMemo);
+  end;
 end;
 
 procedure TfrmModelEditorAssociation.btnOtherDerivationClick(Sender: TObject);
@@ -192,6 +198,10 @@ begin
   memOwnDerivation.Enabled := chkDerived.Checked;
   btnOtherDerivation.Enabled := chkDerived.Checked and Assigned(FOnEditOcl);
   btnOwnDerivation.Enabled := chkDerived.Checked and Assigned(FOnEditOcl) and (OtherClassName <> '');
+  lblOtherDerivedInCode.Caption := ModelEditorDerivedInCodeNote(Trim(edtOtherRole.Text));
+  lblOtherDerivedInCode.Visible := chkDerived.Checked and (Trim(memOtherDerivation.Text) = '');
+  lblOwnDerivedInCode.Caption := ModelEditorDerivedInCodeNote(Trim(edtOwnRole.Text));
+  lblOwnDerivedInCode.Visible := chkDerived.Checked and (Trim(memOwnDerivation.Text) = '');
   btnOK.Enabled := (Trim(edtName.Text) <> '') and (OtherClassName <> '') and
     (Trim(edtOtherRole.Text) <> '') and (Trim(edtOwnRole.Text) <> '');
 end;

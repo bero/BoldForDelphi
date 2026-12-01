@@ -1,11 +1,11 @@
 object frmModelEditorAttribute: TfrmModelEditorAttribute
   Left = 300
-  Height = 286
+  Height = 300
   Top = 200
   Width = 460
   BorderStyle = bsDialog
   Caption = 'Attribute'
-  ClientHeight = 286
+  ClientHeight = 300
   ClientWidth = 460
   Position = poOwnerFormCenter
   object lblName: TLabel
@@ -71,12 +71,13 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
   end
   object memDerivation: TMemo
     Left = 110
-    Height = 92
+    Height = 80
     Top = 138
     Width = 300
     ScrollBars = ssAutoVertical
     TabOrder = 4
     WantReturns = True
+    OnChange = ValuesChange
   end
   object btnDerivation: TButton
     Left = 416
@@ -90,10 +91,18 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     TabOrder = 5
     OnClick = btnDerivationClick
   end
+  object lblDerivedInCode: TLabel
+    Left = 110
+    Height = 17
+    Top = 224
+    Width = 336
+    AutoSize = False
+    Caption = 'Empty: derived in Delphi code'
+  end
   object btnOK: TButton
     Left = 276
     Height = 30
-    Top = 244
+    Top = 258
     Width = 82
     Caption = 'OK'
     Default = True
@@ -103,7 +112,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
   object btnCancel: TButton
     Left = 364
     Height = 30
-    Top = 244
+    Top = 258
     Width = 82
     Cancel = True
     Caption = 'Cancel'

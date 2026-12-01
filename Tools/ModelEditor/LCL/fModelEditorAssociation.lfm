@@ -1,11 +1,11 @@
 object frmModelEditorAssociation: TfrmModelEditorAssociation
   Left = 300
-  Height = 520
-  Top = 120
+  Height = 552
+  Top = 100
   Width = 440
   BorderStyle = bsDialog
   Caption = 'Association'
-  ClientHeight = 520
+  ClientHeight = 552
   ClientWidth = 440
   Position = poOwnerFormCenter
   object lblName: TLabel
@@ -57,11 +57,11 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
   end
   object gbOther: TGroupBox
     Left = 12
-    Height = 178
+    Height = 194
     Top = 106
     Width = 416
     Caption = 'From the class to the other class'
-    ClientHeight = 158
+    ClientHeight = 174
     ClientWidth = 412
     TabOrder = 3
     object lblOtherRole: TLabel
@@ -137,6 +137,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       ScrollBars = ssAutoVertical
       TabOrder = 4
       WantReturns = True
+      OnChange = ValuesChange
     end
     object btnOtherDerivation: TButton
       Left = 366
@@ -150,14 +151,22 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       TabOrder = 5
       OnClick = btnOtherDerivationClick
     end
+    object lblOtherDerivedInCode: TLabel
+      Left = 110
+      Height = 17
+      Top = 154
+      Width = 290
+      AutoSize = False
+      Caption = 'Empty: derived in Delphi code'
+    end
   end
   object gbOwn: TGroupBox
     Left = 12
-    Height = 178
-    Top = 292
+    Height = 194
+    Top = 308
     Width = 416
     Caption = 'From the other class back'
-    ClientHeight = 158
+    ClientHeight = 174
     ClientWidth = 412
     TabOrder = 4
     object lblOwnRole: TLabel
@@ -233,6 +242,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       ScrollBars = ssAutoVertical
       TabOrder = 4
       WantReturns = True
+      OnChange = ValuesChange
     end
     object btnOwnDerivation: TButton
       Left = 366
@@ -246,11 +256,19 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       TabOrder = 5
       OnClick = btnOwnDerivationClick
     end
+    object lblOwnDerivedInCode: TLabel
+      Left = 110
+      Height = 17
+      Top = 154
+      Width = 290
+      AutoSize = False
+      Caption = 'Empty: derived in Delphi code'
+    end
   end
   object btnOK: TButton
     Left = 256
     Height = 30
-    Top = 480
+    Top = 512
     Width = 82
     Caption = 'OK'
     Default = True
@@ -260,7 +278,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
   object btnCancel: TButton
     Left = 346
     Height = 30
-    Top = 480
+    Top = 512
     Width = 82
     Cancel = True
     Caption = 'Cancel'

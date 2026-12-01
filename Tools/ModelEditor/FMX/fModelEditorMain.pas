@@ -966,6 +966,12 @@ begin
           (AttributeDialog.memDerivation.Text = AttributeValues.DerivationOCL), AttributeDialog.memDerivation.Text);
         Check('which a derived attribute can edit', AttributeDialog.memDerivation.Enabled and
           AttributeDialog.btnDerivation.Enabled, '');
+        Check('no note on Delphi code for a derivation in OCL', not AttributeDialog.lblDerivedInCode.Visible, '');
+        AttributeDialog.memDerivation.Text := '';
+        AttributeDialog.ValuesChange(AttributeDialog.memDerivation);
+        Check('an empty derivation is derived in Delphi code', AttributeDialog.lblDerivedInCode.Visible and
+          (Pos('_AsText_DeriveAndSubscribe', AttributeDialog.lblDerivedInCode.Text) > 0),
+          AttributeDialog.lblDerivedInCode.Text);
         FSelfTestOcl := 'city';
         FSelfTestOclClass := '';
         AttributeDialog.btnDerivationClick(AttributeDialog.btnDerivation);
@@ -1083,6 +1089,11 @@ begin
         AssociationDialog.btnOtherDerivationClick(AssociationDialog.btnOtherDerivation);
         FSelfTestOcl := '';
         Check('the role to it in the class', FSelfTestOclClass = 'Invoice', FSelfTestOclClass);
+        Check('the role with a derivation has no note on Delphi code',
+          not AssociationDialog.lblOtherDerivedInCode.Visible, AssociationDialog.memOtherDerivation.Text);
+        Check('the role without one is derived in Delphi code', AssociationDialog.lblOwnDerivedInCode.Visible and
+          (Pos('_Invoice_DeriveAndSubscribe', AssociationDialog.lblOwnDerivedInCode.Text) > 0),
+          AssociationDialog.lblOwnDerivedInCode.Text);
         AssociationDialog.SaveValues(AssociationValues);
         Check('the association dialog gives the values back', (AssociationValues.Other.RoleName = 'Items') and
           (AssociationValues.Other.Aggregation = akComposite) and (AssociationValues.OtherClass = 'Payment'),

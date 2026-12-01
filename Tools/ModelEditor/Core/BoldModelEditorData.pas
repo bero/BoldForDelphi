@@ -328,6 +328,10 @@ function TypeNamesFileFromCommandLine: string;
   breaks, which a memo gives in its platform's form, so that an expression
   nobody edited is no change; else AEdited }
 function ModelEditorExpressionText(const AEdited, AOriginal: string): string;
+{ What a client's dialog says under the empty derivation of a derived member
+  AMemberName: it is derived in Delphi code, by the method the code generator
+  declares for it (TMoldMember.ManuallyDerived) }
+function ModelEditorDerivedInCodeNote(const AMemberName: string): string;
 
 implementation
 
@@ -356,6 +360,7 @@ resourcestring
   sTheRootClass = 'The root class %s of a boldified model cannot be deleted';
   sNoFindings = 'Consistency check: no findings';
   sFindings = 'Consistency check: %d errors, %d warnings, %d hints';
+  sDerivedInCode = 'Empty: derived in Delphi code, by _%s_DeriveAndSubscribe';
 
 const
   cNewClassName = 'NewClass';
@@ -443,6 +448,11 @@ begin
     if (Param <> '') and (Param[1] <> '-') {$IFDEF MSWINDOWS}and (Param[1] <> '/'){$ENDIF} then
       Exit(ExpandFileName(Param));
   end;
+end;
+
+function ModelEditorDerivedInCodeNote(const AMemberName: string): string;
+begin
+  Result := Format(sDerivedInCode, [AMemberName]);
 end;
 
 function ModelEditorExpressionText(const AEdited, AOriginal: string): string;

@@ -215,6 +215,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Persistent and Derived exclude each other, as in the IDE. An association
     made derived is no longer persistent; one that is derived no more becomes
     persistent when both its classes are.
+  - A derived member with an empty derivation is derived in Delphi code, as
+    in Bold. The dialogs say so under the empty field, with the method the
+    code generator declares for it (`_<Name>_DeriveAndSubscribe`).
   - An expression nobody edited is given back as it was, also when a memo
     changes its line breaks, so opening and confirming a dialog is no change.
   - `TBoldModelDocument.SystemTypeInfo` and the data module's `OclContext`

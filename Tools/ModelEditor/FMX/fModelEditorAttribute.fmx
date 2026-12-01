@@ -3,7 +3,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
   Top = 0
   BorderStyle = Single
   Caption = 'Attribute'
-  ClientHeight = 300
+  ClientHeight = 316
   ClientWidth = 460
   Position = OwnerFormCenter
   FormFactor.Width = 320
@@ -81,9 +81,10 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Position.X = 110.000000000000000000
     Position.Y = 144.000000000000000000
     Size.Width = 296.000000000000000000
-    Size.Height = 96.000000000000000000
+    Size.Height = 80.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 4
+    OnChangeTracking = ValuesChange
   end
   object btnDerivation: TButton
     Position.X = 412.000000000000000000
@@ -95,11 +96,19 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Text = '...'
     OnClick = btnDerivationClick
   end
+  object lblDerivedInCode: TLabel
+    Position.X = 110.000000000000000000
+    Position.Y = 228.000000000000000000
+    Size.Width = 336.000000000000000000
+    Size.Height = 36.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Empty: derived in Delphi code'
+  end
   object btnOK: TButton
     Default = True
     ModalResult = 1
     Position.X = 274.000000000000000000
-    Position.Y = 258.000000000000000000
+    Position.Y = 276.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
@@ -110,7 +119,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Cancel = True
     ModalResult = 2
     Position.X = 364.000000000000000000
-    Position.Y = 258.000000000000000000
+    Position.Y = 276.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False

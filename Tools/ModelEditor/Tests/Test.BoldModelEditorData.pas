@@ -136,6 +136,8 @@ type
     procedure TestADerivedAssociationIsNotPersistent;
     procedure TestADerivationIsSaved;
     procedure TestOnlyOtherLineBreaksAreNoEdit;
+    // A derived member without a derivation is derived in Delphi code
+    procedure TestADerivedAttributeWithoutOclIsDerivedInCode;
   end;
 
 implementation
@@ -1439,6 +1441,32 @@ begin
     'the same expression with other line breaks is the expression as it was');
   Assert.AreEqual('a'#10'c', ModelEditorExpressionText('a'#10'c', 'a'#13#10'b'), 'an edited one is the edit');
   Assert.AreEqual('', ModelEditorExpressionText('', 'a'), 'also when it is emptied');
+end;
+
+procedure TTestBoldModelEditorData.TestADerivedAttributeWithoutOclIsDerivedInCode;
+var
+  Values: TModelEditorAttributeValues;
+  Interfaces: string;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Address');
+  Values := FData.NewAttributeValues;
+  Values.Name := 'Summary';
+  Values.Persistent := False;
+  Values.Derived := True;
+  FData.AddAttribute(Values);
+  Values := FData.NewAttributeValues;
+  Values.Name := 'Place';
+  Values.Persistent := False;
+  Values.Derived := True;
+  Values.DerivationOCL := 'city';
+  FData.AddAttribute(Values);
+  FData.GenerateCode(FTempFolder);
+  Interfaces := TextOf(IncludeTrailingPathDelimiter(FTempFolder) + 'InvoicingClasses_Interface.inc');
+  Assert.Contains(Interfaces, '_Summary_DeriveAndSubscribe', 'the method that derives Summary in code');
+  Assert.IsFalse(Pos('_Place_DeriveAndSubscribe', Interfaces) > 0, 'none for Place, which has a derivation');
+  Assert.Contains(ModelEditorDerivedInCodeNote('Summary'), '_Summary_DeriveAndSubscribe',
+    'the dialogs'' note names the method');
 end;
 
 initialization

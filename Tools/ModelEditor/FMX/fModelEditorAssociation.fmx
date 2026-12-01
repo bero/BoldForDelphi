@@ -3,7 +3,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
   Top = 0
   BorderStyle = Single
   Caption = 'Association'
-  ClientHeight = 536
+  ClientHeight = 608
   ClientWidth = 440
   Position = OwnerFormCenter
   FormFactor.Width = 320
@@ -59,7 +59,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
     Position.X = 12.000000000000000000
     Position.Y = 110.000000000000000000
     Size.Width = 416.000000000000000000
-    Size.Height = 186.000000000000000000
+    Size.Height = 222.000000000000000000
     Size.PlatformDefault = False
     Text = 'From the class to the other class'
     TabOrder = 3
@@ -141,6 +141,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Size.Height = 54.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 4
+      OnChangeTracking = ValuesChange
     end
     object btnOtherDerivation: TButton
       Position.X = 366.000000000000000000
@@ -152,12 +153,20 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Text = '...'
       OnClick = btnOtherDerivationClick
     end
+    object lblOtherDerivedInCode: TLabel
+      Position.X = 110.000000000000000000
+      Position.Y = 180.000000000000000000
+      Size.Width = 290.000000000000000000
+      Size.Height = 36.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Empty: derived in Delphi code'
+    end
   end
   object gbOwn: TGroupBox
     Position.X = 12.000000000000000000
-    Position.Y = 304.000000000000000000
+    Position.Y = 340.000000000000000000
     Size.Width = 416.000000000000000000
-    Size.Height = 186.000000000000000000
+    Size.Height = 222.000000000000000000
     Size.PlatformDefault = False
     Text = 'From the other class back'
     TabOrder = 4
@@ -239,6 +248,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Size.Height = 54.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 4
+      OnChangeTracking = ValuesChange
     end
     object btnOwnDerivation: TButton
       Position.X = 366.000000000000000000
@@ -250,12 +260,20 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Text = '...'
       OnClick = btnOwnDerivationClick
     end
+    object lblOwnDerivedInCode: TLabel
+      Position.X = 110.000000000000000000
+      Position.Y = 180.000000000000000000
+      Size.Width = 290.000000000000000000
+      Size.Height = 36.000000000000000000
+      Size.PlatformDefault = False
+      Text = 'Empty: derived in Delphi code'
+    end
   end
   object btnOK: TButton
     Default = True
     ModalResult = 1
     Position.X = 256.000000000000000000
-    Position.Y = 498.000000000000000000
+    Position.Y = 570.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
@@ -266,7 +284,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
     Cancel = True
     ModalResult = 2
     Position.X = 346.000000000000000000
-    Position.Y = 498.000000000000000000
+    Position.Y = 570.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False

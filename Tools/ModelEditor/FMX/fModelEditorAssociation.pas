@@ -7,8 +7,9 @@
   role the other class navigates back (Own), each with its multiplicity
   (picked or typed), whether it is navigable, its aggregation and, for a
   derived association, its derivation. A derivation is typed, or edited with
-  Bold's OCL editor through OnEditOcl in the class that navigates the role.
-  It edits the values the shared data module gives (AssociationValues,
+  Bold's OCL editor through OnEditOcl in the class that navigates the role;
+  when it is empty a note under it says that the role is derived in Delphi
+  code. It edits the values the shared data module gives (AssociationValues,
   NewAssociationValues); the client gives them back to ApplyAssociationValues
   or AddAssociation. OK is enabled while the association and both roles have
   a name and an other class is chosen. }
@@ -51,6 +52,7 @@ type
     lblOtherDerivation: TLabel;
     memOtherDerivation: TMemo;
     btnOtherDerivation: TButton;
+    lblOtherDerivedInCode: TLabel;
     gbOwn: TGroupBox;
     lblOwnRole: TLabel;
     edtOwnRole: TEdit;
@@ -62,6 +64,7 @@ type
     lblOwnDerivation: TLabel;
     memOwnDerivation: TMemo;
     btnOwnDerivation: TButton;
+    lblOwnDerivedInCode: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure ValuesChange(Sender: TObject);
@@ -183,7 +186,10 @@ var
 begin
   Expression := AMemo.Text;
   if Assigned(FOnEditOcl) and FOnEditOcl(AClassName, Expression) then
+  begin
     AMemo.Text := Expression;
+    ValuesChange(AMemo);
+  end;
 end;
 
 procedure TfrmModelEditorAssociation.btnOtherDerivationClick(Sender: TObject);
@@ -206,6 +212,10 @@ begin
   memOwnDerivation.Enabled := chkDerived.IsChecked;
   btnOtherDerivation.Enabled := chkDerived.IsChecked and Assigned(FOnEditOcl);
   btnOwnDerivation.Enabled := chkDerived.IsChecked and Assigned(FOnEditOcl) and (OtherClassName <> '');
+  lblOtherDerivedInCode.Text := ModelEditorDerivedInCodeNote(Trim(edtOtherRole.Text));
+  lblOtherDerivedInCode.Visible := chkDerived.IsChecked and (Trim(memOtherDerivation.Text) = '');
+  lblOwnDerivedInCode.Text := ModelEditorDerivedInCodeNote(Trim(edtOwnRole.Text));
+  lblOwnDerivedInCode.Visible := chkDerived.IsChecked and (Trim(memOwnDerivation.Text) = '');
   btnOK.Enabled := (Trim(edtName.Text) <> '') and (OtherClassName <> '') and
     (Trim(edtOtherRole.Text) <> '') and (Trim(edtOwnRole.Text) <> '');
 end;

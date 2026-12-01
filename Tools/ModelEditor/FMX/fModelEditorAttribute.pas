@@ -8,7 +8,8 @@
   typed, in a TComboEdit. Persistent and Derived exclude each other, as in
   Bold's model editor. The derivation is typed, or edited with Bold's OCL
   editor through OnEditOcl in the class of the attribute; it is enabled for a
-  derived attribute. It edits the values the shared data module gives
+  derived attribute, and when it is empty a note under it says that the
+  attribute is derived in Delphi code. It edits the values the shared data module gives
   (AttributeValues, NewAttributeValues); the client gives them back to
   ApplyAttributeValues or AddAttribute. OK is enabled while the attribute has
   a name and a type: ValuesChange follows the typing (OnChangeTracking), and
@@ -43,6 +44,7 @@ type
     lblDerivation: TLabel;
     memDerivation: TMemo;
     btnDerivation: TButton;
+    lblDerivedInCode: TLabel;
     btnOK: TButton;
     btnCancel: TButton;
     procedure ValuesChange(Sender: TObject);
@@ -111,6 +113,8 @@ procedure TfrmModelEditorAttribute.ValuesChange(Sender: TObject);
 begin
   memDerivation.Enabled := chkDerived.IsChecked;
   btnDerivation.Enabled := chkDerived.IsChecked and Assigned(FOnEditOcl);
+  lblDerivedInCode.Text := ModelEditorDerivedInCodeNote(Trim(edtName.Text));
+  lblDerivedInCode.Visible := chkDerived.IsChecked and (Trim(memDerivation.Text) = '');
   btnOK.Enabled := (Trim(edtName.Text) <> '') and (Trim(cbType.Text) <> '');
 end;
 
@@ -134,7 +138,10 @@ var
 begin
   Expression := memDerivation.Text;
   if Assigned(FOnEditOcl) and FOnEditOcl(FClassName, Expression) then
+  begin
     memDerivation.Text := Expression;
+    ValuesChange(memDerivation);
+  end;
 end;
 
 function EditAttributeValues(const ACaption, AClassName: string; ATypeNames: TStrings;
