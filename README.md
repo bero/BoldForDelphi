@@ -34,7 +34,7 @@ existing database that you do not own: Bold works best when it creates and owns 
 
 <!-- --8<-- [start:features] -->
 - **Model first, code generated.** Classes, attributes, associations, inheritance and constraints live in a UML
-  model, edited in the Delphi IDE or in the standalone model editor. Bold generates typed Object Pascal classes
+  model, edited in the Delphi IDE or in BoldDraft, the standalone model editor (`Tools/ModelEditor`). Bold generates typed Object Pascal classes
   from it, and the model is also available at run time.
 - **Object-relational mapping with real navigation.** `Invoice.Customer.BillingAddress.City` just works. Objects
   are fetched lazily and cached in the object space. `UpdateDatabase` writes every changed object in one database

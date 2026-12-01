@@ -332,7 +332,7 @@ type
   end;
 
 const
-  cModelEditorTitle = 'Bold Model Editor';
+  cModelEditorTitle = 'BoldDraft';
 
 resourcestring
   sBoldTypeNames = 'Bold''s type names';

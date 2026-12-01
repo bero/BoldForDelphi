@@ -9,7 +9,7 @@
         <MainUnitHasScaledStatement Value="False"/>
       </Flags>
       <SessionStorage Value="InProjectDir"/>
-      <Title Value="ModelEditorLCL"/>
+      <Title Value="BoldDraftLCL"/>
       <UseAppBundle Value="False"/>
       <ResourceType Value="res"/>
     </General>
@@ -38,7 +38,7 @@
     </RequiredPackages>
     <Units>
       <Unit>
-        <Filename Value="ModelEditorLCL.lpr"/>
+        <Filename Value="BoldDraftLCL.lpr"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -82,7 +82,7 @@
   <CompilerOptions>
     <Version Value="11"/>
     <Target>
-      <Filename Value="bin/ModelEditorLCL"/>
+      <Filename Value="bin/BoldDraftLCL"/>
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>

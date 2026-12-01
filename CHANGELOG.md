@@ -167,7 +167,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   changes; it uses no VCL, LCL or FMX unit. The LCL client
   (`Tools/ModelEditor/LCL`) shows the classes and the attributes of the
   selected class in two `TDBGrid`s that edit them in place, with a menu and
-  buttons for the commands; `ModelEditorLCL model.bld` opens a model. The
+  buttons for the commands; `BoldDraftLCL model.bld` opens a model. The
   tests run in the Delphi and the Free Pascal test programs of the tool, and
   in CI on Linux and Windows with the LCL client's self-test. The FMX client
   (`Tools/ModelEditor/FMX`, Win32, Win64 and Linux64) has the same grids,
@@ -205,6 +205,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   navigates it. The shared data module does it without user interface
   (`bdsRoles`, `AssociationValues`, `NewAssociationValues`, `GetClassNames`,
   `ApplyAssociationValues`, `AddAssociation`, `DeleteAssociation`).
+- The standalone model editor is named **BoldDraft** (#128). Its programs are
+  `BoldDraftLCL` and `BoldDraftFMX` (before `ModelEditorLCL` and
+  `ModelEditorFMX`, with the projects `BoldDraftLCL.lpi` and
+  `BoldDraftFMX.dproj`), and the window title is "BoldDraft". The folder
+  `Tools/ModelEditor`, its units and the test programs keep their names.
 - The standalone model editor shows the members of the selected class on
   three tabs (#137, part of #128): Attributes, Links (the roles the class
   navigates, before beside the attributes) and Methods. Methods is new, a

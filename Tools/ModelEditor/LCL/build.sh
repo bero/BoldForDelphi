@@ -2,7 +2,7 @@
 # Builds the LCL client of the standalone model editor (#128) with lazbuild
 # and runs its self-test on the Invoicing example's model (Linux, or Git Bash
 # on Windows; Lazarus 4 with FPC 3.2.2+).
-# Run from anywhere; the program is Tools/ModelEditor/LCL/bin/ModelEditorLCL.
+# Run from anywhere; the program is Tools/ModelEditor/LCL/bin/BoldDraftLCL.
 # Exit code 0 when the build and every self-test check passed.
 #
 # LCL_WS chooses the widgetset (default qt5, win32 on Windows; gtk2 needs the
@@ -19,12 +19,12 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 HERE=$(bold_path "$HERE")
 ROOT=$(bold_path "$ROOT")
 # shellcheck disable=SC2086
-lazbuild --ws="${LCL_WS:-qt5}" $LAZBUILD_OPTIONS "$HERE/ModelEditorLCL.lpi"
+lazbuild --ws="${LCL_WS:-qt5}" $LAZBUILD_OPTIONS "$HERE/BoldDraftLCL.lpi"
 
 set +e
-"$HERE/bin/ModelEditorLCL" --selftest \
+"$HERE/bin/BoldDraftLCL" --selftest \
   --typenames="$ROOT/examples/Simple/ObjectSpace/CustomAttributes/MainForm.dfm" \
   "$ROOT/examples/Compound/Invoicing/Model/Invoicing.bld"
 RESULT=$?
-cat "$HERE/bin/ModelEditorLCL.selftest.txt"
+cat "$HERE/bin/BoldDraftLCL.selftest.txt"
 exit $RESULT

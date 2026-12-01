@@ -200,7 +200,7 @@ var
 { True when the command line has --selftest, -selftest or /selftest }
 function IsSelfTestRun: Boolean;
 
-{ Starts ModelEditorLCL.selftest.txt next to the program; the self-test
+{ Starts BoldDraftLCL.selftest.txt next to the program; the self-test
   writes its steps there as it goes, so a run that stops shows where }
 procedure StartSelfTestLog;
 procedure SelfTestTrace(const S: string);
@@ -277,7 +277,7 @@ end;
 procedure StartSelfTestLog;
 begin
   SelfTestLog := ChangeFileExt(ParamStr(0), '.selftest.txt');
-  WriteLog('ModelEditorLCL self-test', False);
+  WriteLog('BoldDraftLCL self-test', False);
 end;
 
 procedure SelfTestTrace(const S: string);
@@ -311,7 +311,7 @@ begin
   FSelfTest := IsSelfTestRun;
   FSelfTestDialogOK := True;
   FData := TdmModelEditor.Create(Self);
-  // Exceptions go to ModelEditorLCL.log next to the program with their call
+  // Exceptions go to BoldDraftLCL.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogLCL, named in the .lpr (#130)
   if FSelfTest then
   begin
@@ -816,7 +816,7 @@ var
 begin
   Failures := 0;
   CreateGUID(Guid);
-  FSelfTestFolder := IncludeTrailingPathDelimiter(GetTempDir) + 'ModelEditorLCL-selftest-' + Copy(GUIDToString(Guid), 2, 36);
+  FSelfTestFolder := IncludeTrailingPathDelimiter(GetTempDir) + 'BoldDraftLCL-selftest-' + Copy(GUIDToString(Guid), 2, 36);
   ForceDirectories(FSelfTestFolder);
   try
     Settle;

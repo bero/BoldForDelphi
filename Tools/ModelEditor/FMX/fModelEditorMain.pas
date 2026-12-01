@@ -230,7 +230,7 @@ var
 { True when the command line has --selftest, -selftest or /selftest }
 function IsSelfTestRun: Boolean;
 
-{ Starts ModelEditorFMX.selftest.txt next to the program; the self-test
+{ Starts BoldDraftFMX.selftest.txt next to the program; the self-test
   writes its steps there as it goes, so a run that stops shows where }
 procedure StartSelfTestLog;
 procedure SelfTestTrace(const S: string);
@@ -285,7 +285,7 @@ end;
 procedure StartSelfTestLog;
 begin
   SelfTestLog := ChangeFileExt(ParamStr(0), '.selftest.txt');
-  TFile.WriteAllText(SelfTestLog, 'ModelEditorFMX self-test' + sLineBreak);
+  TFile.WriteAllText(SelfTestLog, 'BoldDraftFMX self-test' + sLineBreak);
 end;
 
 procedure SelfTestTrace(const S: string);
@@ -303,7 +303,7 @@ begin
   FSelfTest := IsSelfTestRun;
   FSelfTestDialogOK := True;
   FData := TdmModelEditor.Create(Self);
-  // Exceptions go to ModelEditorFMX.log next to the program with their call
+  // Exceptions go to BoldDraftFMX.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogFMX, named in the .dpr (#130)
   if FSelfTest then
   begin
@@ -833,7 +833,7 @@ begin
   Log := TStringList.Create;
   Failures := 0;
   CreateGUID(Guid);
-  FSelfTestFolder := TPath.Combine(TPath.GetTempPath, 'ModelEditorFMX-selftest-' + Copy(GUIDToString(Guid), 2, 36));
+  FSelfTestFolder := TPath.Combine(TPath.GetTempPath, 'BoldDraftFMX-selftest-' + Copy(GUIDToString(Guid), 2, 36));
   TDirectory.CreateDirectory(FSelfTestFolder);
   try
     try

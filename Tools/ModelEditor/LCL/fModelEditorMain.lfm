@@ -3,7 +3,7 @@ object frmModelEditorMain: TfrmModelEditorMain
   Height = 760
   Top = 80
   Width = 960
-  Caption = 'Bold Model Editor'
+  Caption = 'BoldDraft'
   ClientHeight = 760
   ClientWidth = 960
   Menu = mnuMain

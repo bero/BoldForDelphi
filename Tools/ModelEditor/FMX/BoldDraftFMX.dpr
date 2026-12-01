@@ -1,22 +1,22 @@
-﻿program ModelEditorFMX;
+﻿program BoldDraftFMX;
 
-{ The FMX client of the standalone model editor (#128): open a Bold model
+{ BoldDraft, Bold's standalone model editor (#128), its FMX client: open a Bold model
   (.bld), edit its classes and their attributes, save it and generate the
-  business classes. The FireMonkey twin of ../LCL/ModelEditorLCL.lpr; both
+  business classes. The FireMonkey twin of ../LCL/BoldDraftLCL.lpr; both
   are built on the data module in ../Core. See ../README.md.
 
-  Usage: ModelEditorFMX [--typenames=form] [model.bld]
+  Usage: BoldDraftFMX [--typenames=form] [model.bld]
   Opens the model file when one is named. --typenames: generate code with
   the type names of the TBoldTypeNameHandle on that form (.dfm, .lfm, .fmx),
   as File > Type names from form does.
 
-  Usage: ModelEditorFMX --selftest --typenames=form model.bld
+  Usage: BoldDraftFMX --selftest --typenames=form model.bld
   The self-test expects the form of the CustomAttributes example
   (examples/Simple/ObjectSpace/CustomAttributes/MainForm.dfm) and the
   Invoicing model. Shows no window. Opens the model, checks that the grids show the classes
   and the attributes of the selected class, that the commands add, delete,
   save and generate and that the consistency check lists a finding that
-  selects its class, writes the checks to ModelEditorFMX.selftest.txt
+  selects its class, writes the checks to BoldDraftFMX.selftest.txt
   next to the program and exits with the number of failed checks. The model
   file itself is not changed: the self-test saves and generates into a
   temporary folder. }
@@ -26,7 +26,7 @@ uses
   Stacker, // the optional stack-trace provider (#130), first so that its hooks are in place
   {$ENDIF}
   System.StartUpCopy,
-  BoldExceptionLogFMX, // exceptions to ModelEditorFMX.log with their call stacks (#130)
+  BoldExceptionLogFMX, // exceptions to BoldDraftFMX.log with their call stacks (#130)
   System.SysUtils,
   FMX.Forms,
   BoldModelDocument in '..\Core\BoldModelDocument.pas',

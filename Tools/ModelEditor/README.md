@@ -1,12 +1,12 @@
-# Model editor
+# BoldDraft
 
-A standalone model editor for Bold (#128): a program that opens and saves
+BoldDraft is Bold's standalone model editor (#128): a program that opens and saves
 `.bld` model files, shows the model for editing and generates the business
 classes, for Delphi and Lazarus projects alike, without the Delphi IDE.
 
 Use it where the Delphi IDE is not at hand: with Lazarus or on Linux. Bold's
 classic model editor (`Source/UMLModel/Editor`) is VCL and runs inside the
-Delphi IDE, through the design package `dclBold`. So far the standalone editor
+Delphi IDE, through the design package `dclBold`. So far BoldDraft
 edits the classes, their attributes and their associations, with the
 derivations of derived attributes and roles in Bold's OCL editor, and checks
 the model as Bold's model editor does.
@@ -20,8 +20,8 @@ an FMX client built with Delphi, both for Windows and Linux.
 | Folder | What it holds |
 | --- | --- |
 | `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes) and `BoldModelEditorData.pas` (the handles, the datasets and the commands of the editor) |
-| `LCL` | the LCL client, `ModelEditorLCL.lpi`, with `build.sh` |
-| `FMX` | the FMX client, `ModelEditorFMX.dproj` (Win64, Linux64) |
+| `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh` |
+| `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64) |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
 | `FPC` | the Free Pascal test program `ModelEditorTests.lpr` with `build.sh` |
 
@@ -167,7 +167,7 @@ dialogs, the question about unsaved changes and the file dialogs.
 
 ## The LCL client
 
-`LCL/ModelEditorLCL.lpi`: the classes in a `TDBGrid` at the top, the
+`LCL/BoldDraftLCL.lpi`: the classes in a `TDBGrid` at the top, the
 members of the selected class below on three tabs of a `TPageControl`
 (Attributes, Links for the roles, Methods), each grid on a `TDataSource` on
 the shared dataset, and at the bottom the findings of Model > Check consistency, a
@@ -183,13 +183,13 @@ Lazarus packages `Bold` and `BoldLCL` (`packages/Lazarus`); `Bold` holds the
 code generator.
 
 ```sh
-ModelEditorLCL [--typenames=form.dfm] [model.bld]
+BoldDraftLCL [--typenames=form.dfm] [model.bld]
 ```
 
 opens the model file when one is named, with the type names of the form when
 one is named (File > Type names from form does the same; the status bar names
 the form). `sh Tools/ModelEditor/LCL/build.sh` builds it with lazbuild and
-runs `ModelEditorLCL --selftest` on the Invoicing model, with the type names
+runs `BoldDraftLCL --selftest` on the Invoicing model, with the type names
 of the CustomAttributes example's form: it shows no window, checks that the
 type names are the form's and that the grids show the classes
 and the attributes of the selected class, that the grids are read-only, that
@@ -199,13 +199,13 @@ file is not changed), that the two dialogs, created but not shown, show the
 values and give them back,
 and that the check lists a class renamed to the name of another, whose
 double click selects the class,
-writes the checks to `bin/ModelEditorLCL.selftest.txt` and exits with the
+writes the checks to `bin/BoldDraftLCL.selftest.txt` and exits with the
 number of failed checks. Without a display, `QT_QPA_PLATFORM=offscreen`
 does for the Qt5 widgetset.
 
 ## The FMX client
 
-`FMX/ModelEditorFMX.dproj`, for Win64 and Linux64 (Delphi 13 with FmxLinux;
+`FMX/BoldDraftFMX.dproj`, for Win64 and Linux64 (Delphi 13 with FmxLinux;
 Win32 still compiles but is not tested): the same grids, the members of the
 class on the three tabs of a `TTabControl`, `TStringGrid`s
 bound to the shared datasets through LiveBindings (a `TBindSourceDB` and a
@@ -221,8 +221,8 @@ dpr links the resource file with the manifest that the hints need on
 Windows.
 
 ```text
-ModelEditorFMX [--typenames=form.dfm] [model.bld]
-ModelEditorFMX --selftest --typenames=examples\Simple\ObjectSpace\CustomAttributes\MainForm.dfm examples\Compound\Invoicing\Model\Invoicing.bld
+BoldDraftFMX [--typenames=form.dfm] [model.bld]
+BoldDraftFMX --selftest --typenames=examples\Simple\ObjectSpace\CustomAttributes\MainForm.dfm examples\Compound\Invoicing\Model\Invoicing.bld
 ```
 
 The self-test is the LCL client's, on the grids: it selects a class with
@@ -230,7 +230,7 @@ The self-test is the LCL client's, on the grids: it selects a class with
 dataset), and checks that the attribute grid follows, that the commands add,
 delete, save and generate (into a temporary folder), that the title and the
 status follow, and that the check finds a duplicate class name whose double
-click selects the class; the checks go to `ModelEditorFMX.selftest.txt` next to the
+click selects the class; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
 #128), fixed with its tests in `UnitTest/Code/Handles/Test.BoldDataSet.pas`.
@@ -240,7 +240,7 @@ over SSH.
 ## Exceptions and their call stacks
 
 Both clients write an exception that reaches their exception handler to a log
-file next to the program (`ModelEditorLCL.log`, `ModelEditorFMX.log`) with its
+file next to the program (`BoldDraftLCL.log`, `BoldDraftFMX.log`) with its
 call stack, then show it; so does one that no handler takes. The programs name
 `BoldExceptionLogLCL` and `BoldExceptionLogFMX` in their uses clauses, which
 do that (#130; see `docs/concepts/logging.md`, also for where the log goes when
@@ -261,7 +261,7 @@ handler.
   here). When Stacker is not there, the build stops with a message that gives
   the commands to clone it at the tested commit, or says to build without it:
   `STACKER=off`, and the log then gives the address an exception was raised
-  at, which `ModelEditorFMX.map` resolves.
+  at, which `BoldDraftFMX.map` resolves.
 
 ```bat
 rem next to the repository, at the version it is tested with

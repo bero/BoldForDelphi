@@ -8,7 +8,7 @@
 #   - InvoicingFMX (examples\Compound\Invoicing\FMX), FrameworkType=FMX with
 #     BOLD_NO_VCL: on top of that TBoldDataSet, the control packs it builds on
 #     and LiveBindings (#117 step 9).
-#   - ModelEditorFMX (Tools\ModelEditor\FMX), FrameworkType=FMX with BOLD_NO_VCL:
+#   - BoldDraftFMX (Tools\ModelEditor\FMX), FrameworkType=FMX with BOLD_NO_VCL:
 #     the standalone model editor's FMX client (#128), with the UML model, the
 #     code generator and the data module it shares with the LCL client.
 # The Bold core links no GUI framework; a VCL application links
@@ -55,7 +55,7 @@ $Projects = @(@(
        What = "FrameworkType=None" },
     @{ Key = "FMX"; Name = "InvoicingFMX"; Dir = Join-Path $InvoicingDir "FMX";
        What = "FrameworkType=FMX, BOLD_NO_VCL" },
-    @{ Key = "ModelEditor"; Name = "ModelEditorFMX"; Dir = Join-Path $RepoRoot "Tools\ModelEditor\FMX";
+    @{ Key = "ModelEditor"; Name = "BoldDraftFMX"; Dir = Join-Path $RepoRoot "Tools\ModelEditor\FMX";
        What = "FrameworkType=FMX, BOLD_NO_VCL" }
 ) | Where-Object { $Project -eq "All" -or $_.Key -eq $Project })
 
