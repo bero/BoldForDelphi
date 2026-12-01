@@ -3,8 +3,8 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
   Top = 0
   BorderStyle = Single
   Caption = 'Attribute'
-  ClientHeight = 196
-  ClientWidth = 400
+  ClientHeight = 300
+  ClientWidth = 460
   Position = OwnerFormCenter
   FormFactor.Width = 320
   FormFactor.Height = 480
@@ -23,7 +23,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     TabOrder = 0
     Position.X = 110.000000000000000000
     Position.Y = 12.000000000000000000
-    Size.Width = 276.000000000000000000
+    Size.Width = 336.000000000000000000
     Size.Height = 26.000000000000000000
     Size.PlatformDefault = False
     OnChangeTracking = ValuesChange
@@ -41,7 +41,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     TabOrder = 1
     Position.X = 110.000000000000000000
     Position.Y = 48.000000000000000000
-    Size.Width = 276.000000000000000000
+    Size.Width = 336.000000000000000000
     Size.Height = 26.000000000000000000
     Size.PlatformDefault = False
     OnChangeTracking = ValuesChange
@@ -54,6 +54,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Size.PlatformDefault = False
     TabOrder = 2
     Text = 'Persistent'
+    OnChange = chkPersistentChange
   end
   object chkDerived: TCheckBox
     Position.X = 110.000000000000000000
@@ -63,27 +64,57 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Size.PlatformDefault = False
     TabOrder = 3
     Text = 'Derived'
+    OnChange = chkDerivedChange
+  end
+  object lblDerivation: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 148.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Derivation'
+  end
+  object memDerivation: TMemo
+    Touch.InteractiveGestures = [Pan, LongTap, DoubleTap]
+    DataDetectorTypes = []
+    TextSettings.WordWrap = True
+    Position.X = 110.000000000000000000
+    Position.Y = 144.000000000000000000
+    Size.Width = 296.000000000000000000
+    Size.Height = 96.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+  end
+  object btnDerivation: TButton
+    Position.X = 412.000000000000000000
+    Position.Y = 144.000000000000000000
+    Size.Width = 34.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 5
+    Text = '...'
+    OnClick = btnDerivationClick
   end
   object btnOK: TButton
     Default = True
     ModalResult = 1
-    Position.X = 214.000000000000000000
-    Position.Y = 156.000000000000000000
+    Position.X = 274.000000000000000000
+    Position.Y = 258.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 4
+    TabOrder = 6
     Text = 'OK'
   end
   object btnCancel: TButton
     Cancel = True
     ModalResult = 2
-    Position.X = 304.000000000000000000
-    Position.Y = 156.000000000000000000
+    Position.X = 364.000000000000000000
+    Position.Y = 258.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 5
+    TabOrder = 7
     Text = 'Cancel'
   end
 end

@@ -69,6 +69,10 @@ type
   { A save dialog: True with the chosen file in AFileName, False when the
     user cancels }
   TModelEditorChooseFileEvent = function(var AFileName: string): Boolean of object;
+  { Bold's OCL editor on AExpression, evaluated in the class AClassName
+    (OclContext): True with the edited expression when the user presses OK.
+    A client's dialogs call it for a derivation. }
+  TModelEditorEditOclEvent = function(const AClassName: string; var AExpression: string): Boolean of object;
 
   { What a client's class dialog shows and edits: the columns of bdsClasses.
     Superclass is the name of the superclass, empty for none; the dialog
@@ -81,20 +85,27 @@ type
   end;
 
   { What a client's attribute dialog shows and edits: the columns of
-    bdsAttributes }
+    bdsAttributes, and the OCL expression that derives a derived attribute
+    (the tagged value Bold.DerivationOCL), evaluated in the class of the
+    attribute }
   TModelEditorAttributeValues = record
     Name: string;
     TypeName: string;
     Persistent: Boolean;
     Derived: Boolean;
+    DerivationOCL: string;
   end;
 
-  { One end of an association in a client's association dialog }
+  { One end of an association in a client's association dialog. The
+    DerivationOCL of a role of a derived association (Bold.DerivationOCL) is
+    evaluated in the class that navigates the role, the class at the other
+    end. }
   TModelEditorAssociationEndValues = record
     RoleName: string;
     Multiplicity: string;
     Navigable: Boolean;
     Aggregation: TAggregationKind;
+    DerivationOCL: string;
   end;
 
   { What a client's association dialog shows and edits, seen from the
@@ -105,6 +116,7 @@ type
   TModelEditorAssociationValues = record
     Name: string;
     OtherClass: string;
+    Derived: Boolean;
     Other: TModelEditorAssociationEndValues;
     Own: TModelEditorAssociationEndValues;
   end;
@@ -236,16 +248,25 @@ type
     { Gives the association of a role the values of a client's dialog, both
       ends, and moves the role to the other class of the dialog. Both roles
       and the association need a name and the other class must exist;
-      a refused value changes nothing. }
+      a refused value changes nothing. An association made derived is no
+      longer persistent, as in Bold's model editor; one that is no longer
+      derived is persistent when both its classes are. }
     procedure ApplyAssociationValues(ARole: TUMLAssociationEnd; const AValues: TModelEditorAssociationValues);
     { A new association of the selected class with the values of a client's
-      dialog, in the namespace of the class, persistent when both classes
-      are; its role (the end at the other class) is selected in bdsRoles and
-      returned. Without values: NewAssociationValues. }
+      dialog, in the namespace of the class, persistent when it is not
+      derived and both classes are persistent; its role (the end at the
+      other class) is selected in bdsRoles and returned. Without values:
+      NewAssociationValues. }
     function AddAssociation(const AValues: TModelEditorAssociationValues): TUMLAssociationEnd; overload;
     function AddAssociation: TUMLAssociationEnd; overload;
     { Deletes the association of the selected role, with both its ends }
     procedure DeleteAssociation;
+    { The context in which Bold's OCL editor checks a derivation or a
+      constraint of the class AClassName, or of one of its members: the class
+      in the document's SystemTypeInfo. nil when the model has no such class.
+      It is of the model as it is now: a client asks again after a change.
+      Raises when the model cannot be made into a type info. }
+    function OclContext(const AClassName: string): TBoldElementTypeInfo;
     function SelectClass(AClass: TUMLClass): Boolean;
     function SelectAttribute(AAttribute: TUMLAttribute): Boolean;
     function SelectRole(ARole: TUMLAssociationEnd): Boolean;
@@ -302,12 +323,19 @@ function ModelFileFromCommandLine: string;
 { The form named on the command line by --typenames=<form>, for
   LoadTypeNames; empty when none }
 function TypeNamesFileFromCommandLine: string;
+{ An expression a client's dialog edits in a memo, as the dialog gives it
+  back: AOriginal when the memo text AEdited differs from it only in its line
+  breaks, which a memo gives in its platform's form, so that an expression
+  nobody edited is no change; else AEdited }
+function ModelEditorExpressionText(const AEdited, AOriginal: string): string;
 
 implementation
 
 uses
   BoldSystem,
+  BoldSystemRT,
   BoldQueue,
+  BoldDefaultTaggedValues,
   BoldTypeNameDictionary,
   BoldUMLModelSupport;
 
@@ -365,12 +393,23 @@ begin
       ANames.Add(AClass.associationEnd[i].otherEnd.name);
 end;
 
+{ Sets a Bold tagged value only when it changes, so that values a dialog
+  gives back unchanged are no change of the model. SetBoldTV adds the tagged
+  value when the element does not have it, also for the empty value it
+  already reads as. }
+procedure SetBoldTaggedValue(AElement: TUMLModelElement; const ATag, AValue: string);
+begin
+  if AElement.GetBoldTV(ATag) <> AValue then
+    AElement.SetBoldTV(ATag, AValue);
+end;
+
 function EndValues(AEnd: TUMLAssociationEnd): TModelEditorAssociationEndValues;
 begin
   Result.RoleName := AEnd.name;
   Result.Multiplicity := AEnd.multiplicity;
   Result.Navigable := AEnd.isNavigable;
   Result.Aggregation := AEnd.aggregation;
+  Result.DerivationOCL := AEnd.GetBoldTV(TAG_DERIVATIONOCL);
 end;
 
 procedure SetEndValues(AEnd: TUMLAssociationEnd; const AValues: TModelEditorAssociationEndValues);
@@ -380,6 +419,7 @@ begin
   AEnd.isNavigable := AValues.Navigable;
   if AEnd.aggregation <> AValues.Aggregation then
     AEnd.aggregation := AValues.Aggregation;
+  SetBoldTaggedValue(AEnd, TAG_DERIVATIONOCL, AValues.DerivationOCL);
 end;
 
 { The name of a class's superclass, empty when it has none }
@@ -403,6 +443,14 @@ begin
     if (Param <> '') and (Param[1] <> '-') {$IFDEF MSWINDOWS}and (Param[1] <> '/'){$ENDIF} then
       Exit(ExpandFileName(Param));
   end;
+end;
+
+function ModelEditorExpressionText(const AEdited, AOriginal: string): string;
+begin
+  if AdjustLineBreaks(AEdited, tlbsCRLF) = AdjustLineBreaks(AOriginal, tlbsCRLF) then
+    Result := AOriginal
+  else
+    Result := AEdited;
 end;
 
 function TypeNamesFileFromCommandLine: string;
@@ -893,6 +941,7 @@ begin
   Result.TypeName := AAttribute.typeName;
   Result.Persistent := AAttribute.persistent;
   Result.Derived := AAttribute.derived;
+  Result.DerivationOCL := AAttribute.GetBoldTV(TAG_DERIVATIONOCL);
 end;
 
 function TdmModelEditor.NewAttributeValues: TModelEditorAttributeValues;
@@ -914,6 +963,7 @@ begin
   Result.TypeName := cNewAttributeType;
   Result.Persistent := AClass.persistent;
   Result.Derived := False;
+  Result.DerivationOCL := '';
 end;
 
 procedure TdmModelEditor.SetAttributeValues(AAttribute: TUMLAttribute; const AValues: TModelEditorAttributeValues);
@@ -922,6 +972,7 @@ begin
   AAttribute.typeName := AValues.TypeName;
   AAttribute.persistent := AValues.Persistent;
   AAttribute.derived := AValues.Derived;
+  SetBoldTaggedValue(AAttribute, TAG_DERIVATIONOCL, AValues.DerivationOCL);
 end;
 
 procedure TdmModelEditor.ApplyAttributeValues(AAttribute: TUMLAttribute; const AValues: TModelEditorAttributeValues);
@@ -993,6 +1044,7 @@ begin
     Result.OtherClass := ARole.type_.name
   else
     Result.OtherClass := '';
+  Result.Derived := ARole.association.derived;
   Result.Other := EndValues(ARole);
   Result.Own := EndValues(ARole.otherEnd);
 end;
@@ -1030,12 +1082,15 @@ begin
   finally
     Names.Free;
   end;
+  Result.Derived := False;
   Result.Other.Multiplicity := cNewRoleMultiplicity;
   Result.Other.Navigable := True;
   Result.Other.Aggregation := akNone;
+  Result.Other.DerivationOCL := '';
   Result.Own.Multiplicity := cNewOwnRoleMultiplicity;
   Result.Own.Navigable := True;
   Result.Own.Aggregation := akNone;
+  Result.Own.DerivationOCL := '';
 end;
 
 procedure TdmModelEditor.GetClassNames(AList: TStrings);
@@ -1070,11 +1125,22 @@ end;
 procedure TdmModelEditor.ApplyAssociationValues(ARole: TUMLAssociationEnd; const AValues: TModelEditorAssociationValues);
 var
   OtherClass: TUMLClass;
+  Association: TUMLAssociation;
 begin
   // Checked before anything changes, so a refused value changes nothing
   CheckAssociationValues(AValues);
   OtherClass := ClassNamed(AValues.OtherClass);
-  ARole.association.name := AValues.Name;
+  Association := ARole.association;
+  Association.name := AValues.Name;
+  if Association.derived <> AValues.Derived then
+  begin
+    Association.derived := AValues.Derived;
+    // As Bold's model editor does: derived is not persistent. It keeps an
+    // association that is no longer derived transient; here it becomes
+    // persistent again as a new one is, there being no Persistent to set.
+    Association.persistent := not AValues.Derived and
+      Assigned(ARole.otherEnd.type_) and ARole.otherEnd.type_.persistent and OtherClass.persistent;
+  end;
   SetEndValues(ARole, AValues.Other);
   SetEndValues(ARole.otherEnd, AValues.Own);
   if ARole.type_ <> OtherClass then
@@ -1104,7 +1170,8 @@ begin
   TBoldUMLSupport.EnsureBoldTaggedValues(Association);
   Association.namespace_ := Namespace;
   Association.name := AValues.Name;
-  Association.persistent := AClass.persistent and OtherClass.persistent;
+  Association.derived := AValues.Derived;
+  Association.persistent := not AValues.Derived and AClass.persistent and OtherClass.persistent;
   OwnEnd := TUMLAssociationEnd.Create(Model.BoldSystem);
   TBoldUMLSupport.EnsureBoldTaggedValues(OwnEnd);
   OwnEnd.association := Association;
@@ -1138,6 +1205,13 @@ begin
     Association.connection[i].Delete;
   Association.Delete;
   Refresh;
+end;
+
+function TdmModelEditor.OclContext(const AClassName: string): TBoldElementTypeInfo;
+begin
+  if ClassNamed(AClassName) = nil then
+    Exit(nil);
+  Result := FDocument.SystemTypeInfo.ClassTypeInfoByModelName[AClassName];
 end;
 
 function TdmModelEditor.Validate: TSeverity;

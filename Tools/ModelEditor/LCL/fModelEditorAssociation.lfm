@@ -1,11 +1,11 @@
 object frmModelEditorAssociation: TfrmModelEditorAssociation
   Left = 300
-  Height = 384
-  Top = 160
+  Height = 520
+  Top = 120
   Width = 440
   BorderStyle = bsDialog
   Caption = 'Association'
-  ClientHeight = 384
+  ClientHeight = 520
   ClientWidth = 440
   Position = poOwnerFormCenter
   object lblName: TLabel
@@ -43,15 +43,27 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
     TabOrder = 1
     OnChange = ValuesChange
   end
+  object chkDerived: TCheckBox
+    Left = 122
+    Height = 21
+    Hint = 'A derived association is not stored: each role has a derivation, evaluated in the class that navigates it'
+    Top = 78
+    Width = 80
+    Caption = '&Derived'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    OnChange = ValuesChange
+  end
   object gbOther: TGroupBox
     Left = 12
-    Height = 118
-    Top = 82
+    Height = 178
+    Top = 106
     Width = 416
     Caption = 'From the class to the other class'
-    ClientHeight = 98
+    ClientHeight = 158
     ClientWidth = 412
-    TabOrder = 2
+    TabOrder = 3
     object lblOtherRole: TLabel
       Left = 10
       Height = 17
@@ -109,16 +121,45 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Style = csDropDownList
       TabOrder = 3
     end
+    object lblOtherDerivation: TLabel
+      Left = 10
+      Height = 17
+      Top = 106
+      Width = 80
+      Caption = 'Derivation'
+      FocusControl = memOtherDerivation
+    end
+    object memOtherDerivation: TMemo
+      Left = 110
+      Height = 50
+      Top = 100
+      Width = 250
+      ScrollBars = ssAutoVertical
+      TabOrder = 4
+      WantReturns = True
+    end
+    object btnOtherDerivation: TButton
+      Left = 366
+      Height = 28
+      Hint = 'Edit the derivation with the OCL editor, in the class that navigates the role'
+      Top = 100
+      Width = 34
+      Caption = '...'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = btnOtherDerivationClick
+    end
   end
   object gbOwn: TGroupBox
     Left = 12
-    Height = 118
-    Top = 208
+    Height = 178
+    Top = 292
     Width = 416
     Caption = 'From the other class back'
-    ClientHeight = 98
+    ClientHeight = 158
     ClientWidth = 412
-    TabOrder = 3
+    TabOrder = 4
     object lblOwnRole: TLabel
       Left = 10
       Height = 17
@@ -176,25 +217,54 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Style = csDropDownList
       TabOrder = 3
     end
+    object lblOwnDerivation: TLabel
+      Left = 10
+      Height = 17
+      Top = 106
+      Width = 80
+      Caption = 'Derivation'
+      FocusControl = memOwnDerivation
+    end
+    object memOwnDerivation: TMemo
+      Left = 110
+      Height = 50
+      Top = 100
+      Width = 250
+      ScrollBars = ssAutoVertical
+      TabOrder = 4
+      WantReturns = True
+    end
+    object btnOwnDerivation: TButton
+      Left = 366
+      Height = 28
+      Hint = 'Edit the derivation with the OCL editor, in the class that navigates the role'
+      Top = 100
+      Width = 34
+      Caption = '...'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = btnOwnDerivationClick
+    end
   end
   object btnOK: TButton
     Left = 256
     Height = 30
-    Top = 340
+    Top = 480
     Width = 82
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 5
   end
   object btnCancel: TButton
     Left = 346
     Height = 30
-    Top = 340
+    Top = 480
     Width = 82
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 6
   end
 end

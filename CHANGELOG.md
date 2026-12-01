@@ -205,6 +205,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   navigates it. The shared data module does it without user interface
   (`bdsRoles`, `AssociationValues`, `NewAssociationValues`, `GetClassNames`,
   `ApplyAssociationValues`, `AddAssociation`, `DeleteAssociation`).
+- The standalone model editor edits derivations (#128). The attribute dialog
+  has the derivation of a derived attribute (the tagged value
+  `Bold.DerivationOCL`), and the association dialog has Derived and the
+  derivation of each role. A derivation is typed in a memo or edited with
+  Bold's OCL editor (the LCL or FMX dialog) through the button beside it. The
+  OCL editor checks it in the class the IDE's editor uses: the class of the
+  attribute, or the class that navigates the role.
+  - Persistent and Derived exclude each other, as in the IDE. An association
+    made derived is no longer persistent; one that is derived no more becomes
+    persistent when both its classes are.
+  - An expression nobody edited is given back as it was, also when a memo
+    changes its line breaks, so opening and confirming a dialog is no change.
+  - `TBoldModelDocument.SystemTypeInfo` and the data module's `OclContext`
+    give the OCL editor its context. That is the model as Bold's object space
+    sees it, made again after a change. A new model is flattened and
+    boldified only while the context is made, as for `Validate`.
 - `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
   an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and

@@ -2,12 +2,16 @@
 unit fModelEditorAttribute;
 
 { The attribute dialog of the standalone model editor's LCL client (#128):
-  the name and the type of an attribute, and whether it is persistent and
-  derived. The type is picked from the model names of the document's type
-  names (TdmModelEditor.GetTypeNames) or typed. It edits the values the
-  shared data module gives (AttributeValues, NewAttributeValues); the client
-  gives them back to ApplyAttributeValues or AddAttribute. OK is enabled
-  while the attribute has a name and a type. }
+  the name and the type of an attribute, whether it is persistent and
+  derived, and the OCL expression that derives a derived attribute. The type
+  is picked from the model names of the document's type names
+  (TdmModelEditor.GetTypeNames) or typed. Persistent and Derived exclude each
+  other, as in Bold's model editor. The derivation is typed, or edited with
+  Bold's OCL editor through OnEditOcl in the class of the attribute; it is
+  enabled for a derived attribute. It edits the values the shared data module
+  gives (AttributeValues, NewAttributeValues); the client gives them back to
+  ApplyAttributeValues or AddAttribute. OK is enabled while the attribute has
+  a name and a type. }
 
 interface
 
@@ -27,31 +31,56 @@ type
     cbType: TComboBox;
     chkPersistent: TCheckBox;
     chkDerived: TCheckBox;
+    lblDerivation: TLabel;
+    memDerivation: TMemo;
+    btnDerivation: TButton;
     btnOK: TButton;
     btnCancel: TButton;
     procedure ValuesChange(Sender: TObject);
+    procedure chkPersistentChange(Sender: TObject);
+    procedure chkDerivedChange(Sender: TObject);
+    procedure btnDerivationClick(Sender: TObject);
+  private
+    FClassName: string;
+    FDerivationOCL: string;
+    FLoading: Boolean;
+    FOnEditOcl: TModelEditorEditOclEvent;
   public
-    { ATypeNames are the types the type box offers }
-    procedure LoadValues(const AValues: TModelEditorAttributeValues; ATypeNames: TStrings);
+    { AClassName is the class of the attribute, ATypeNames the types the type
+      box offers }
+    procedure LoadValues(const AClassName: string; const AValues: TModelEditorAttributeValues;
+      ATypeNames: TStrings);
     procedure SaveValues(var AValues: TModelEditorAttributeValues);
+    property OnEditOcl: TModelEditorEditOclEvent read FOnEditOcl write FOnEditOcl;
   end;
 
-{ Shows the dialog with AValues and the types ATypeNames; True with the
-  changed values when the user presses OK }
-function EditAttributeValues(const ACaption: string; ATypeNames: TStrings;
-  var AValues: TModelEditorAttributeValues): Boolean;
+{ Shows the dialog with AValues of an attribute of the class AClassName and
+  the types ATypeNames; True with the changed values when the user presses
+  OK }
+function EditAttributeValues(const ACaption, AClassName: string; ATypeNames: TStrings;
+  AOnEditOcl: TModelEditorEditOclEvent; var AValues: TModelEditorAttributeValues): Boolean;
 
 implementation
 
 {$R *.lfm}
 
-procedure TfrmModelEditorAttribute.LoadValues(const AValues: TModelEditorAttributeValues; ATypeNames: TStrings);
+procedure TfrmModelEditorAttribute.LoadValues(const AClassName: string;
+  const AValues: TModelEditorAttributeValues; ATypeNames: TStrings);
 begin
-  edtName.Text := AValues.Name;
-  cbType.Items.Assign(ATypeNames);
-  cbType.Text := AValues.TypeName;
-  chkPersistent.Checked := AValues.Persistent;
-  chkDerived.Checked := AValues.Derived;
+  FClassName := AClassName;
+  FDerivationOCL := AValues.DerivationOCL;
+  // As read, also a model that is both persistent and derived
+  FLoading := True;
+  try
+    edtName.Text := AValues.Name;
+    cbType.Items.Assign(ATypeNames);
+    cbType.Text := AValues.TypeName;
+    chkPersistent.Checked := AValues.Persistent;
+    chkDerived.Checked := AValues.Derived;
+    memDerivation.Text := AValues.DerivationOCL;
+  finally
+    FLoading := False;
+  end;
   ValuesChange(edtName);
 end;
 
@@ -61,22 +90,49 @@ begin
   AValues.TypeName := Trim(cbType.Text);
   AValues.Persistent := chkPersistent.Checked;
   AValues.Derived := chkDerived.Checked;
+  AValues.DerivationOCL := ModelEditorExpressionText(memDerivation.Text, FDerivationOCL);
 end;
 
 procedure TfrmModelEditorAttribute.ValuesChange(Sender: TObject);
 begin
+  memDerivation.Enabled := chkDerived.Checked;
+  btnDerivation.Enabled := chkDerived.Checked and Assigned(FOnEditOcl);
   btnOK.Enabled := (Trim(edtName.Text) <> '') and (Trim(cbType.Text) <> '');
 end;
 
-function EditAttributeValues(const ACaption: string; ATypeNames: TStrings;
-  var AValues: TModelEditorAttributeValues): Boolean;
+procedure TfrmModelEditorAttribute.chkPersistentChange(Sender: TObject);
+begin
+  if not FLoading and chkPersistent.Checked then
+    chkDerived.Checked := False;
+  ValuesChange(Sender);
+end;
+
+procedure TfrmModelEditorAttribute.chkDerivedChange(Sender: TObject);
+begin
+  if not FLoading and chkDerived.Checked then
+    chkPersistent.Checked := False;
+  ValuesChange(Sender);
+end;
+
+procedure TfrmModelEditorAttribute.btnDerivationClick(Sender: TObject);
+var
+  Expression: string;
+begin
+  Expression := memDerivation.Text;
+  if Assigned(FOnEditOcl) and FOnEditOcl(FClassName, Expression) then
+    memDerivation.Text := Expression;
+end;
+
+function EditAttributeValues(const ACaption, AClassName: string; ATypeNames: TStrings;
+  AOnEditOcl: TModelEditorEditOclEvent; var AValues: TModelEditorAttributeValues): Boolean;
 var
   Dialog: TfrmModelEditorAttribute;
 begin
   Dialog := TfrmModelEditorAttribute.Create(nil);
   try
     Dialog.Caption := ACaption;
-    Dialog.LoadValues(AValues, ATypeNames);
+    Dialog.OnEditOcl := AOnEditOcl;
+    Dialog.LoadValues(AClassName, AValues, ATypeNames);
     Result := Dialog.ShowModal = mrOK;
     if Result then
       Dialog.SaveValues(AValues);

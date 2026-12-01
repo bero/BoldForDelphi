@@ -189,10 +189,16 @@ type
     FSelfTestDialogOK: Boolean;
     FSelfTestName: string;
     FSelfTestSuperclass: string;
+    // What the self-test's OCL editor answers, when not empty, and the class
+    // it was last asked in
+    FSelfTestOcl: string;
+    FSelfTestOclClass: string;
     FStatus: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
     function EditAttribute(const ACaption: string; var AValues: TModelEditorAttributeValues): Boolean;
     function EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
+    { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
+    function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
@@ -229,6 +235,7 @@ uses
   BoldExceptionTrace,
   BoldExceptionLog,
   BoldUMLTypes,
+  BoldOclExpressionDialogFMX,
   fModelEditorClass,
   fModelEditorAttribute,
   fModelEditorAssociation;
@@ -517,7 +524,7 @@ begin
   TypeNames := TStringList.Create;
   try
     FData.GetTypeNames(TypeNames);
-    Result := EditAttributeValues(ACaption, TypeNames, AValues);
+    Result := EditAttributeValues(ACaption, FData.CurrentClass().name, TypeNames, EditOcl, AValues);
   finally
     TypeNames.Free;
   end;
@@ -567,10 +574,23 @@ begin
   ClassNames := TStringList.Create;
   try
     FData.GetClassNames(ClassNames);
-    Result := EditAssociationValues(ACaption, FData.CurrentClass().name, ClassNames, AValues);
+    Result := EditAssociationValues(ACaption, FData.CurrentClass().name, ClassNames, EditOcl, AValues);
   finally
     ClassNames.Free;
   end;
+end;
+
+function TfrmModelEditorMain.EditOcl(const AClassName: string; var AExpression: string): Boolean;
+begin
+  if FSelfTest then
+  begin
+    // No window: the self-test notes the class and answers for the editor
+    FSelfTestOclClass := AClassName;
+    if FSelfTestOcl <> '' then
+      AExpression := FSelfTestOcl;
+    Exit(FSelfTestDialogOK);
+  end;
+  Result := BoldEditOclExpressionFMX(AExpression, FData.OclContext(AClassName));
 end;
 
 procedure TfrmModelEditorMain.actAddAttributeExecute(Sender: TObject);
@@ -762,6 +782,9 @@ var
   AssociationDialog: TfrmModelEditorAssociation;
   AssociationValues: TModelEditorAssociationValues;
   ClassNames: TStringList;
+  OclDialog: TBoldOclExpressionDialogFMX;
+  Found: Boolean;
+  i: Integer;
 begin
   Log := TStringList.Create;
   Failures := 0;
@@ -908,7 +931,7 @@ begin
         FData.bdsAttributes.First;
         FData.GetTypeNames(TypeNames);
         AttributeValues := FData.AttributeValues(FData.CurrentAttribute());
-        AttributeDialog.LoadValues(AttributeValues, TypeNames);
+        AttributeDialog.LoadValues(FData.CurrentClass().name, AttributeValues, TypeNames);
         Check('the attribute dialog shows the name', AttributeDialog.edtName.Text = AttributeValues.Name,
           AttributeDialog.edtName.Text);
         Check('and the type', AttributeDialog.cbType.Text = AttributeValues.TypeName, AttributeDialog.cbType.Text);
@@ -922,6 +945,58 @@ begin
       finally
         TypeNames.Free;
         AttributeDialog.Free;
+      end;
+
+      // Derivations: the derived attribute AsText of Address in its dialog,
+      // and Bold's OCL editor in the class of the attribute
+      grdClasses.SelectRow(RowNamed(grdClasses, 'Address'));
+      Settle;
+      grdAttributes.SelectRow(RowWith(grdAttributes, 'Name', 'AsText'));
+      Settle;
+      Check('select the derived attribute AsText of Address', (FData.CurrentAttribute() <> nil) and
+        (FData.CurrentAttribute().name = 'AsText'), SelectedCell(grdAttributes, 'Name'));
+      AttributeDialog := TfrmModelEditorAttribute.Create(nil);
+      TypeNames := TStringList.Create;
+      try
+        FData.GetTypeNames(TypeNames);
+        AttributeDialog.OnEditOcl := EditOcl;
+        AttributeValues := FData.AttributeValues(FData.CurrentAttribute());
+        AttributeDialog.LoadValues('Address', AttributeValues, TypeNames);
+        Check('the attribute dialog shows the derivation', (AttributeValues.DerivationOCL <> '') and
+          (AttributeDialog.memDerivation.Text = AttributeValues.DerivationOCL), AttributeDialog.memDerivation.Text);
+        Check('which a derived attribute can edit', AttributeDialog.memDerivation.Enabled and
+          AttributeDialog.btnDerivation.Enabled, '');
+        FSelfTestOcl := 'city';
+        FSelfTestOclClass := '';
+        AttributeDialog.btnDerivationClick(AttributeDialog.btnDerivation);
+        FSelfTestOcl := '';
+        Check('the OCL editor is asked in the class of the attribute', FSelfTestOclClass = 'Address', FSelfTestOclClass);
+        Check('and what it gives goes to the dialog', AttributeDialog.memDerivation.Text = 'city',
+          AttributeDialog.memDerivation.Text);
+        AttributeDialog.chkPersistent.IsChecked := True;
+        Check('persistent is not derived', not AttributeDialog.chkDerived.IsChecked and
+          not AttributeDialog.memDerivation.Enabled, '');
+        AttributeDialog.chkDerived.IsChecked := True;
+        Check('derived is not persistent', not AttributeDialog.chkPersistent.IsChecked, '');
+        AttributeDialog.SaveValues(AttributeValues);
+        Check('the dialog gives the derivation back', AttributeValues.Derived and not AttributeValues.Persistent and
+          (AttributeValues.DerivationOCL = 'city'), AttributeValues.DerivationOCL);
+      finally
+        TypeNames.Free;
+        AttributeDialog.Free;
+      end;
+      OclDialog := TBoldOclExpressionDialogFMX.CreateDialog(nil, FData.OclContext('Address'), nil);
+      try
+        OclDialog.Expression := FData.AttributeValues(FData.CurrentAttribute()).DerivationOCL;
+        Check('the OCL editor checks the derivation in Address', OclDialog.LastCheck.Valid, OclDialog.StatusText);
+        OclDialog.Expression := '';
+        Found := False;
+        for i := 0 to OclDialog.CompletionCount - 1 do
+          if OclDialog.Completions[i].Name = 'street' then
+            Found := True;
+        Check('and offers the members of Address', Found, IntToStr(OclDialog.CompletionCount));
+      finally
+        OclDialog.Free;
       end;
 
       // The roles of the selected class: its associations, added and changed
@@ -976,6 +1051,7 @@ begin
       try
         FData.GetClassNames(ClassNames);
         AssociationValues := FData.AssociationValues(FData.CurrentRole());
+        AssociationDialog.OnEditOcl := EditOcl;
         AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
         Check('the association dialog shows the association', AssociationDialog.edtName.Text = 'InvoiceLines',
           AssociationDialog.edtName.Text);
@@ -995,10 +1071,24 @@ begin
         AssociationDialog.ValuesChange(AssociationDialog.cbOtherClass);
         Check('the boxes follow the other class', AssociationDialog.gbOwn.Text = 'From Payment to Invoice',
           AssociationDialog.gbOwn.Text);
+        Check('a role of an association that is not derived has no derivation',
+          not AssociationDialog.memOtherDerivation.Enabled and not AssociationDialog.btnOwnDerivation.Enabled, '');
+        AssociationDialog.chkDerived.IsChecked := True;
+        Check('a role of a derived one has', AssociationDialog.memOtherDerivation.Enabled and
+          AssociationDialog.btnOwnDerivation.Enabled, '');
+        FSelfTestOclClass := '';
+        AssociationDialog.btnOwnDerivationClick(AssociationDialog.btnOwnDerivation);
+        Check('the role back is derived in the other class', FSelfTestOclClass = 'Payment', FSelfTestOclClass);
+        FSelfTestOcl := 'Invoice.allInstances->first';
+        AssociationDialog.btnOtherDerivationClick(AssociationDialog.btnOtherDerivation);
+        FSelfTestOcl := '';
+        Check('the role to it in the class', FSelfTestOclClass = 'Invoice', FSelfTestOclClass);
         AssociationDialog.SaveValues(AssociationValues);
         Check('the association dialog gives the values back', (AssociationValues.Other.RoleName = 'Items') and
           (AssociationValues.Other.Aggregation = akComposite) and (AssociationValues.OtherClass = 'Payment'),
           AssociationValues.Other.RoleName + ' ' + AssociationValues.OtherClass);
+        Check('and the derivation', AssociationValues.Derived and
+          (AssociationValues.Other.DerivationOCL = 'Invoice.allInstances->first'), AssociationValues.Other.DerivationOCL);
       finally
         ClassNames.Free;
         AssociationDialog.Free;

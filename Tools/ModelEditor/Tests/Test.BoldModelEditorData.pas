@@ -13,6 +13,7 @@ interface
 
 uses
   BoldTestFramework,
+  BoldUMLModel,
   BoldModelEditorData;
 
 type
@@ -44,6 +45,8 @@ type
     procedure ApplyAnEmptyRoleName;
     procedure ApplyAnEmptyOwnRoleName;
     procedure AddAnAssociationToAnUnknownClass;
+    // Selects the attribute AName of the selected class in bdsAttributes
+    function SelectAttributeNamed(const AName: string): TUMLAttribute;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -121,6 +124,18 @@ type
     procedure TestAnAssociationNeedsRoleNamesAndAnOtherClass;
     procedure TestAnAddedAssociationIsSavedAndGenerated;
     procedure TestSelectViolationElementSelectsTheRole;
+    // Derivations: the OCL expression of a derived attribute or role, and
+    // the context Bold's OCL editor checks it in
+    procedure TestAttributeValuesHoldTheDerivation;
+    procedure TestApplyAttributeValuesSetsTheDerivation;
+    procedure TestUnchangedValuesLeaveTheModelAsItWas;
+    procedure TestOclContextIsTheClass;
+    procedure TestOclContextFollowsAChangeOfTheModel;
+    procedure TestOclContextOfANewModel;
+    procedure TestAssociationValuesHoldTheDerivation;
+    procedure TestADerivedAssociationIsNotPersistent;
+    procedure TestADerivationIsSaved;
+    procedure TestOnlyOtherLineBreaksAreNoEdit;
   end;
 
 implementation
@@ -129,13 +144,18 @@ uses
   SysUtils,
   Classes,
   DB,
+  BoldElements,
+  BoldOclExpressionCheck,
   BoldUMLTypes,
-  BoldUMLModel,
   BoldUMLAttributes,
   ModelEditorTestSupport;
 
 const
   cInvoicing = 'examples/Compound/Invoicing/Model/Invoicing.bld';
+  // Bold's UML model, which has derived associations
+  cUMLMetaModel = 'Source/Model/BoldUMLModel.bld';
+  // The derivation of Address.AsText in Invoicing.bld
+  cAsTextDerivation = 'street + '', '' + postalCode + '' '' + city + '', '' + country';
   cDemoModel = 'examples/Shared/DemoModel.bld';
   cTypeNamesForm = 'examples/Simple/ObjectSpace/CustomAttributes/MainForm.dfm';
 
@@ -254,6 +274,24 @@ begin
       Exit;
     end;
   Assert.Fail(AClass.name + ' has a role ' + AName);
+end;
+
+function TTestBoldModelEditorData.SelectAttributeNamed(const AName: string): TUMLAttribute;
+var
+  AClass: TUMLClass;
+  i: Integer;
+begin
+  AClass := FData.CurrentClass;
+  Assert.IsNotNull(AClass, 'a class is selected');
+  for i := 0 to AClass.feature.Count - 1 do
+    if (AClass.feature[i] is TUMLAttribute) and (AClass.feature[i].name = AName) then
+    begin
+      Result := AClass.feature[i] as TUMLAttribute;
+      Assert.IsTrue(FData.SelectAttribute(Result), 'the attribute ' + AName + ' is selected');
+      Exit;
+    end;
+  Result := nil;
+  Assert.Fail(AClass.name + ' has an attribute ' + AName);
 end;
 
 procedure TTestBoldModelEditorData.ApplyAnEmptyRoleName;
@@ -1198,6 +1236,209 @@ begin
   Assert.IsTrue(FData.SelectViolationElement, 'the role is selected');
   Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in the class that navigates it');
   Assert.AreSame(Role, FData.CurrentRole, 'the role the finding is about');
+end;
+
+procedure TTestBoldModelEditorData.TestAttributeValuesHoldTheDerivation;
+var
+  Values: TModelEditorAttributeValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Address');
+  Values := FData.AttributeValues(SelectAttributeNamed('AsText'));
+  Assert.IsTrue(Values.Derived, 'AsText is derived');
+  Assert.IsFalse(Values.Persistent, 'and not persistent');
+  Assert.AreEqual(cAsTextDerivation, Values.DerivationOCL, 'its derivation');
+  Values := FData.AttributeValues(SelectAttributeNamed('Street'));
+  Assert.AreEqual('', Values.DerivationOCL, 'Street has none');
+  Assert.AreEqual('', FData.NewAttributeValues.DerivationOCL, 'nor has a new attribute');
+end;
+
+procedure TTestBoldModelEditorData.TestApplyAttributeValuesSetsTheDerivation;
+var
+  Attribute: TUMLAttribute;
+  Values: TModelEditorAttributeValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Address');
+  Attribute := SelectAttributeNamed('AsText');
+  Values := FData.AttributeValues(Attribute);
+  Values.DerivationOCL := 'city + '', '' + country';
+  FData.ApplyAttributeValues(Attribute, Values);
+  Assert.AreEqual('city + '', '' + country', Attribute.GetBoldTV('DerivationOCL'), 'the tagged value Bold.DerivationOCL');
+  Assert.IsTrue(FData.Modified, 'a change');
+  Values := FData.NewAttributeValues;
+  Values.Name := 'Place';
+  Values.Persistent := False;
+  Values.Derived := True;
+  Values.DerivationOCL := 'city';
+  Attribute := FData.AddAttribute(Values);
+  Assert.IsTrue(Attribute.derived, 'a new derived attribute');
+  Assert.AreEqual('city', Attribute.GetBoldTV('DerivationOCL'), 'with its derivation');
+end;
+
+procedure TTestBoldModelEditorData.TestUnchangedValuesLeaveTheModelAsItWas;
+var
+  Attribute: TUMLAttribute;
+  Before: string;
+begin
+  // Street and the role Lines have no derivation: giving back their empty
+  // one is no change
+  OpenInvoicing;
+  Before := FData.Document.AsText;
+  SelectClassNamed('Address');
+  Attribute := SelectAttributeNamed('Street');
+  FData.ApplyAttributeValues(Attribute, FData.AttributeValues(Attribute));
+  Assert.AreEqual(Before, FData.Document.AsText, 'the attribute''s values given back unchanged');
+  Assert.IsFalse(FData.Modified, 'and no change');
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  FData.ApplyAssociationValues(FData.CurrentRole, FData.AssociationValues(FData.CurrentRole));
+  Assert.AreEqual(Before, FData.Document.AsText, 'the association''s values given back unchanged');
+  Assert.IsFalse(FData.Modified, 'and still no change');
+end;
+
+procedure TTestBoldModelEditorData.TestOclContextIsTheClass;
+var
+  Context: TBoldElementTypeInfo;
+  Check: TBoldOclCheckResult;
+begin
+  OpenInvoicing;
+  Context := FData.OclContext('Address');
+  Assert.IsNotNull(Context, 'the context of a derivation of Address');
+  Assert.AreEqual('Address', Context.ModelName, 'is the class Address');
+  Check := BoldCheckOclExpression(cAsTextDerivation, Context, nil);
+  Assert.IsTrue(Check.Valid, 'the derivation of AsText checks in it: ' + Check.ErrorMessage);
+  Assert.IsNotNull(Check.ResultType, 'a result type');
+  Assert.AreEqual('String', Check.ResultType.ExpressionName, 'a string, as AsText is');
+  Assert.IsFalse(BoldCheckOclExpression('noSuchMember', Context, nil).Valid, 'a member Address does not have');
+  Assert.IsNull(FData.OclContext('NoSuchClass'), 'no context for a class the model does not have');
+  Assert.IsFalse(FData.Modified, 'making the context is no change of the model');
+end;
+
+procedure TTestBoldModelEditorData.TestOclContextFollowsAChangeOfTheModel;
+var
+  Values: TModelEditorAttributeValues;
+begin
+  OpenInvoicing;
+  Assert.IsFalse(BoldCheckOclExpression('region', FData.OclContext('Address'), nil).Valid,
+    'Address has no region yet');
+  SelectClassNamed('Address');
+  Values := FData.NewAttributeValues;
+  Values.Name := 'Region';
+  FData.AddAttribute(Values);
+  Assert.IsTrue(BoldCheckOclExpression('region', FData.OclContext('Address'), nil).Valid,
+    'the context of the changed model has it');
+end;
+
+procedure TTestBoldModelEditorData.TestOclContextOfANewModel;
+var
+  Root: string;
+begin
+  FData.NewModel;
+  Root := FData.Document.UMLModel.Name + 'Root';
+  FData.AddClass.Name := 'First';
+  FData.AddAttribute.Name := 'Title';
+  // A new model is not boldified: it is made so for the context only
+  Assert.IsTrue(BoldCheckOclExpression('title', FData.OclContext('First'), nil).Valid,
+    'the context of a class of a new model');
+  Assert.IsNotNull(FData.OclContext(Root), 'and of its root class');
+end;
+
+procedure TTestBoldModelEditorData.TestAssociationValuesHoldTheDerivation;
+var
+  Values: TModelEditorAssociationValues;
+  Context: TBoldElementTypeInfo;
+  Check: TBoldOclCheckResult;
+begin
+  FData.Open(RepositoryFile(cUMLMetaModel));
+  SelectClassNamed('AssociationEnd');
+  SelectRoleNamed('otherEnd');
+  Values := FData.AssociationValues(FData.CurrentRole);
+  Assert.IsTrue(Values.Derived, 'otherEnd is a role of a derived association');
+  Assert.AreEqual('association.connection->excluding(self)->first', Values.Other.DerivationOCL,
+    'its derivation');
+  Assert.AreEqual('', Values.Own.DerivationOCL, 'the other end has none');
+  // The role is navigated by AssociationEnd, so its derivation is evaluated there
+  Context := FData.OclContext('AssociationEnd');
+  Check := BoldCheckOclExpression(Values.Other.DerivationOCL, Context, nil);
+  Assert.IsTrue(Check.Valid, 'the derivation checks in the class that navigates the role: ' + Check.ErrorMessage);
+  Assert.AreSame(Context, Check.ResultType, 'and gives an AssociationEnd');
+end;
+
+procedure TTestBoldModelEditorData.TestADerivedAssociationIsNotPersistent;
+var
+  Values: TModelEditorAssociationValues;
+  Role: TUMLAssociationEnd;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Role := FData.CurrentRole;
+  Assert.IsTrue(Role.association.persistent, 'InvoiceLines is persistent');
+  Values := FData.AssociationValues(Role);
+  Values.Derived := True;
+  Values.Other.DerivationOCL := 'InvoiceLine.allInstances';
+  FData.ApplyAssociationValues(Role, Values);
+  Assert.IsTrue(Role.association.derived, 'made derived');
+  Assert.IsFalse(Role.association.persistent, 'so no longer persistent');
+  Assert.AreEqual('InvoiceLine.allInstances', Role.GetBoldTV('DerivationOCL'), 'the derivation of the role');
+  Values.Derived := False;
+  FData.ApplyAssociationValues(Role, Values);
+  Assert.IsFalse(Role.association.derived, 'no longer derived');
+  Assert.IsTrue(Role.association.persistent, 'persistent again, as both classes are');
+  SelectClassNamed('Customer');
+  Values := FData.NewAssociationValues;
+  Values.Derived := True;
+  Role := FData.AddAssociation(Values);
+  Assert.IsTrue(Role.association.derived, 'a new derived association');
+  Assert.IsFalse(Role.association.persistent, 'is not persistent');
+end;
+
+procedure TTestBoldModelEditorData.TestADerivationIsSaved;
+var
+  Saved: string;
+  Values: TModelEditorAttributeValues;
+  AssociationValues: TModelEditorAssociationValues;
+begin
+  Saved := IncludeTrailingPathDelimiter(FTempFolder) + 'WithDerivations.bld';
+  OpenInvoicing;
+  SelectClassNamed('Address');
+  Values := FData.NewAttributeValues;
+  Values.Name := 'Place';
+  Values.Persistent := False;
+  Values.Derived := True;
+  Values.DerivationOCL := 'city + '', '' + country';
+  FData.AddAttribute(Values);
+  SelectClassNamed('Customer');
+  AssociationValues := FData.NewAssociationValues;
+  AssociationValues.Name := 'CustomerInvoiceLines';
+  AssociationValues.OtherClass := 'InvoiceLine';
+  AssociationValues.Derived := True;
+  AssociationValues.Other.RoleName := 'BoughtLines';
+  AssociationValues.Other.DerivationOCL := 'invoices.lines';
+  AssociationValues.Own.RoleName := 'Buyer';
+  AssociationValues.Own.Navigable := False;
+  FData.AddAssociation(AssociationValues);
+  FData.SaveAs(Saved);
+  FData.Open(Saved);
+  SelectClassNamed('Address');
+  Values := FData.AttributeValues(SelectAttributeNamed('Place'));
+  Assert.IsTrue(Values.Derived, 'read back, the attribute is derived');
+  Assert.AreEqual('city + '', '' + country', Values.DerivationOCL, 'with its derivation');
+  SelectClassNamed('Customer');
+  SelectRoleNamed('BoughtLines');
+  AssociationValues := FData.AssociationValues(FData.CurrentRole);
+  Assert.IsTrue(AssociationValues.Derived, 'read back, the association is derived');
+  Assert.AreEqual('invoices.lines', AssociationValues.Other.DerivationOCL, 'with the derivation of its role');
+end;
+
+procedure TTestBoldModelEditorData.TestOnlyOtherLineBreaksAreNoEdit;
+begin
+  // The derivation of a .bld file may have CRLF; a memo on Linux gives LF
+  Assert.AreEqual('a'#13#10'b', ModelEditorExpressionText('a'#10'b', 'a'#13#10'b'),
+    'the same expression with other line breaks is the expression as it was');
+  Assert.AreEqual('a'#10'c', ModelEditorExpressionText('a'#10'c', 'a'#13#10'b'), 'an edited one is the edit');
+  Assert.AreEqual('', ModelEditorExpressionText('', 'a'), 'also when it is emptied');
 end;
 
 initialization

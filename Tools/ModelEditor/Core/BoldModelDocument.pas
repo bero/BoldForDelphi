@@ -33,7 +33,9 @@ unit BoldModelDocument;
 
   Validate checks the model as the IDE's Tools > Consistency Check and Save
   and Generate do, with Bold's TBoldUMLModelValidator; its findings are objects of the UML
-  model's own object space (UMLModel.Validator.Violation). }
+  model's own object space (UMLModel.Validator.Violation).
+  SystemTypeInfo is the model as Bold's object space sees it, the context in
+  which Bold's OCL editor checks a derivation or a constraint. }
 
 interface
 
@@ -43,6 +45,7 @@ uses
   BoldSubscription,
   BoldMeta,
   BoldModel,
+  BoldSystemRT,
   BoldTypeNameHandle,
   BoldUMLAttributes,
   BoldUMLModel;
@@ -52,6 +55,14 @@ type
 
   { How a model file is encoded; see FileEncoding }
   TBoldModelFileEncoding = (mfeUTF8, mfeUTF8WithBOM, mfeANSI);
+
+  { What the model was before TBoldModelDocument prepared it for a check }
+  TBoldModelPreparation = record
+    WasFlattened: Boolean;
+    WasBoldified: Boolean;
+    // The text of the model, when the preparation changes it
+    Before: string;
+  end;
 
   TBoldModelDocument = class
   private
@@ -65,10 +76,22 @@ type
     FChangeSubscriber: TBoldPassthroughSubscriber;
     // Above zero while the document changes the model for itself
     FIgnoreChanges: Integer;
+    FSystemTypeInfo: TBoldSystemTypeInfo;
+    // The model FSystemTypeInfo was made from, which it refers to
+    FSystemTypeInfoModel: TMoldModel;
+    // No change of the model since FSystemTypeInfo was made
+    FSystemTypeInfoCurrent: Boolean;
     function GetUMLModel: TUMLModel;
     procedure ReplaceModel(AMoldModel: TMoldModel);
     procedure ReceiveChange(Originator: TObject; OriginalEvent: TBoldEvent;
       RequestedEvent: TBoldRequestedEvent);
+    procedure DropSystemTypeInfo;
+    { Flattens and boldifies the model for a check that needs it, as
+      TBoldModel.EnsureMoldModelCurrent does, and UnprepareModel gives it
+      back. In between the changes do not count, and after it Modified is set
+      when the text of the model is not what it was. }
+    procedure PrepareModel(out APreparation: TBoldModelPreparation);
+    procedure UnprepareModel(const APreparation: TBoldModelPreparation);
   public
     constructor Create;
     destructor Destroy; override;
@@ -111,6 +134,15 @@ type
       That is a change of the model and sets Modified; the check itself is
       not. }
     function Validate: TSeverity;
+    { The model as Bold's object space sees it: the type info of its classes
+      and members and of the type names above, without generated code, as the
+      IDE's OCL editor checks an expression in. It is made from the model as
+      it is on first use, and made again after the model or the type names
+      changed, so a caller keeps nothing of it across a change. It belongs to
+      the document. Like Validate, a model that is not flattened and
+      boldified is so only while it is made. Raises when the model cannot be
+      made into one. }
+    function SystemTypeInfo: TBoldSystemTypeInfo;
     { The form the type names are from; empty for Bold's own }
     property TypeNamesFile: string read FTypeNamesFile;
     property Model: TBoldModel read FModel;
@@ -321,6 +353,7 @@ end;
 
 destructor TBoldModelDocument.Destroy;
 begin
+  DropSystemTypeInfo;
   FreeAndNil(FChangeSubscriber);
   FreeAndNil(FModel);
   FreeAndNil(FTypeNameHandle);
@@ -332,6 +365,7 @@ begin
   // A TBoldModel of its own for each model: the UML model of a TBoldModel is
   // made once, from the model it has then
   FChangeSubscriber.CancelAllSubscriptions;
+  DropSystemTypeInfo;
   FreeAndNil(FModel);
   FModel := TBoldModel.Create(nil);
   FModel.TypeNameHandle := FTypeNameHandle;
@@ -344,7 +378,58 @@ end;
 procedure TBoldModelDocument.ReceiveChange(Originator: TObject;
   OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
 begin
+  // Also a change the document makes for itself: the type info is of the
+  // model as it was
+  FSystemTypeInfoCurrent := False;
   if FIgnoreChanges = 0 then
+    FModified := True;
+end;
+
+procedure TBoldModelDocument.DropSystemTypeInfo;
+begin
+  FreeAndNil(FSystemTypeInfo);
+  FreeAndNil(FSystemTypeInfoModel);
+  FSystemTypeInfoCurrent := False;
+end;
+
+procedure TBoldModelDocument.PrepareModel(out APreparation: TBoldModelPreparation);
+var
+  Model: TUMLModel;
+begin
+  Model := UMLModel;
+  APreparation.WasFlattened := TBoldUMLSupport.IsFlattened(Model);
+  APreparation.WasBoldified := FModel.Boldify.IsBoldified(Model);
+  APreparation.Before := '';
+  if not (APreparation.WasFlattened and APreparation.WasBoldified) then
+    APreparation.Before := AsText;
+  // The round trip sends events whether or not it changes the model:
+  // Modified is decided by comparing the text after
+  Inc(FIgnoreChanges);
+  try
+    if not APreparation.WasFlattened then
+      TBoldUMLSupport.Flatten(Model);
+    if not APreparation.WasBoldified then
+      FModel.Boldify.Boldify(Model);
+  except
+    Dec(FIgnoreChanges);
+    raise;
+  end;
+end;
+
+procedure TBoldModelDocument.UnprepareModel(const APreparation: TBoldModelPreparation);
+var
+  Model: TUMLModel;
+begin
+  Model := UMLModel;
+  try
+    if not APreparation.WasFlattened then
+      TBoldUMLSupport.UnFlatten(Model);
+    if not APreparation.WasBoldified then
+      FModel.Boldify.UnBoldify(Model);
+  finally
+    Dec(FIgnoreChanges);
+  end;
+  if not (APreparation.WasFlattened and APreparation.WasBoldified) and (AsText <> APreparation.Before) then
     FModified := True;
 end;
 
@@ -459,47 +544,24 @@ end;
 
 function TBoldModelDocument.Validate: TSeverity;
 var
-  Model: TUMLModel;
-  WasFlattened, WasBoldified: Boolean;
-  Before: string;
+  Preparation: TBoldModelPreparation;
   Validator: TBoldUMLModelValidator;
 begin
-  Model := UMLModel;
-  WasFlattened := TBoldUMLSupport.IsFlattened(Model);
-  WasBoldified := FModel.Boldify.IsBoldified(Model);
-  if not (WasFlattened and WasBoldified) then
-    Before := AsText;
-  // The violations are objects of the model's object space, and the round
-  // trip below sends events whether or not it changes the model: Modified
-  // is decided by comparing the text after
-  Inc(FIgnoreChanges);
+  // The violations are objects of the model's object space too: they are
+  // made while the model is prepared, so they are no change either
+  PrepareModel(Preparation);
   try
-    // As TBoldModel.EnsureMoldModelCurrent prepares the model for the
-    // validator, and gives it back after
-    if not WasFlattened then
-      TBoldUMLSupport.Flatten(Model);
-    if not WasBoldified then
-      FModel.Boldify.Boldify(Model);
+    Validator := TBoldUMLModelValidator.Create(FModel, SQLDataBaseConfigforModel(FModel),
+      BoldDefaultValidatorSourceLanguage);
     try
-      Validator := TBoldUMLModelValidator.Create(FModel, SQLDataBaseConfigforModel(FModel),
-        BoldDefaultValidatorSourceLanguage);
-      try
-        Validator.Validate(FModel.TypeNameDictionary);
-        Result := Validator.HighestSeverity;
-      finally
-        Validator.Free;
-      end;
+      Validator.Validate(FModel.TypeNameDictionary);
+      Result := Validator.HighestSeverity;
     finally
-      if not WasFlattened then
-        TBoldUMLSupport.UnFlatten(Model);
-      if not WasBoldified then
-        FModel.Boldify.UnBoldify(Model);
+      Validator.Free;
     end;
   finally
-    Dec(FIgnoreChanges);
+    UnprepareModel(Preparation);
   end;
-  if not (WasFlattened and WasBoldified) and (AsText <> Before) then
-    FModified := True;
 end;
 
 procedure TBoldModelDocument.LoadTypeNames(const AFormFile: string);
@@ -515,10 +577,33 @@ begin
     Handle.Free;
     raise;
   end;
+  // The type info knows the attribute types by the type names before
+  DropSystemTypeInfo;
   FModel.TypeNameHandle := Handle;
   FTypeNameHandle.Free;
   FTypeNameHandle := Handle;
   FTypeNamesFile := AFormFile;
+end;
+
+function TBoldModelDocument.SystemTypeInfo: TBoldSystemTypeInfo;
+var
+  Preparation: TBoldModelPreparation;
+begin
+  if not (Assigned(FSystemTypeInfo) and FSystemTypeInfoCurrent) then
+  begin
+    DropSystemTypeInfo;
+    PrepareModel(Preparation);
+    try
+      FSystemTypeInfoModel := TBoldModelConverter.UMLModelToMold(UMLModel);
+      FSystemTypeInfo := TBoldSystemTypeInfo.Create(FSystemTypeInfoModel, False, False,
+        FModel.TypeNameDictionary);
+    finally
+      UnprepareModel(Preparation);
+    end;
+    // After the round trip, whose events count as changes
+    FSystemTypeInfoCurrent := True;
+  end;
+  Result := FSystemTypeInfo;
 end;
 
 {$IFNDEF MSWINDOWS}

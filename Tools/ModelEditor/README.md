@@ -7,8 +7,9 @@ classes, for Delphi and Lazarus projects alike, without the Delphi IDE.
 Use it where the Delphi IDE is not at hand: with Lazarus or on Linux. Bold's
 classic model editor (`Source/UMLModel/Editor`) is VCL and runs inside the
 Delphi IDE, through the design package `dclBold`. So far the standalone editor
-edits the classes, their attributes and their associations, and checks the
-model as Bold's model editor does.
+edits the classes, their attributes and their associations, with the
+derivations of derived attributes and roles in Bold's OCL editor, and checks
+the model as Bold's model editor does.
 
 It follows the pattern of the Invoicing example: a part without user
 interface, and two programs on top of it, an LCL client built with Lazarus and
@@ -63,6 +64,12 @@ an FMX client built with Delphi, both for Windows and Linux.
   nothing. A new model is flattened and boldified for the check and given
   back as Bold's `TBoldModel` does it; boldifying gives its root class the
   tagged value `persistence=persistent`, which stays and sets `Modified`.
+- `SystemTypeInfo` is the model as Bold's object space sees it (a
+  `TBoldSystemTypeInfo` of the classes and the document's type names, without
+  generated code): the context in which Bold's OCL editor checks a
+  derivation, as the IDE's model editor does. It is made on first use and
+  again after a change of the model or of the type names; like `Validate`, it
+  flattens and boldifies a new model only while it is made.
 - `Modified` follows every change of the UML model, made in code or in a
   client's grid, until the next save.
 
@@ -127,7 +134,16 @@ in `Source/UMLModel/Editor`. It holds:
   `ApplyAssociationValues`, `AddAssociation` (in the namespace of the class,
   with the Bold tagged values on the association and both ends, as Bold's
   model editor makes one) and `DeleteAssociation` (both ends with it); the
-  association and both roles need a name. A new class gets the Bold tagged
+  association and both roles need a name. Derivations: the attribute values
+  and each end's values hold the derivation (the tagged value
+  `Bold.DerivationOCL`), the association values whether it is derived; an
+  association made derived is not persistent, as in Bold's model editor.
+  `OclContext` gives the OCL editor the class a derivation is checked in (the
+  class of the attribute, or the class that navigates the role), and a
+  client's dialogs open the editor through `TModelEditorEditOclEvent`.
+  `ModelEditorExpressionText` gives back an expression a memo only changed the
+  line breaks of as it was, so a dialog confirmed without an edit changes
+  nothing. A new class gets the Bold tagged
   values and, in a boldified model, the root class as its superclass, as in
   Bold's model editor; a deleted class hands its subclasses to its
   superclass; the root class of a boldified model is not deleted. Adding,

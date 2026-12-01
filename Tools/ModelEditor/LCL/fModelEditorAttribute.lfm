@@ -1,12 +1,12 @@
 object frmModelEditorAttribute: TfrmModelEditorAttribute
   Left = 300
-  Height = 178
+  Height = 286
   Top = 200
-  Width = 380
+  Width = 460
   BorderStyle = bsDialog
   Caption = 'Attribute'
-  ClientHeight = 178
-  ClientWidth = 380
+  ClientHeight = 286
+  ClientWidth = 460
   Position = poOwnerFormCenter
   object lblName: TLabel
     Left = 12
@@ -20,7 +20,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Left = 110
     Height = 28
     Top = 10
-    Width = 256
+    Width = 336
     TabOrder = 0
     OnChange = ValuesChange
   end
@@ -36,7 +36,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Left = 110
     Height = 28
     Top = 44
-    Width = 256
+    Width = 336
     DropDownCount = 20
     ItemHeight = 0
     Sorted = True
@@ -50,6 +50,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Width = 90
     Caption = '&Persistent'
     TabOrder = 2
+    OnChange = chkPersistentChange
   end
   object chkDerived: TCheckBox
     Left = 110
@@ -58,25 +59,55 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Width = 80
     Caption = '&Derived'
     TabOrder = 3
+    OnChange = chkDerivedChange
+  end
+  object lblDerivation: TLabel
+    Left = 12
+    Height = 17
+    Top = 142
+    Width = 72
+    Caption = 'Deri&vation'
+    FocusControl = memDerivation
+  end
+  object memDerivation: TMemo
+    Left = 110
+    Height = 92
+    Top = 138
+    Width = 300
+    ScrollBars = ssAutoVertical
+    TabOrder = 4
+    WantReturns = True
+  end
+  object btnDerivation: TButton
+    Left = 416
+    Height = 28
+    Hint = 'Edit the derivation with the OCL editor, in the class of the attribute'
+    Top = 138
+    Width = 30
+    Caption = '...'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 5
+    OnClick = btnDerivationClick
   end
   object btnOK: TButton
-    Left = 196
+    Left = 276
     Height = 30
-    Top = 138
+    Top = 244
     Width = 82
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 6
   end
   object btnCancel: TButton
-    Left = 284
+    Left = 364
     Height = 30
-    Top = 138
+    Top = 244
     Width = 82
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 7
   end
 end
