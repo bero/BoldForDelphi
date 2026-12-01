@@ -126,4 +126,39 @@ object dmModelEditor: TdmModelEditor
     Left = 280
     Top = 152
   end
+  object lhOperations: TBoldListHandle
+    RootHandle = lhClasses
+    Expression = 'feature->filterOnType(UMLOperation)'
+    Left = 360
+    Top = 88
+  end
+  object bdsOperations: TBoldDataSet
+    FieldDescriptions = <
+      item
+        BoldProperties.Expression = 'name'
+        FieldName = 'Name'
+      end
+      item
+        BoldProperties.Expression = 
+          'parameter->select(kind <> #return)->collect(name + '#39': '#39' + ty' +
+          'peName)->separate('#39'; '#39')'
+        FieldName = 'Parameters'
+      end
+      item
+        BoldProperties.Expression = 'parameter->select(kind = #return)->first.typeName'
+        FieldName = 'ReturnType'
+      end
+      item
+        BoldProperties.Expression = 'ownerScope = #classifier'
+        FieldName = 'ClassMethod'
+      end
+      item
+        BoldProperties.Expression = 'taggedValue['#39'Bold.OperationKind'#39'].value'
+        FieldName = 'Kind'
+      end>
+    AutoOpen = False
+    BoldHandle = lhOperations
+    Left = 360
+    Top = 152
+  end
 end

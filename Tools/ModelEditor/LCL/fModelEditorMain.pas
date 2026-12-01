@@ -93,6 +93,8 @@ type
     btnDeleteClass: TButton;
     grdClasses: TDBGrid;
     splGrids: TSplitter;
+    pcMembers: TPageControl;
+    tsAttributes: TTabSheet;
     pnlAttributes: TPanel;
     pnlAttributeBar: TPanel;
     lblAttributes: TLabel;
@@ -100,7 +102,7 @@ type
     btnEditAttribute: TButton;
     btnDeleteAttribute: TButton;
     grdAttributes: TDBGrid;
-    splRoles: TSplitter;
+    tsLinks: TTabSheet;
     pnlRoles: TPanel;
     pnlRoleBar: TPanel;
     lblRoles: TLabel;
@@ -108,6 +110,11 @@ type
     btnEditRole: TButton;
     btnDeleteAssociation: TButton;
     grdRoles: TDBGrid;
+    tsMethods: TTabSheet;
+    pnlMethods: TPanel;
+    pnlMethodBar: TPanel;
+    lblMethods: TLabel;
+    grdMethods: TDBGrid;
     splFindings: TSplitter;
     pnlFindings: TPanel;
     pnlFindingBar: TPanel;
@@ -118,6 +125,7 @@ type
     dsClasses: TDataSource;
     dsAttributes: TDataSource;
     dsRoles: TDataSource;
+    dsMethods: TDataSource;
     dsFindings: TDataSource;
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
@@ -175,6 +183,8 @@ type
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     procedure ShowState;
+    { Shows the tab of what a finding is about: Attributes, Links or Methods }
+    procedure ShowTabFor(AKind: TModelEditorElementKind);
     procedure Settle;
     procedure SelfTestException(Sender: TObject; E: Exception);
   public
@@ -215,8 +225,10 @@ resourcestring
   sSaveChanges = 'Save the changes of %s?';
   sAttributesOf = 'Attributes of %s';
   sAttributes = 'Attributes';
-  sRolesOf = 'Roles of %s';
-  sRoles = 'Roles';
+  sRolesOf = 'Links of %s';
+  sRoles = 'Links';
+  sMethodsOf = 'Methods of %s';
+  sMethods = 'Methods';
   sAddAssociation = 'Add association to %s';
   sEditAssociation = 'Edit association %s';
   sConsistencyCheck = 'Consistency check';
@@ -313,6 +325,7 @@ begin
   dsClasses.DataSet := FData.bdsClasses;
   dsAttributes.DataSet := FData.bdsAttributes;
   dsRoles.DataSet := FData.bdsRoles;
+  dsMethods.DataSet := FData.bdsOperations;
   dsFindings.DataSet := FData.bdsViolations;
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
   dlgSave.Filter := dlgOpen.Filter;
@@ -332,6 +345,7 @@ begin
   Application.OnIdle := nil;
   // The grids let go of the datasets before the data module frees them
   dsFindings.DataSet := nil;
+  dsMethods.DataSet := nil;
   dsRoles.DataSet := nil;
   dsAttributes.DataSet := nil;
   dsClasses.DataSet := nil;
@@ -386,11 +400,13 @@ begin
   begin
     lblAttributes.Caption := Format(sAttributesOf, [AClass.name]);
     lblRoles.Caption := Format(sRolesOf, [AClass.name]);
+    lblMethods.Caption := Format(sMethodsOf, [AClass.name]);
   end
   else
   begin
     lblAttributes.Caption := sAttributes;
     lblRoles.Caption := sRoles;
+    lblMethods.Caption := sMethods;
   end;
   if FData.ValidationSummary <> '' then
     lblFindings.Caption := FData.ValidationSummary
@@ -653,7 +669,19 @@ end;
 
 procedure TfrmModelEditorMain.grdFindingsDblClick(Sender: TObject);
 begin
-  FData.SelectViolationElement;
+  if FData.SelectViolationElement then
+    ShowTabFor(FData.ViolationElementKind);
+end;
+
+procedure TfrmModelEditorMain.ShowTabFor(AKind: TModelEditorElementKind);
+begin
+  case AKind of
+    ekAttribute: pcMembers.ActivePage := tsAttributes;
+    ekRole: pcMembers.ActivePage := tsLinks;
+    ekOperation: pcMembers.ActivePage := tsMethods;
+  else
+    // A class, or something else: the tab stays
+  end;
 end;
 
 procedure TfrmModelEditorMain.SelfTestException(Sender: TObject; E: Exception);
@@ -760,6 +788,17 @@ var
         Exit(True);
       FData.bdsRoles.Next;
     end;
+  end;
+
+  { AControl is on ATab, directly or inside a panel of it }
+  function IsOn(AControl: TControl; ATab: TTabSheet): Boolean;
+  var
+    Parent: TWinControl;
+  begin
+    Parent := AControl.Parent;
+    while Assigned(Parent) and (Parent <> ATab) do
+      Parent := Parent.Parent;
+    Result := Parent = ATab;
   end;
 
   function SelectAttributeNamed(const AName: string): Boolean;
@@ -978,7 +1017,32 @@ begin
     Settle;
     RoleCount := FData.bdsRoles.RecordCount;
     Check('the role grid follows', RoleCount = 4, IntToStr(RoleCount));
-    Check('the label of the role grid', lblRoles.Caption = 'Roles of Invoice', lblRoles.Caption);
+    Check('the label of the role grid', lblRoles.Caption = 'Links of Invoice', lblRoles.Caption);
+
+    // The members of the selected class on three tabs (#137)
+    Check('three tabs', (pcMembers.PageCount = 3) and (tsAttributes.Caption = 'Attributes') and
+      (tsLinks.Caption = 'Links') and (tsMethods.Caption = 'Methods'), IntToStr(pcMembers.PageCount));
+    Check('each grid on its tab', IsOn(grdAttributes, tsAttributes) and IsOn(grdRoles, tsLinks) and
+      IsOn(grdMethods, tsMethods), '');
+    Check('the method grid shows the method dataset', grdMethods.DataSource.DataSet = FData.bdsOperations, '');
+    Check('the method grid is read-only', grdMethods.ReadOnly and not (dgEditing in grdMethods.Options) and
+      (dgRowSelect in grdMethods.Options), '');
+    Check('the method grid follows', FData.bdsOperations.RecordCount = 5, IntToStr(FData.bdsOperations.RecordCount));
+    Check('the label of the method grid', lblMethods.Caption = 'Methods of Invoice', lblMethods.Caption);
+    Found := False;
+    for i := 0 to grdMethods.Columns.Count - 1 do
+      if grdMethods.Columns[i].Title.Caption = 'Return type' then
+        Found := True;
+    Check('its columns have titles to read', Found, IntToStr(grdMethods.Columns.Count) + ' columns');
+    ShowTabFor(ekRole);
+    Check('a finding about a role shows the Links tab', pcMembers.ActivePage = tsLinks, pcMembers.ActivePage.Caption);
+    ShowTabFor(ekOperation);
+    Check('one about a method the Methods tab', pcMembers.ActivePage = tsMethods, pcMembers.ActivePage.Caption);
+    ShowTabFor(ekClass);
+    Check('one about a class leaves the tab', pcMembers.ActivePage = tsMethods, pcMembers.ActivePage.Caption);
+    ShowTabFor(ekAttribute);
+    Check('one about an attribute the Attributes tab', pcMembers.ActivePage = tsAttributes,
+      pcMembers.ActivePage.Caption);
     Check('Add association is enabled', actAddAssociation.Enabled, '');
     Check('Edit association is enabled for a role', actEditRole.Enabled, '');
     FSelfTestDialogOK := False;

@@ -3,7 +3,7 @@ object frmModelEditorMain: TfrmModelEditorMain
   Top = 0
   Caption = 'Bold Model Editor'
   ClientHeight = 820
-  ClientWidth = 1240
+  ClientWidth = 1000
   FormFactor.Width = 320
   FormFactor.Height = 480
   FormFactor.Devices = [Desktop]
@@ -247,167 +247,225 @@ object frmModelEditorMain: TfrmModelEditorMain
       Text = ''
     end
   end
-  object layAttributes: TLayout
-    Align = Left
-    Size.Width = 620.000000000000000000
-    Size.Height = 324.000000000000000000
-    Size.PlatformDefault = False
-    TabOrder = 2
-    object layAttributeBar: TLayout
-      Align = Top
-      Size.Width = 1000.000000000000000000
-      Size.Height = 36.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 0
-      object lblAttributes: TLabel
-        Align = Left
-        Margins.Left = 8.000000000000000000
-        Size.Width = 260.000000000000000000
-        Size.Height = 36.000000000000000000
-        Size.PlatformDefault = False
-        Text = 'Attributes'
-      end
-      object btnAddAttribute: TButton
-        Action = actAddAttribute
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 120.000000000000000000
-        Size.Height = 28.000000000000000000
-        Size.PlatformDefault = False
-        TabOrder = 0
-        ShowHint = True
-      end
-      object btnEditAttribute: TButton
-        Action = actEditAttribute
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 120.000000000000000000
-        Size.Height = 28.000000000000000000
-        Size.PlatformDefault = False
-        TabOrder = 1
-        ShowHint = True
-      end
-      object btnDeleteAttribute: TButton
-        Action = actDeleteAttribute
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 120.000000000000000000
-        Size.Height = 28.000000000000000000
-        Size.PlatformDefault = False
-        TabOrder = 2
-        ShowHint = True
-      end
-    end
-    object grdAttributes: TStringGrid
-      Align = Client
-      CanFocus = True
-      ClipChildren = True
-      Margins.Left = 8.000000000000000000
-      Margins.Right = 8.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 984.000000000000000000
-      Size.Height = 200.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 1
-      RowCount = 0
-      ReadOnly = True
-      Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
-      OnCellDblClick = grdAttributesCellDblClick
-    end
-  end
-  object splRoles: TSplitter
-    Align = Left
-    Cursor = crHSplit
-    MinSize = 20.000000000000000000
-    Position.X = 620.000000000000000000
-    Size.Width = 6.000000000000000000
-    Size.Height = 324.000000000000000000
-    Size.PlatformDefault = False
-  end
-  object layRoles: TLayout
+  object tcMembers: TTabControl
     Align = Client
-    Size.Width = 614.000000000000000000
+    Size.Width = 1000.000000000000000000
     Size.Height = 324.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 3
-    object layRoleBar: TLayout
-      Align = Top
-      Size.Width = 614.000000000000000000
-      Size.Height = 36.000000000000000000
+    TabIndex = 0
+    TabOrder = 2
+    object tiAttributes: TTabItem
+      IsSelected = True
+      Size.Width = 90.000000000000000000
+      Size.Height = 26.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 0
-      object lblRoles: TLabel
-        Align = Left
-        Margins.Left = 8.000000000000000000
-        Size.Width = 180.000000000000000000
-        Size.Height = 36.000000000000000000
-        Size.PlatformDefault = False
-        Text = 'Roles'
-      end
-      object btnAddAssociation: TButton
-        Action = actAddAssociation
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 130.000000000000000000
-        Size.Height = 28.000000000000000000
+      Text = 'Attributes'
+      object layAttributes: TLayout
+        Align = Client
+        Size.Width = 620.000000000000000000
+        Size.Height = 324.000000000000000000
         Size.PlatformDefault = False
         TabOrder = 0
-        ShowHint = True
-      end
-      object btnEditRole: TButton
-        Action = actEditRole
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 130.000000000000000000
-        Size.Height = 28.000000000000000000
-        Size.PlatformDefault = False
-        TabOrder = 1
-        ShowHint = True
-      end
-      object btnDeleteAssociation: TButton
-        Action = actDeleteAssociation
-        Align = Left
-        Margins.Left = 4.000000000000000000
-        Margins.Top = 4.000000000000000000
-        Margins.Right = 4.000000000000000000
-        Margins.Bottom = 4.000000000000000000
-        Size.Width = 130.000000000000000000
-        Size.Height = 28.000000000000000000
-        Size.PlatformDefault = False
-        TabOrder = 2
-        ShowHint = True
+        object layAttributeBar: TLayout
+          Align = Top
+          Size.Width = 1000.000000000000000000
+          Size.Height = 36.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 0
+          object lblAttributes: TLabel
+            Align = Left
+            Margins.Left = 8.000000000000000000
+            Size.Width = 260.000000000000000000
+            Size.Height = 36.000000000000000000
+            Size.PlatformDefault = False
+            Text = 'Attributes'
+          end
+          object btnAddAttribute: TButton
+            Action = actAddAttribute
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 0
+            ShowHint = True
+          end
+          object btnEditAttribute: TButton
+            Action = actEditAttribute
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 1
+            ShowHint = True
+          end
+          object btnDeleteAttribute: TButton
+            Action = actDeleteAttribute
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 2
+            ShowHint = True
+          end
+        end
+        object grdAttributes: TStringGrid
+          Align = Client
+          CanFocus = True
+          ClipChildren = True
+          Margins.Left = 8.000000000000000000
+          Margins.Right = 8.000000000000000000
+          Margins.Bottom = 4.000000000000000000
+          Size.Width = 984.000000000000000000
+          Size.Height = 200.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 1
+          RowCount = 0
+          ReadOnly = True
+          Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+          OnCellDblClick = grdAttributesCellDblClick
+        end
       end
     end
-    object grdRoles: TStringGrid
-      Align = Client
-      CanFocus = True
-      ClipChildren = True
-      Margins.Left = 8.000000000000000000
-      Margins.Right = 8.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 598.000000000000000000
-      Size.Height = 200.000000000000000000
+    object tiLinks: TTabItem
+      Size.Width = 90.000000000000000000
+      Size.Height = 26.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 1
-      RowCount = 0
-      ReadOnly = True
-      Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
-      OnCellDblClick = grdRolesCellDblClick
+      Text = 'Links'
+      object layRoles: TLayout
+        Align = Client
+        Size.Width = 614.000000000000000000
+        Size.Height = 324.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+        object layRoleBar: TLayout
+          Align = Top
+          Size.Width = 614.000000000000000000
+          Size.Height = 36.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 0
+          object lblRoles: TLabel
+            Align = Left
+            Margins.Left = 8.000000000000000000
+            Size.Width = 180.000000000000000000
+            Size.Height = 36.000000000000000000
+            Size.PlatformDefault = False
+            Text = 'Roles'
+          end
+          object btnAddAssociation: TButton
+            Action = actAddAssociation
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 130.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 0
+            ShowHint = True
+          end
+          object btnEditRole: TButton
+            Action = actEditRole
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 130.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 1
+            ShowHint = True
+          end
+          object btnDeleteAssociation: TButton
+            Action = actDeleteAssociation
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 130.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 2
+            ShowHint = True
+          end
+        end
+        object grdRoles: TStringGrid
+          Align = Client
+          CanFocus = True
+          ClipChildren = True
+          Margins.Left = 8.000000000000000000
+          Margins.Right = 8.000000000000000000
+          Margins.Bottom = 4.000000000000000000
+          Size.Width = 598.000000000000000000
+          Size.Height = 200.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 1
+          RowCount = 0
+          ReadOnly = True
+          Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+          OnCellDblClick = grdRolesCellDblClick
+        end
+      end
+    end
+    object tiMethods: TTabItem
+      Size.Width = 90.000000000000000000
+      Size.Height = 26.000000000000000000
+      Size.PlatformDefault = False
+      TabOrder = 2
+      Text = 'Methods'
+      object layMethods: TLayout
+        Align = Client
+        Size.Width = 1000.000000000000000000
+        Size.Height = 298.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 0
+        object layMethodBar: TLayout
+          Align = Top
+          Size.Width = 1000.000000000000000000
+          Size.Height = 36.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 0
+          object lblMethods: TLabel
+            Align = Left
+            Margins.Left = 8.000000000000000000
+            Size.Width = 260.000000000000000000
+            Size.Height = 36.000000000000000000
+            Size.PlatformDefault = False
+            Text = 'Methods'
+          end
+        end
+        object grdMethods: TStringGrid
+          Align = Client
+          CanFocus = True
+          ClipChildren = True
+          Margins.Left = 8.000000000000000000
+          Margins.Right = 8.000000000000000000
+          Margins.Bottom = 4.000000000000000000
+          Size.Width = 984.000000000000000000
+          Size.Height = 200.000000000000000000
+          Size.PlatformDefault = False
+          TabOrder = 1
+          RowCount = 0
+          ReadOnly = True
+          Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+        end
+      end
     end
   end
   object mnuMain: TMainMenu
@@ -598,6 +656,11 @@ object frmModelEditorMain: TfrmModelEditorMain
     Left = 920
     Top = 200
   end
+  object bsMethods: TBindSourceDB
+    ScopeMappings = <>
+    Left = 1000
+    Top = 200
+  end
   object bsFindings: TBindSourceDB
     ScopeMappings = <>
     Left = 840
@@ -680,6 +743,34 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Association'
           Width = 150
+        end>
+    end
+    object lnkMethods: TLinkGridToDataSource
+      Category = 'Quick Bindings'
+      DataSource = bsMethods
+      GridControl = grdMethods
+      Columns = <
+        item
+          MemberName = 'Name'
+          Width = 200
+        end
+        item
+          MemberName = 'Parameters'
+          Width = 320
+        end
+        item
+          MemberName = 'ReturnType'
+          Header = 'Return type'
+          Width = 140
+        end
+        item
+          MemberName = 'ClassMethod'
+          Header = 'Class method'
+          Width = 100
+        end
+        item
+          MemberName = 'Kind'
+          Width = 100
         end>
     end
     object lnkFindings: TLinkGridToDataSource

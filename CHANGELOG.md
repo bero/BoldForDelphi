@@ -205,6 +205,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   navigates it. The shared data module does it without user interface
   (`bdsRoles`, `AssociationValues`, `NewAssociationValues`, `GetClassNames`,
   `ApplyAssociationValues`, `AddAssociation`, `DeleteAssociation`).
+- The standalone model editor shows the members of the selected class on
+  three tabs (#137, part of #128): Attributes, Links (the roles the class
+  navigates, before beside the attributes) and Methods. Methods is new, a
+  read-only list of the class's operations with their parameters as Delphi
+  writes them, the return type, whether it is a class method and the Delphi
+  operation kind. The windows are back to their earlier width (LCL 960, FMX
+  1000). A double click on a finding shows the tab of what it is about. The
+  shared data module has `bdsOperations`, `CurrentOperation`,
+  `SelectOperation` and `ViolationElementKind`.
 - The standalone model editor edits derivations (#128). The attribute dialog
   has the derivation of a derived attribute (the tagged value
   `Bold.DerivationOCL`), and the association dialog has Derived and the

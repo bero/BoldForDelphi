@@ -37,6 +37,7 @@ uses
   FMX.Forms,
   FMX.StdCtrls,
   FMX.Layouts,
+  FMX.TabControl,
   FMX.Grid,
   FMX.Grid.Style,
   FMX.ScrollBox,
@@ -115,6 +116,8 @@ type
     btnDeleteClass: TButton;
     grdClasses: TStringGrid;
     splGrids: TSplitter;
+    tcMembers: TTabControl;
+    tiAttributes: TTabItem;
     layAttributes: TLayout;
     layAttributeBar: TLayout;
     lblAttributes: TLabel;
@@ -122,7 +125,7 @@ type
     btnEditAttribute: TButton;
     btnDeleteAttribute: TButton;
     grdAttributes: TStringGrid;
-    splRoles: TSplitter;
+    tiLinks: TTabItem;
     layRoles: TLayout;
     layRoleBar: TLayout;
     lblRoles: TLabel;
@@ -130,6 +133,11 @@ type
     btnEditRole: TButton;
     btnDeleteAssociation: TButton;
     grdRoles: TStringGrid;
+    tiMethods: TTabItem;
+    layMethods: TLayout;
+    layMethodBar: TLayout;
+    lblMethods: TLabel;
+    grdMethods: TStringGrid;
     splFindings: TSplitter;
     layFindings: TLayout;
     layFindingBar: TLayout;
@@ -141,11 +149,13 @@ type
     bsClasses: TBindSourceDB;
     bsAttributes: TBindSourceDB;
     bsRoles: TBindSourceDB;
+    bsMethods: TBindSourceDB;
     bsFindings: TBindSourceDB;
     BindingsList1: TBindingsList;
     lnkClasses: TLinkGridToDataSource;
     lnkAttributes: TLinkGridToDataSource;
     lnkRoles: TLinkGridToDataSource;
+    lnkMethods: TLinkGridToDataSource;
     lnkFindings: TLinkGridToDataSource;
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
@@ -203,6 +213,8 @@ type
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     procedure ShowState;
+    { Shows the tab of what a finding is about: Attributes, Links or Methods }
+    procedure ShowTabFor(AKind: TModelEditorElementKind);
     procedure Settle;
     procedure SelfTestException(Sender: TObject; E: Exception);
   public
@@ -244,8 +256,10 @@ resourcestring
   sSaveChanges = 'Save the changes of %s?';
   sAttributesOf = 'Attributes of %s';
   sAttributes = 'Attributes';
-  sRolesOf = 'Roles of %s';
-  sRoles = 'Roles';
+  sRolesOf = 'Links of %s';
+  sRoles = 'Links';
+  sMethodsOf = 'Methods of %s';
+  sMethods = 'Methods';
   sAddAssociation = 'Add association to %s';
   sEditAssociation = 'Edit association %s';
   sConsistencyCheck = 'Consistency check';
@@ -304,6 +318,7 @@ begin
   bsClasses.DataSet := FData.bdsClasses;
   bsAttributes.DataSet := FData.bdsAttributes;
   bsRoles.DataSet := FData.bdsRoles;
+  bsMethods.DataSet := FData.bdsOperations;
   bsFindings.DataSet := FData.bdsViolations;
   // The headings in bold, over the style's font
   lblClasses.StyledSettings := lblClasses.StyledSettings - [TStyledSetting.Style];
@@ -312,6 +327,8 @@ begin
   lblAttributes.TextSettings.Font.Style := [TFontStyle.fsBold];
   lblRoles.StyledSettings := lblRoles.StyledSettings - [TStyledSetting.Style];
   lblRoles.TextSettings.Font.Style := [TFontStyle.fsBold];
+  lblMethods.StyledSettings := lblMethods.StyledSettings - [TStyledSetting.Style];
+  lblMethods.TextSettings.Font.Style := [TFontStyle.fsBold];
   lblFindings.StyledSettings := lblFindings.StyledSettings - [TStyledSetting.Style];
   lblFindings.TextSettings.Font.Style := [TFontStyle.fsBold];
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
@@ -333,6 +350,7 @@ begin
   Application.OnIdle := nil;
   // The bindings let go of the datasets before the data module frees them
   bsFindings.DataSet := nil;
+  bsMethods.DataSet := nil;
   bsRoles.DataSet := nil;
   bsAttributes.DataSet := nil;
   bsClasses.DataSet := nil;
@@ -392,11 +410,13 @@ begin
   begin
     lblAttributes.Text := Format(sAttributesOf, [AClass.name]);
     lblRoles.Text := Format(sRolesOf, [AClass.name]);
+    lblMethods.Text := Format(sMethodsOf, [AClass.name]);
   end
   else
   begin
     lblAttributes.Text := sAttributes;
     lblRoles.Text := sRoles;
+    lblMethods.Text := sMethods;
   end;
   if FData.ValidationSummary <> '' then
     lblFindings.Text := FData.ValidationSummary
@@ -662,7 +682,19 @@ procedure TfrmModelEditorMain.grdFindingsCellDblClick(const Column: TColumn; con
 begin
   // FMX's TStringGrid publishes OnCellDblClick, not OnDblClick. The click
   // before selected the row, and the binding moved the dataset
-  FData.SelectViolationElement;
+  if FData.SelectViolationElement then
+    ShowTabFor(FData.ViolationElementKind);
+end;
+
+procedure TfrmModelEditorMain.ShowTabFor(AKind: TModelEditorElementKind);
+begin
+  case AKind of
+    ekAttribute: tcMembers.ActiveTab := tiAttributes;
+    ekRole: tcMembers.ActiveTab := tiLinks;
+    ekOperation: tcMembers.ActiveTab := tiMethods;
+  else
+    // A class, or something else: the tab stays
+  end;
 end;
 
 procedure TfrmModelEditorMain.SelfTestException(Sender: TObject; E: Exception);
@@ -718,6 +750,18 @@ var
   end;
 
   { The index of a grid's column by its header, -1 when there is none }
+  { AControl is on ATab: a tab item holds its controls in its Content, a
+    child of the item }
+  function IsOn(AControl: TFmxObject; ATab: TTabItem): Boolean;
+  var
+    Parent: TFmxObject;
+  begin
+    Parent := AControl.Parent;
+    while (Parent <> nil) and (Parent <> ATab) do
+      Parent := Parent.Parent;
+    Result := Parent = ATab;
+  end;
+
   function ColumnIndex(AGrid: TStringGrid; const AHeader: string): Integer;
   var
     Col: Integer;
@@ -1018,7 +1062,31 @@ begin
       Check('the role grid follows', RoleCount = 4, IntToStr(RoleCount));
       Check('the role grid shows the roles of Invoice', RowWith(grdRoles, 'Role', 'Lines') >= 0,
         IntToStr(RowWith(grdRoles, 'Role', 'Lines')));
-      Check('the label of the role grid', lblRoles.Text = 'Roles of Invoice', lblRoles.Text);
+      Check('the label of the role grid', lblRoles.Text = 'Links of Invoice', lblRoles.Text);
+
+      // The members of the selected class on three tabs (#137)
+      Check('three tabs', (tcMembers.TabCount = 3) and (tiAttributes.Text = 'Attributes') and
+        (tiLinks.Text = 'Links') and (tiMethods.Text = 'Methods'), IntToStr(tcMembers.TabCount));
+      Check('each grid on its tab', IsOn(grdAttributes, tiAttributes) and IsOn(grdRoles, tiLinks) and
+        IsOn(grdMethods, tiMethods), '');
+      Check('the method grid is read-only', grdMethods.ReadOnly and not (TGridOption.Editing in grdMethods.Options) and
+        (TGridOption.RowSelect in grdMethods.Options), '');
+      Check('the method grid has the columns', (ColumnIndex(grdMethods, 'Name') >= 0) and
+        (ColumnIndex(grdMethods, 'Parameters') >= 0) and (ColumnIndex(grdMethods, 'Return type') >= 0),
+        IntToStr(grdMethods.ColumnCount) + ' columns');
+      Check('the method grid follows', grdMethods.RowCount = 5, IntToStr(grdMethods.RowCount));
+      Check('the method grid shows the parameters', RowWith(grdMethods, 'Parameters',
+        'AProduct: TProduct; AQuantity: Double') >= 0, IntToStr(grdMethods.RowCount));
+      Check('the label of the method grid', lblMethods.Text = 'Methods of Invoice', lblMethods.Text);
+      ShowTabFor(ekRole);
+      Check('a finding about a role shows the Links tab', tcMembers.ActiveTab = tiLinks, tcMembers.ActiveTab.Text);
+      ShowTabFor(ekOperation);
+      Check('one about a method the Methods tab', tcMembers.ActiveTab = tiMethods, tcMembers.ActiveTab.Text);
+      ShowTabFor(ekClass);
+      Check('one about a class leaves the tab', tcMembers.ActiveTab = tiMethods, tcMembers.ActiveTab.Text);
+      ShowTabFor(ekAttribute);
+      Check('one about an attribute the Attributes tab', tcMembers.ActiveTab = tiAttributes,
+        tcMembers.ActiveTab.Text);
       Check('Add association is enabled', actAddAssociation.Enabled, '');
       FSelfTestDialogOK := False;
       actAddAssociation.Execute;

@@ -141,6 +141,11 @@ in `Source/UMLModel/Editor`. It holds:
   `OclContext` gives the OCL editor the class a derivation is checked in (the
   class of the attribute, or the class that navigates the role), and a
   client's dialogs open the editor through `TModelEditorEditOclEvent`.
+  Methods: `bdsOperations` shows the operations of the selected class
+  (`feature->filterOnType(UMLOperation)`) with their parameters as Delphi
+  writes them, the return type, whether it is a class method and the Delphi
+  operation kind, read-only; `ViolationElementKind` tells a client which tab
+  a finding is about.
   `ModelEditorExpressionText` gives back an expression a memo only changed the
   line breaks of as it was, so a dialog confirmed without an edit changes
   nothing. A new class gets the Bold tagged
@@ -163,8 +168,9 @@ dialogs, the question about unsaved changes and the file dialogs.
 ## The LCL client
 
 `LCL/ModelEditorLCL.lpi`: the classes in a `TDBGrid` at the top, the
-attributes of the selected class below, each on a `TDataSource` on the shared
-dataset, and at the bottom the findings of Model > Check consistency, a
+members of the selected class below on three tabs of a `TPageControl`
+(Attributes, Links for the roles, Methods), each grid on a `TDataSource` on
+the shared dataset, and at the bottom the findings of Model > Check consistency, a
 read-only grid whose label sums them up; a double click on a finding selects
 what it is about. An action per command (`TActionList`) feeds the File and Model menus
 and the buttons, with a hint each. The grids are read-only and select whole
@@ -200,7 +206,8 @@ does for the Qt5 widgetset.
 ## The FMX client
 
 `FMX/ModelEditorFMX.dproj`, for Win64 and Linux64 (Delphi 13 with FmxLinux;
-Win32 still compiles but is not tested): the same three grids, `TStringGrid`s
+Win32 still compiles but is not tested): the same grids, the members of the
+class on the three tabs of a `TTabControl`, `TStringGrid`s
 bound to the shared datasets through LiveBindings (a `TBindSourceDB` and a
 `TLinkGridToDataSource` each; the form gives the bind sources their datasets
 when it makes the data module), read-only, and the same two dialogs

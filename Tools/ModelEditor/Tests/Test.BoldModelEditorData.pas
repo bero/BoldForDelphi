@@ -138,6 +138,10 @@ type
     procedure TestOnlyOtherLineBreaksAreNoEdit;
     // A derived member without a derivation is derived in Delphi code
     procedure TestADerivedAttributeWithoutOclIsDerivedInCode;
+    // Methods: the operations of the selected class, shown read-only
+    procedure TestSelectingAClassShowsItsMethods;
+    procedure TestTheMethodsAreReadOnly;
+    procedure TestSelectViolationElementSelectsTheOperation;
   end;
 
 implementation
@@ -997,6 +1001,7 @@ begin
   SelectClassNamed('Invoice');
   Assert.IsTrue(SelectViolationWith(FData, 'Duplicate class name'), 'the duplicate class name: ' + FindingsText(FData));
   Assert.IsTrue(FData.SelectViolationElement, 'the class is selected');
+  Assert.AreEqual(Ord(ekClass), Ord(FData.ViolationElementKind), 'a finding about a class');
   Assert.AreEqual('Customer', FData.CurrentClass.name, 'a class named Customer');
   Assert.AreSame(FData.CurrentViolation.ModelElement, FData.CurrentClass, 'the class the finding is about');
 end;
@@ -1015,6 +1020,7 @@ begin
   Assert.AreEqual(Ord(sError), Ord(FData.Validate), 'an error');
   Assert.IsTrue(SelectViolationWith(FData, 'is a reserved word'), 'the reserved word: ' + FindingsText(FData));
   Assert.IsTrue(FData.SelectViolationElement, 'the attribute is selected');
+  Assert.AreEqual(Ord(ekAttribute), Ord(FData.ViolationElementKind), 'a finding about an attribute');
   Assert.AreEqual('Customer', FData.CurrentClass.name, 'in its class');
   Assert.AreSame(Attribute, FData.CurrentAttribute, 'the attribute the finding is about');
 end;
@@ -1236,6 +1242,7 @@ begin
   Assert.AreEqual(Ord(sError), Ord(FData.Validate), 'an error');
   Assert.IsTrue(SelectViolationWith(FData, 'is a reserved word'), 'the reserved word: ' + FindingsText(FData));
   Assert.IsTrue(FData.SelectViolationElement, 'the role is selected');
+  Assert.AreEqual(Ord(ekRole), Ord(FData.ViolationElementKind), 'a finding about a role');
   Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in the class that navigates it');
   Assert.AreSame(Role, FData.CurrentRole, 'the role the finding is about');
 end;
@@ -1467,6 +1474,72 @@ begin
   Assert.IsFalse(Pos('_Place_DeriveAndSubscribe', Interfaces) > 0, 'none for Place, which has a derivation');
   Assert.Contains(ModelEditorDerivedInCodeNote('Summary'), '_Summary_DeriveAndSubscribe',
     'the dialogs'' note names the method');
+end;
+
+{ Moves ADataSet to the row whose Name is AName; False when there is none }
+function MoveToName(ADataSet: TDataSet; const AName: string): Boolean;
+begin
+  ADataSet.First;
+  while not ADataSet.Eof do
+  begin
+    if ADataSet.FieldByName('Name').AsString = AName then
+      Exit(True);
+    ADataSet.Next;
+  end;
+  Result := False;
+end;
+
+procedure TTestBoldModelEditorData.TestSelectingAClassShowsItsMethods;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Assert.AreEqual('AddLine,AddPayment,CompleteCreate,MayDelete,Post', SortedNames(FData.bdsOperations),
+    'the methods of Invoice');
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'AddLine'), 'AddLine');
+  Assert.AreEqual('AProduct: TProduct; AQuantity: Double', FData.bdsOperations.FieldByName('Parameters').AsString,
+    'its parameters, as Delphi writes them');
+  Assert.AreEqual('TInvoiceLine', FData.bdsOperations.FieldByName('ReturnType').AsString, 'its return type');
+  Assert.IsFalse(FData.bdsOperations.FieldByName('ClassMethod').AsBoolean, 'not a class method');
+  Assert.AreEqual('AddLine', FData.CurrentOperation.name, 'the row is the operation');
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'CompleteCreate'), 'CompleteCreate');
+  Assert.AreEqual('', FData.bdsOperations.FieldByName('Parameters').AsString, 'no parameters');
+  Assert.AreEqual('', FData.bdsOperations.FieldByName('ReturnType').AsString, 'a procedure');
+  Assert.AreEqual('Override', FData.bdsOperations.FieldByName('Kind').AsString, 'it overrides Bold''s');
+  SelectClassNamed('CompanySettings');
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'Instance'), 'Instance of CompanySettings');
+  Assert.IsTrue(FData.bdsOperations.FieldByName('ClassMethod').AsBoolean, 'a class method');
+  Assert.AreEqual('ASystem: TBoldSystem', FData.bdsOperations.FieldByName('Parameters').AsString, 'its parameter');
+  Assert.AreEqual('TCompanySettings', FData.bdsOperations.FieldByName('ReturnType').AsString, 'its return type');
+  SelectClassNamed('Address');
+  Assert.AreEqual(0, FData.bdsOperations.RecordCount, 'Address has no methods');
+end;
+
+procedure TTestBoldModelEditorData.TestTheMethodsAreReadOnly;
+var
+  i: Integer;
+begin
+  OpenInvoicing;
+  for i := 0 to FData.bdsOperations.FieldCount - 1 do
+    Assert.IsTrue(FData.bdsOperations.Fields[i].ReadOnly, 'the method column ' + FData.bdsOperations.Fields[i].FieldName);
+  Assert.AreEqual('Return type', FData.bdsOperations.FieldByName('ReturnType').DisplayLabel, 'a title to show');
+end;
+
+procedure TTestBoldModelEditorData.TestSelectViolationElementSelectsTheOperation;
+var
+  Operation: TUMLOperation;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'Post'), 'Post of Invoice');
+  Operation := FData.CurrentOperation;
+  Operation.name := 'begin';
+  SelectClassNamed('Customer');
+  Assert.AreEqual(Ord(sError), Ord(FData.Validate), 'an error');
+  Assert.IsTrue(SelectViolationWith(FData, 'is a reserved word'), 'the reserved word: ' + FindingsText(FData));
+  Assert.IsTrue(FData.SelectViolationElement, 'the operation is selected');
+  Assert.AreEqual(Ord(ekOperation), Ord(FData.ViolationElementKind), 'a finding about an operation');
+  Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in its class');
+  Assert.AreSame(Operation, FData.CurrentOperation, 'the operation the finding is about');
 end;
 
 initialization

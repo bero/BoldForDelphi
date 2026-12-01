@@ -2,10 +2,10 @@ object frmModelEditorMain: TfrmModelEditorMain
   Left = 200
   Height = 760
   Top = 80
-  Width = 1200
+  Width = 960
   Caption = 'Bold Model Editor'
   ClientHeight = 760
-  ClientWidth = 1200
+  ClientWidth = 960
   Menu = mnuMain
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
@@ -90,150 +90,211 @@ object frmModelEditorMain: TfrmModelEditorMain
     Align = alTop
     ResizeAnchor = akTop
   end
-  object pnlAttributes: TPanel
+  object pcMembers: TPageControl
     Left = 0
     Height = 285
     Top = 306
-    Width = 600
-    Align = alLeft
-    BevelOuter = bvNone
-    ClientHeight = 285
-    ClientWidth = 600
-    TabOrder = 1
-    object pnlAttributeBar: TPanel
-      Left = 0
-      Height = 36
-      Top = 0
-      Width = 600
-      Align = alTop
-      BevelOuter = bvNone
-      ClientHeight = 36
-      ClientWidth = 960
-      TabOrder = 0
-      object lblAttributes: TLabel
-        Left = 8
-        Height = 17
-        Top = 10
-        Width = 70
-        Caption = 'Attributes'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object btnAddAttribute: TButton
-        Left = 220
-        Height = 28
-        Top = 4
-        Width = 120
-        Action = actAddAttribute
-        TabOrder = 0
-      end
-      object btnEditAttribute: TButton
-        Left = 346
-        Height = 28
-        Top = 4
-        Width = 120
-        Action = actEditAttribute
-        TabOrder = 2
-      end
-      object btnDeleteAttribute: TButton
-        Left = 472
-        Height = 28
-        Top = 4
-        Width = 120
-        Action = actDeleteAttribute
-        TabOrder = 1
-      end
-    end
-    object grdAttributes: TDBGrid
-      Left = 0
-      Height = 249
-      Top = 36
-      Width = 600
-      Align = alClient
-      Color = clWindow
-      Columns = <>
-      DataSource = dsAttributes
-      Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
-      ReadOnly = True
-      TabOrder = 1
-      OnDblClick = grdAttributesDblClick
-    end
-  end
-  object splRoles: TSplitter
-    Left = 600
-    Height = 285
-    Top = 306
-    Width = 6
-    Align = alLeft
-    ResizeAnchor = akLeft
-  end
-  object pnlRoles: TPanel
-    Left = 606
-    Height = 285
-    Top = 306
-    Width = 594
+    Width = 960
+    ActivePage = tsAttributes
     Align = alClient
-    BevelOuter = bvNone
-    ClientHeight = 285
-    ClientWidth = 594
-    TabOrder = 2
-    object pnlRoleBar: TPanel
-      Left = 0
-      Height = 36
-      Top = 0
-      Width = 594
-      Align = alTop
-      BevelOuter = bvNone
-      ClientHeight = 36
-      ClientWidth = 594
-      TabOrder = 0
-      object lblRoles: TLabel
-        Left = 8
-        Height = 17
-        Top = 10
-        Width = 40
-        Caption = 'Roles'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object btnAddAssociation: TButton
-        Left = 200
-        Height = 28
-        Top = 4
-        Width = 126
-        Action = actAddAssociation
+    TabIndex = 0
+    TabOrder = 1
+    object tsAttributes: TTabSheet
+      Caption = 'Attributes'
+      ClientHeight = 255
+      ClientWidth = 952
+      object pnlAttributes: TPanel
+        Left = 0
+        Height = 285
+        Top = 0
+        Width = 952
+        Align = alClient
+        BevelOuter = bvNone
+        ClientHeight = 285
+        ClientWidth = 952
         TabOrder = 0
-      end
-      object btnEditRole: TButton
-        Left = 332
-        Height = 28
-        Top = 4
-        Width = 126
-        Action = actEditRole
-        TabOrder = 1
-      end
-      object btnDeleteAssociation: TButton
-        Left = 464
-        Height = 28
-        Top = 4
-        Width = 126
-        Action = actDeleteAssociation
-        TabOrder = 2
+        object pnlAttributeBar: TPanel
+          Left = 0
+          Height = 36
+          Top = 0
+          Width = 600
+          Align = alTop
+          BevelOuter = bvNone
+          ClientHeight = 36
+          ClientWidth = 960
+          TabOrder = 0
+          object lblAttributes: TLabel
+            Left = 8
+            Height = 17
+            Top = 10
+            Width = 70
+            Caption = 'Attributes'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object btnAddAttribute: TButton
+            Left = 220
+            Height = 28
+            Top = 4
+            Width = 120
+            Action = actAddAttribute
+            TabOrder = 0
+          end
+          object btnEditAttribute: TButton
+            Left = 346
+            Height = 28
+            Top = 4
+            Width = 120
+            Action = actEditAttribute
+            TabOrder = 2
+          end
+          object btnDeleteAttribute: TButton
+            Left = 472
+            Height = 28
+            Top = 4
+            Width = 120
+            Action = actDeleteAttribute
+            TabOrder = 1
+          end
+        end
+        object grdAttributes: TDBGrid
+          Left = 0
+          Height = 249
+          Top = 36
+          Width = 600
+          Align = alClient
+          Color = clWindow
+          Columns = <>
+          DataSource = dsAttributes
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
+          ReadOnly = True
+          TabOrder = 1
+          OnDblClick = grdAttributesDblClick
+        end
       end
     end
-    object grdRoles: TDBGrid
-      Left = 0
-      Height = 249
-      Top = 36
-      Width = 594
-      Align = alClient
-      Color = clWindow
-      Columns = <>
-      DataSource = dsRoles
-      Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
-      ReadOnly = True
-      TabOrder = 1
-      OnDblClick = grdRolesDblClick
+    object tsLinks: TTabSheet
+      Caption = 'Links'
+      ClientHeight = 255
+      ClientWidth = 952
+      object pnlRoles: TPanel
+        Left = 0
+        Height = 285
+        Top = 0
+        Width = 952
+        Align = alClient
+        BevelOuter = bvNone
+        ClientHeight = 285
+        ClientWidth = 952
+        TabOrder = 0
+        object pnlRoleBar: TPanel
+          Left = 0
+          Height = 36
+          Top = 0
+          Width = 594
+          Align = alTop
+          BevelOuter = bvNone
+          ClientHeight = 36
+          ClientWidth = 594
+          TabOrder = 0
+          object lblRoles: TLabel
+            Left = 8
+            Height = 17
+            Top = 10
+            Width = 40
+            Caption = 'Roles'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+          object btnAddAssociation: TButton
+            Left = 200
+            Height = 28
+            Top = 4
+            Width = 126
+            Action = actAddAssociation
+            TabOrder = 0
+          end
+          object btnEditRole: TButton
+            Left = 332
+            Height = 28
+            Top = 4
+            Width = 126
+            Action = actEditRole
+            TabOrder = 1
+          end
+          object btnDeleteAssociation: TButton
+            Left = 464
+            Height = 28
+            Top = 4
+            Width = 126
+            Action = actDeleteAssociation
+            TabOrder = 2
+          end
+        end
+        object grdRoles: TDBGrid
+          Left = 0
+          Height = 249
+          Top = 36
+          Width = 594
+          Align = alClient
+          Color = clWindow
+          Columns = <>
+          DataSource = dsRoles
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
+          ReadOnly = True
+          TabOrder = 1
+          OnDblClick = grdRolesDblClick
+        end
+      end
+    end
+    object tsMethods: TTabSheet
+      Caption = 'Methods'
+      ClientHeight = 255
+      ClientWidth = 952
+      object pnlMethods: TPanel
+        Left = 0
+        Height = 255
+        Top = 0
+        Width = 952
+        Align = alClient
+        BevelOuter = bvNone
+        ClientHeight = 255
+        ClientWidth = 952
+        TabOrder = 0
+        object pnlMethodBar: TPanel
+          Left = 0
+          Height = 36
+          Top = 0
+          Width = 952
+          Align = alTop
+          BevelOuter = bvNone
+          ClientHeight = 36
+          ClientWidth = 952
+          TabOrder = 0
+          object lblMethods: TLabel
+            Left = 8
+            Height = 17
+            Top = 10
+            Width = 60
+            Caption = 'Methods'
+            Font.Style = [fsBold]
+            ParentFont = False
+          end
+        end
+        object grdMethods: TDBGrid
+          Left = 0
+          Height = 219
+          Top = 36
+          Width = 952
+          Align = alClient
+          Color = clWindow
+          Columns = <>
+          DataSource = dsMethods
+          Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
+          ReadOnly = True
+          TabOrder = 1
+        end
+      end
     end
   end
   object splFindings: TSplitter
@@ -487,6 +548,10 @@ object frmModelEditorMain: TfrmModelEditorMain
   end
   object dsRoles: TDataSource
     Left = 760
+    Top = 200
+  end
+  object dsMethods: TDataSource
+    Left = 840
     Top = 200
   end
   object dsFindings: TDataSource

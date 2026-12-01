@@ -23,11 +23,17 @@ unit BoldModelEditorData;
                   (associationEnd.otherEnd->orderby(name)). An end's type is
                   the class at that end, so a class's associationEnd are the
                   ends at the class, and their otherEnd the roles it navigates.
+    lhOperations  the operations (methods) of the class selected in
+                  lhClasses (feature->filterOnType(UMLOperation)), in the
+                  order of the model
     lhViolations  the findings of the last consistency check, the most
                   severe first (validator.violation->orderdescending(severity),
                   as the IDE's validation form lists them)
-  bdsClasses, bdsAttributes, bdsRoles and bdsViolations are TBoldDataSets on
-  the four list handles, all read-only.
+  bdsClasses, bdsAttributes, bdsRoles, bdsOperations and bdsViolations are
+  TBoldDataSets on the five list handles, all read-only. bdsOperations shows
+  a method's name, its parameters as Delphi writes them ('AProduct: TProduct;
+  AQuantity: Double'), its return type, whether it is a class method and its
+  Delphi operation kind (Bold.OperationKind: Override, Virtual ...).
   Selecting a row in bdsClasses moves lhClasses, and lhAttributes follows,
   as in the Master-Detail demo. The handles get the object space of the
   document's model in Connect, after each New and Open: each model has an
@@ -113,6 +119,10 @@ type
     role the selected class navigates to (Other: a row of bdsRoles) and the
     end at the selected class itself (Own), the role the other class
     navigates to }
+  { What a finding is about, so that a client shows it: the class itself, or
+    a member of it on the tab of its kind }
+  TModelEditorElementKind = (ekNone, ekClass, ekAttribute, ekRole, ekOperation);
+
   TModelEditorAssociationValues = record
     Name: string;
     OtherClass: string;
@@ -131,6 +141,8 @@ type
     bdsViolations: TBoldDataSet;
     lhRoles: TBoldListHandle;
     bdsRoles: TBoldDataSet;
+    lhOperations: TBoldListHandle;
+    bdsOperations: TBoldDataSet;
   private
     FDocument: TBoldModelDocument;
     // A consistency check ran since the model was made or opened
@@ -274,6 +286,9 @@ type
     function CurrentAttribute: TUMLAttribute;
     { The role selected in bdsRoles; nil when none is }
     function CurrentRole: TUMLAssociationEnd;
+    function SelectOperation(AOperation: TUMLOperation): Boolean;
+    { The operation selected in bdsOperations; nil when none is }
+    function CurrentOperation: TUMLOperation;
     { What the clients enable their commands by }
     function CanEditClass: Boolean;
     function CanEditAttribute: Boolean;
@@ -296,9 +311,14 @@ type
     { Selects what the selected finding is about: a class in bdsClasses, an
       attribute in bdsClasses and bdsAttributes, the owner class of another
       feature, a role (association end) in bdsRoles of the class that
-      navigates it. False when the finding is about something else, as the
-      model, or about an element that is gone }
+      navigates it, an operation in bdsOperations of its class. False when
+      the finding is about something else, as the model, or about an element
+      that is gone }
     function SelectViolationElement: Boolean;
+    { What the selected finding is about, for the tab a client shows after
+      SelectViolationElement; ekNone when no finding is selected or it is
+      about something else }
+    function ViolationElementKind: TModelEditorElementKind;
 
     { The file name of the model, or Untitled, with a * when modified }
     function DocumentName: string;
@@ -361,6 +381,8 @@ resourcestring
   sNoFindings = 'Consistency check: no findings';
   sFindings = 'Consistency check: %d errors, %d warnings, %d hints';
   sDerivedInCode = 'Empty: derived in Delphi code, by _%s_DeriveAndSubscribe';
+  sReturnType = 'Return type';
+  sClassMethod = 'Class method';
 
 const
   cNewClassName = 'NewClass';
@@ -520,6 +542,7 @@ begin
   bdsClasses.Open;
   bdsAttributes.Open;
   bdsRoles.Open;
+  bdsOperations.Open;
   bdsViolations.Open;
   // Shown, not edited: the clients edit classes, attributes and associations
   // in a dialog
@@ -529,6 +552,11 @@ begin
     bdsAttributes.Fields[i].ReadOnly := True;
   for i := 0 to bdsRoles.FieldCount - 1 do
     bdsRoles.Fields[i].ReadOnly := True;
+  for i := 0 to bdsOperations.FieldCount - 1 do
+    bdsOperations.Fields[i].ReadOnly := True;
+  // The titles of a grid that shows the dataset's own columns
+  bdsOperations.FieldByName('ReturnType').DisplayLabel := sReturnType;
+  bdsOperations.FieldByName('ClassMethod').DisplayLabel := sClassMethod;
   for i := 0 to bdsViolations.FieldCount - 1 do
     bdsViolations.Fields[i].ReadOnly := True;
   FValidated := False;
@@ -540,6 +568,7 @@ var
 begin
   CancelEdits;
   bdsViolations.Close;
+  bdsOperations.Close;
   bdsRoles.Close;
   bdsAttributes.Close;
   bdsClasses.Close;
@@ -696,6 +725,19 @@ function TdmModelEditor.CurrentRole: TUMLAssociationEnd;
 begin
   if bdsRoles.Active and (bdsRoles.ActiveBoldObject is TUMLAssociationEnd) then
     Result := TUMLAssociationEnd(bdsRoles.ActiveBoldObject)
+  else
+    Result := nil;
+end;
+
+function TdmModelEditor.SelectOperation(AOperation: TUMLOperation): Boolean;
+begin
+  Result := SelectRow(bdsOperations, AOperation);
+end;
+
+function TdmModelEditor.CurrentOperation: TUMLOperation;
+begin
+  if bdsOperations.Active and (bdsOperations.ActiveBoldObject is TUMLOperation) then
+    Result := TUMLOperation(bdsOperations.ActiveBoldObject)
   else
     Result := nil;
 end;
@@ -1292,8 +1334,30 @@ begin
       Exit;
     if Element is TUMLAttribute then
       Exit(SelectAttribute(TUMLAttribute(Element)));
+    if Element is TUMLOperation then
+      Exit(SelectOperation(TUMLOperation(Element)));
     Result := True;
   end;
+end;
+
+function TdmModelEditor.ViolationElementKind: TModelEditorElementKind;
+var
+  Violation: TViolation;
+  Element: TUMLModelElement;
+begin
+  Result := ekNone;
+  Violation := CurrentViolation;
+  if not Assigned(Violation) then
+    Exit;
+  Element := Violation.ModelElement;
+  if Element is TUMLClass then
+    Result := ekClass
+  else if Element is TUMLAttribute then
+    Result := ekAttribute
+  else if Element is TUMLAssociationEnd then
+    Result := ekRole
+  else if Element is TUMLOperation then
+    Result := ekOperation;
 end;
 
 function TdmModelEditor.Modified: Boolean;
