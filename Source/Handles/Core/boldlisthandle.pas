@@ -361,13 +361,13 @@ begin
     result := inherited GetMutableList;
 
   try
-    // try to get the value before the comparer
+    // try to get the value before the filter and the comparer, the value of
+    // the expression; each of them makes an immutable copy
     if not assigned(result) and
-       assigned(fSorterHandle)
-       and assigned(fSorterHandle.RootHandle)
-       and assigned(fSorterHandle.RootHandle.Value) then
+       (assigned(fSorterHandle) or assigned(fFilterHandle)) and
+       assigned(fExpressionHandle.Value) then
     begin
-      fSorterHandle.RootHandle.Value.GetAsList(ie);
+      fExpressionHandle.Value.GetAsList(ie);
       if not ie.OwnsValue and assigned(ie.value) and ie.value.Mutable then
         result := ie.value as TBoldList;
     end;

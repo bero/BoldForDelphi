@@ -1835,9 +1835,12 @@ begin
   
   if (Row = RowCount - 1) and (KEY = 40) then {40 = KeyDown}
   begin
-    if AddNewAtEnd and (fBoldProperties.NilElementMode<>neAddLast) then
+    // MutableList, not BoldHandle.List: with a comparer or a filter on the
+    // handle, List is a sorted or filtered copy that cannot be added to (#142)
+    if AddNewAtEnd and (fBoldProperties.NilElementMode<>neAddLast) and
+       assigned(MutableList) and MutableList.CanCreateNew then
     begin
-      BoldHandle.List.AddNew;
+      MutableList.AddNew;
       Follower.EnsureDisplayable;
     end
     else

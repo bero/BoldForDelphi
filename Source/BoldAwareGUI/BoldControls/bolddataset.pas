@@ -883,12 +883,17 @@ begin
 end;
 
 function TBoldAbstractDataSet.CreateNewElement: TBoldElement;
+var
+  MutableList: TBoldList;
 begin
   result := nil;
-  if assigned(BoldHandle) and
-     assigned(BoldHandle.List) and
-     BoldHandle.List.CanCreateNew then
-    result := BoldHandle.List.AddNew;
+  if not assigned(BoldHandle) then
+    Exit;
+  // Not List: with a comparer or a filter on the handle, List is a sorted or
+  // filtered copy that cannot be added to (#142)
+  MutableList := BoldHandle.MutableList;
+  if assigned(MutableList) and MutableList.CanCreateNew then
+    result := MutableList.AddNew;
 end;
 
 procedure TBoldAbstractDataSet.InsertElement(ABuffer: TRecordBuffer);

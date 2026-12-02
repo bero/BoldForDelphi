@@ -399,6 +399,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- A new row on a `TBoldListHandle` with a `BoldComparer` or a `BoldFilter`
+  (#142). The handle's `List` is then a sorted or filtered copy, which cannot
+  be added to.
+  - `TBoldDataSet`'s Append and Insert did nothing: `InsertElement` called
+    `Abort` without a message.
+  - `TBoldGrid` with `AddNewAtEnd` raised `EBoldFailure` ("...EnsureCanCreateNew
+    failed: Member is immutable") on Down at the last row, and created nothing.
+  - Both now create the object through `MutableList`, so in a detail it is
+    linked to the master.
+  - `TBoldListHandle.MutableList` now also looks past a filter: it is the list
+    of the handle's expression when there is a comparer, a filter or both.
+    Before, it was nil with a filter, unless `MutableListExpression` was set.
 - The standalone model editor wrote a UTF-8 `.bld` file without a BOM back
   with its non-ASCII characters double encoded (#128): it read the file in the
   system's code page, as `TMoldBLDRW.ModelFromFile` does, and wrote UTF-8, so

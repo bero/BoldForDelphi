@@ -19,6 +19,10 @@ uses
   BoldHandles,
   BoldSystemHandle,
   BoldListHandle,
+  BoldElements,
+  BoldSubscription,
+  BoldSortedHandle,
+  BoldFilteredHandle,
   // TestModel1 before jehoBCBoldTest: both declare TClassA, and the
   // unqualified TClassA here is jehoBCBoldTest's (the later unit wins)
   TestModel1,
@@ -210,10 +214,18 @@ type
     FDetail: TBoldDataSet;
     FParent, FOtherParent: TObject;
     FChild1, FChild2, FOtherChild: TObject;
+    FComparer: TBoldComparer;
+    FFilter: TBoldFilter;
     procedure GoToMaster(AObject: TObject);
     function ObjectCount: Integer;
     procedure GoToDetail(AObject: TObject);
     procedure Settle;
+    function CompareByStringDescending(Item1, Item2: TBoldElement): Integer;
+    function PassAll(Element: TBoldElement): Boolean;
+    function PassNotEmpty(Element: TBoldElement): Boolean;
+    procedure SubscribeToTheValue(Element: TBoldElement; Subscriber: TBoldSubscriber);
+    procedure SortAndFilterTheDetail(ASort, AFilter: Boolean);
+    procedure AppendThirdAndCheckItIsLinked;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -225,6 +237,15 @@ type
     procedure TestAppendInADetailLinksTheNewObjectToTheMaster;
     // Insert, not Append: the Insert button of an FMX TBindNavigator
     procedure TestInsertInADetailLinksTheNewObjectToTheMaster;
+    // With a comparer or a filter on the detail handle, its List is a sorted
+    // or filtered copy that cannot be added to: the new object goes into the
+    // list the copy was made from, here the master's role (#140)
+    procedure TestAppendInASortedDetailLinksTheNewObjectToTheMaster;
+    procedure TestAppendInAFilteredDetailLinksTheNewObjectToTheMaster;
+    procedure TestAppendInASortedAndFilteredDetailLinksTheNewObjectToTheMaster;
+    // The filter lets only a child with a value through, and subscribes to
+    // the value; the new object has none until its field is set
+    procedure TestAppendInADetailFilteredOnTheValueKeepsTheNewRow;
     procedure TestCancelOfAnAppendLeavesNoObject;
     procedure TestCancelOfAnEditOfANewObjectKeepsTheObject;
     // The object of a row that is being inserted is new, and a new object is
@@ -1602,6 +1623,8 @@ begin
   FreeAndNil(FMaster);
   FreeAndNil(FDetailHandle);
   FreeAndNil(FMasterHandle);
+  FreeAndNil(FComparer);
+  FreeAndNil(FFilter);
   if Assigned(BoldTestDM) and BoldTestDM.BoldSystemHandle1.Active then
     BoldTestDM.BoldSystemHandle1.System.Discard;
   CloseBoldTestDM;
@@ -1712,6 +1735,91 @@ begin
   Assert.AreEqual('third', Added.aString, 'with the posted value');
   Assert.IsTrue(Added.parent = FParent, 'linked to the master');
   Assert.AreEqual(3, FMaster.FieldByName('ChildCount').AsInteger, 'and the master row counts it');
+end;
+
+{ Descending, so that the sorted order is not the order of the role }
+function TTestBoldDataSetEditing.CompareByStringDescending(Item1, Item2: TBoldElement): Integer;
+begin
+  Result := CompareStr(TSomeClass(Item2).aString, TSomeClass(Item1).aString);
+end;
+
+function TTestBoldDataSetEditing.PassAll(Element: TBoldElement): Boolean;
+begin
+  Result := True;
+end;
+
+function TTestBoldDataSetEditing.PassNotEmpty(Element: TBoldElement): Boolean;
+begin
+  Result := TSomeClass(Element).aString <> '';
+end;
+
+procedure TTestBoldDataSetEditing.SubscribeToTheValue(Element: TBoldElement; Subscriber: TBoldSubscriber);
+begin
+  TSomeClass(Element).M_aString.DefaultSubscribe(Subscriber, breReEvaluate);
+end;
+
+procedure TTestBoldDataSetEditing.SortAndFilterTheDetail(ASort, AFilter: Boolean);
+begin
+  FDetail.Close;
+  if ASort then
+  begin
+    FComparer := TBoldComparer.Create(nil);
+    FComparer.OnCompare := CompareByStringDescending;
+    FDetailHandle.BoldComparer := FComparer;
+  end;
+  if AFilter then
+  begin
+    FFilter := TBoldFilter.Create(nil);
+    FFilter.OnFilter := PassAll;
+    FDetailHandle.BoldFilter := FFilter;
+  end;
+  FDetail.Open;
+  Assert.AreEqual(2, FDetail.RecordCount, 'two children before the append');
+  if ASort then
+    Assert.AreEqual('second', FDetail.FieldByName('aString').AsString, 'the detail is sorted');
+end;
+
+procedure TTestBoldDataSetEditing.AppendThirdAndCheckItIsLinked;
+var
+  Added: TSomeClass;
+begin
+  FDetail.Append;
+  Assert.IsTrue(FDetail.State = dsInsert, 'Append leaves the detail dataset inserting');
+  FDetail.FieldByName('aString').AsString := 'third';
+  FDetail.Post;
+  Settle;
+  Assert.AreEqual(3, TSomeClass(FParent).child.Count, 'the master has a third child');
+  Assert.AreEqual(3, FDetail.RecordCount, 'and the detail dataset a third row');
+  Assert.IsTrue(FDetail.ActiveBoldObject is TSomeClass, 'the new row is an object');
+  Added := TSomeClass(FDetail.ActiveBoldObject);
+  Assert.AreEqual('third', Added.aString, 'with the posted value');
+  Assert.IsTrue(Added.parent = FParent, 'linked to the master');
+end;
+
+procedure TTestBoldDataSetEditing.TestAppendInASortedDetailLinksTheNewObjectToTheMaster;
+begin
+  SortAndFilterTheDetail(True, False);
+  AppendThirdAndCheckItIsLinked;
+end;
+
+procedure TTestBoldDataSetEditing.TestAppendInAFilteredDetailLinksTheNewObjectToTheMaster;
+begin
+  SortAndFilterTheDetail(False, True);
+  AppendThirdAndCheckItIsLinked;
+end;
+
+procedure TTestBoldDataSetEditing.TestAppendInASortedAndFilteredDetailLinksTheNewObjectToTheMaster;
+begin
+  SortAndFilterTheDetail(True, True);
+  AppendThirdAndCheckItIsLinked;
+end;
+
+procedure TTestBoldDataSetEditing.TestAppendInADetailFilteredOnTheValueKeepsTheNewRow;
+begin
+  SortAndFilterTheDetail(True, True);
+  FFilter.OnFilter := PassNotEmpty;
+  FFilter.OnSubscribe := SubscribeToTheValue;
+  AppendThirdAndCheckItIsLinked;
 end;
 
 procedure TTestBoldDataSetEditing.TestInsertInADetailLinksTheNewObjectToTheMaster;

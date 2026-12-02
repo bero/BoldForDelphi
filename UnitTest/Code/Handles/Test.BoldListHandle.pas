@@ -9,6 +9,8 @@ uses
   BoldSystemRT,
   BoldElements,
   BoldListHandle,
+  BoldSortedHandle,
+  BoldFilteredHandle,
   jehoBCBoldTest,
   jehoBoldTestDataModule;  // For TjehodmBoldTest
 
@@ -21,6 +23,10 @@ type
     FDataModule: TjehodmBoldTest;
     function GetSystem: TBoldSystem;
     function GetListHandle: TBoldListHandle;
+    function ClassAExtent: TBoldObjectList;
+    function CompareNothing(Item1, Item2: TBoldElement): Integer;
+    function PassAll(Element: TBoldElement): Boolean;
+    procedure CheckMutableList(ASort, AFilter: Boolean);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -45,6 +51,14 @@ type
     // A handle constructed in code starts enabled, so its constructor derives.
     procedure TestListHandleCreatedInCode;
     procedure TestListHandleConstructionDoesNotDerive;
+
+    // MutableList is the list a new element goes into. With a comparer or a
+    // filter, List is a sorted or filtered copy that cannot be changed, and
+    // MutableList is the list the copy was made from (#142).
+    procedure TestMutableListWithoutComparerOrFilterIsTheList;
+    procedure TestMutableListWithAComparerIsTheListBeforeIt;
+    procedure TestMutableListWithAFilterIsTheListBeforeIt;
+    procedure TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
   end;
 
 implementation
@@ -257,6 +271,77 @@ begin
   finally
     Handle.Free;
   end;
+end;
+
+function TTestBoldListHandle.ClassAExtent: TBoldObjectList;
+begin
+  Result := GetSystem.Classes[GetSystem.BoldSystemTypeInfo.TopSortedClasses.ItemsByExpressionName['ClassA'].TopSortedIndex];
+end;
+
+function TTestBoldListHandle.CompareNothing(Item1, Item2: TBoldElement): Integer;
+begin
+  Result := 0;
+end;
+
+function TTestBoldListHandle.PassAll(Element: TBoldElement): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TTestBoldListHandle.CheckMutableList(ASort, AFilter: Boolean);
+var
+  Comparer: TBoldComparer;
+  Filter: TBoldFilter;
+begin
+  TClassA.Create(GetSystem);
+  TClassA.Create(GetSystem);
+  Comparer := nil;
+  Filter := nil;
+  try
+    if ASort then
+    begin
+      Comparer := TBoldComparer.Create(nil);
+      Comparer.OnCompare := CompareNothing;
+      GetListHandle.BoldComparer := Comparer;
+    end;
+    if AFilter then
+    begin
+      Filter := TBoldFilter.Create(nil);
+      Filter.OnFilter := PassAll;
+      GetListHandle.BoldFilter := Filter;
+    end;
+    Assert.AreEqual(2, GetListHandle.Count, 'the handle shows both objects');
+    Assert.AreEqual(ASort or AFilter, GetListHandle.List <> ClassAExtent,
+      'List is a copy exactly when there is a comparer or a filter');
+    Assert.IsTrue(GetListHandle.MutableList = ClassAExtent,
+      'MutableList is the extent of ClassA, the list of the expression');
+    Assert.IsTrue(GetListHandle.MutableList.CanCreateNew, 'and a new object can be added to it');
+  finally
+    GetListHandle.BoldComparer := nil;
+    GetListHandle.BoldFilter := nil;
+    Comparer.Free;
+    Filter.Free;
+  end;
+end;
+
+procedure TTestBoldListHandle.TestMutableListWithoutComparerOrFilterIsTheList;
+begin
+  CheckMutableList(False, False);
+end;
+
+procedure TTestBoldListHandle.TestMutableListWithAComparerIsTheListBeforeIt;
+begin
+  CheckMutableList(True, False);
+end;
+
+procedure TTestBoldListHandle.TestMutableListWithAFilterIsTheListBeforeIt;
+begin
+  CheckMutableList(False, True);
+end;
+
+procedure TTestBoldListHandle.TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
+begin
+  CheckMutableList(True, True);
 end;
 
 initialization
