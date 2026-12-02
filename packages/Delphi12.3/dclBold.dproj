@@ -324,6 +324,7 @@
         <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\BoldListControlPack.pas"/>
         <DCCReference Include="..\..\Source\Handles\Core\BoldListHandle.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\BoldListHandleFollower.pas"/>
+        <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\boldgridcore.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\BoldListListControlPack.pas"/>
         <DCCReference Include="..\..\Source\Persistence\Propagation\BoldListenerCOM.pas"/>
         <DCCReference Include="..\..\Source\Persistence\Propagation\BoldListenerHandle.pas"/>

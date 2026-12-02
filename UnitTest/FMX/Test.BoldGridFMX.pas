@@ -1,0 +1,216 @@
+﻿unit Test.BoldGridFMX;
+
+{ DUnitX tests for TBoldGridFMX, the Bold-aware FMX grid (#140), through its
+  model: the values of the cells, the number of rows, the selected row and
+  the handle's current element both ways. The grid is never shown; Bold's
+  display queue is run as an application's idle loop would run it. The
+  framework-neutral part, TBoldGridCore, has its own tests in both suites
+  (Test.BoldGridCore). }
+
+interface
+
+uses
+  System.Classes,
+  BoldTestFramework,
+  BoldListHandle,
+  BoldGridFMX,
+  // TestModel1 before jehoBCBoldTest: both declare TClassA, and the
+  // unqualified TClassA here is jehoBCBoldTest's (the later unit wins)
+  TestModel1,
+  jehoBCBoldTest,
+  jehoBoldTestDataModule;
+
+type
+  [Category('FMX')]
+  TTestBoldGridFMX = class(TBoldTestCase)
+  private
+    FDataModule: TjehodmBoldTest;
+    FGrid: TBoldGridFMX;
+    function Handle: TBoldListHandle;
+    function ListObject(AIndex: Integer): TClassA;
+    function CellText(ACol, ARow: Integer): string;
+    function ColumnTexts(ACol: Integer): string;
+    procedure Display;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure TestColumnsAreTheCoresColumns;
+    procedure TestARowPerObject;
+    procedure TestCellValuesComeFromTheExpressions;
+    procedure TestSelectingARowMovesTheHandle;
+    procedure TestTheHandleMovesTheSelection;
+    procedure TestAChangedValueShows;
+    procedure TestANewObjectAddsARow;
+    procedure TestADeletedObjectRemovesItsRow;
+    procedure TestAFreedColumnLeavesTheCore;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  // TCustomGrid's RowCount, ColumnCount and Row are inlined from it
+  FMX.Grid,
+  BoldQueue;
+
+const
+  cNames: array[0..2] of string = ('one', 'two', 'three');
+
+{ TTestBoldGridFMX }
+
+procedure TTestBoldGridFMX.SetUp;
+var
+  i: Integer;
+  Obj: TClassA;
+begin
+  inherited;
+  FDataModule := TjehodmBoldTest.Create(nil);
+  // Read before the objects are made, so that the rows come in the order of
+  // cNames (see TTestBoldDataSet.SetUp)
+  Assert.AreEqual(0, Handle.List.Count, 'no ClassA before the test makes its own');
+  for i := 0 to High(cNames) do
+  begin
+    Obj := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Obj.aString := cNames[i];
+    Obj.aInteger := i + 1;
+  end;
+  FGrid := TBoldGridFMX.Create(nil);
+  FGrid.AddColumn('aString', 'String');
+  FGrid.AddColumn('aInteger', 'Integer');
+end;
+
+procedure TTestBoldGridFMX.TearDown;
+begin
+  FreeAndNil(FGrid);
+  FreeAndNil(FDataModule);
+  inherited;
+end;
+
+function TTestBoldGridFMX.Handle: TBoldListHandle;
+begin
+  Result := FDataModule.BoldListHandle1;
+end;
+
+function TTestBoldGridFMX.ListObject(AIndex: Integer): TClassA;
+begin
+  Result := Handle.List[AIndex] as TClassA;
+end;
+
+{ The value the grid shows, from its cache when it has one }
+function TTestBoldGridFMX.CellText(ACol, ARow: Integer): string;
+begin
+  Result := FGrid.Model.GetValue(ACol, ARow, False).ToString;
+end;
+
+function TTestBoldGridFMX.ColumnTexts(ACol: Integer): string;
+var
+  Row: Integer;
+begin
+  Result := '';
+  for Row := 0 to FGrid.RowCount - 1 do
+  begin
+    if Row > 0 then
+      Result := Result + ',';
+    Result := Result + CellText(ACol, Row);
+  end;
+end;
+
+{ What the idle loop of an application does }
+procedure TTestBoldGridFMX.Display;
+begin
+  TBoldQueueable.DisplayAll;
+end;
+
+procedure TTestBoldGridFMX.TestColumnsAreTheCoresColumns;
+begin
+  Assert.AreEqual(2, FGrid.ColumnCount, 'two columns in the grid');
+  Assert.AreEqual(2, FGrid.Core.ColumnCount, 'and in its core');
+  Assert.AreEqual('aInteger', FGrid.Core.Columns[1].BoldProperties.Expression, 'in the same order');
+end;
+
+procedure TTestBoldGridFMX.TestARowPerObject;
+begin
+  Assert.AreEqual(0, FGrid.RowCount, 'no handle, no rows');
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.AreEqual(3, FGrid.RowCount, 'a row per ClassA');
+end;
+
+procedure TTestBoldGridFMX.TestCellValuesComeFromTheExpressions;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'the first column');
+  Assert.AreEqual('1,2,3', ColumnTexts(1), 'the second column');
+end;
+
+procedure TTestBoldGridFMX.TestSelectingARowMovesTheHandle;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.Row := 2;
+  Assert.AreEqual(2, Handle.CurrentIndex, 'the handle follows the selected row');
+  Display;
+  Assert.AreEqual(2, FGrid.Row, 'and the row stays selected once Bold has caught up');
+end;
+
+procedure TTestBoldGridFMX.TestTheHandleMovesTheSelection;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  Handle.CurrentIndex := 1;
+  Display;
+  Assert.AreEqual(1, FGrid.Row, 'the selected row follows the handle');
+end;
+
+procedure TTestBoldGridFMX.TestAChangedValueShows;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.AreEqual('three', CellText(0, 2), 'the value before');
+  ListObject(2).aString := 'drei';
+  Display;
+  Assert.AreEqual('drei', CellText(0, 2), 'the grid shows the new value, not its cached one');
+end;
+
+procedure TTestBoldGridFMX.TestANewObjectAddsARow;
+var
+  Obj: TClassA;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  ColumnTexts(0);
+  Obj := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+  Obj.aString := 'four';
+  Display;
+  Assert.AreEqual(4, FGrid.RowCount, 'a row for the new object');
+  Assert.AreEqual('one,two,three,four', ColumnTexts(0), 'with its value');
+end;
+
+procedure TTestBoldGridFMX.TestADeletedObjectRemovesItsRow;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  ColumnTexts(0);
+  ListObject(1).Delete;
+  Display;
+  Assert.AreEqual(2, FGrid.RowCount, 'the row of the deleted object is gone');
+  Assert.AreEqual('one,three', ColumnTexts(0), 'and no cached value of it is left');
+end;
+
+procedure TTestBoldGridFMX.TestAFreedColumnLeavesTheCore;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.Columns[0].Free;
+  Display;
+  Assert.AreEqual(1, FGrid.ColumnCount, 'one column left in the grid');
+  Assert.AreEqual(1, FGrid.Core.ColumnCount, 'and in its core');
+  Assert.AreEqual('1,2,3', ColumnTexts(0), 'the other one');
+end;
+
+initialization
+  BoldRegisterTest(TTestBoldGridFMX);
+
+end.

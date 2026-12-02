@@ -36,6 +36,10 @@
         <UnitName Value="BoldListHandleFollower"/>
       </Item>
       <Item>
+        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldgridcore.pas"/>
+        <UnitName Value="BoldGridCore"/>
+      </Item>
+      <Item>
         <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldlistlistcontrolpack.pas"/>
         <UnitName Value="BoldListListControlPack"/>
       </Item>

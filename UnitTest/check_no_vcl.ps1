@@ -1,6 +1,6 @@
 # Bold for Delphi - VCL-free runtime check (#117, plan step 6)
 #
-# Builds three FMX-free or FMX programs with a detailed map file and fails when
+# Builds four FMX-free or FMX programs with a detailed map file and fails when
 # the map of any names a Vcl.* unit:
 #   - InvoicingConsole (examples\Compound\Invoicing\Console), FrameworkType=None:
 #     the Bold runtime closure (object space, OCL, handles, FireDAC persistence,
@@ -11,6 +11,8 @@
 #   - BoldDraftFMX (Tools\ModelEditor\FMX), FrameworkType=FMX with BOLD_NO_VCL:
 #     the standalone model editor's FMX client (#128), with the UML model, the
 #     code generator and the data module it shares with the LCL client.
+#   - UnitTestFMX (UnitTest\FMX), FrameworkType=FMX with BOLD_NO_VCL: the DUnitX
+#     tests of Bold's FMX controls (#140), with TBoldGridFMX and its core.
 # The Bold core links no GUI framework; a VCL application links
 # BoldEnvironmentVCL itself. Run it after a change to Source: the next unit that
 # imports a VCL unit then stops here instead of going unnoticed until an FMX,
@@ -20,10 +22,10 @@
 # in the map file.
 #
 # USAGE:
-#   .\check_no_vcl.ps1 [-Project All|Console|FMX|ModelEditor] [-Platform Win64] [-Config Debug] [-DelphiVersion 37.0] [-SkipBuild] [-Run]
+#   .\check_no_vcl.ps1 [-Project All|Console|FMX|ModelEditor|UnitTestFMX] [-Platform Win64] [-Config Debug] [-DelphiVersion 37.0] [-SkipBuild] [-Run]
 #
 # PARAMETERS:
-#   -Project       : All (default), Console, FMX or ModelEditor.
+#   -Project       : All (default), Console, FMX, ModelEditor or UnitTestFMX.
 #   -Platform      : Win32 or Win64 (default: Win64).
 #   -Config        : Debug or Release (default: Debug).
 #   -DelphiVersion : Registry version of the Delphi to use (e.g. 37.0 = 13). Default: newest.
@@ -36,7 +38,7 @@
 # every scenario check passes); 1 otherwise. The offending units are listed.
 
 param(
-    [ValidateSet("All", "Console", "FMX", "ModelEditor")]
+    [ValidateSet("All", "Console", "FMX", "ModelEditor", "UnitTestFMX")]
     [string]$Project = "All",
     [string]$Platform = "Win64",
     [string]$Config = "Debug",
@@ -56,6 +58,8 @@ $Projects = @(@(
     @{ Key = "FMX"; Name = "InvoicingFMX"; Dir = Join-Path $InvoicingDir "FMX";
        What = "FrameworkType=FMX, BOLD_NO_VCL" },
     @{ Key = "ModelEditor"; Name = "BoldDraftFMX"; Dir = Join-Path $RepoRoot "Tools\ModelEditor\FMX";
+       What = "FrameworkType=FMX, BOLD_NO_VCL" },
+    @{ Key = "UnitTestFMX"; Name = "UnitTestFMX"; Dir = Join-Path $RepoRoot "UnitTest\FMX";
        What = "FrameworkType=FMX, BOLD_NO_VCL" }
 ) | Where-Object { $Project -eq "All" -or $_.Key -eq $Project })
 

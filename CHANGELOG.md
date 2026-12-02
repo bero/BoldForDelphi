@@ -9,6 +9,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `TBoldGridCore` (`boldgridcore.pas`, in `Bold.lpk`, #140): the part of a
+  Bold-aware grid that does not depend on a GUI framework. It holds the
+  columns and the OCL expressions of their cells, the rows of a list handle,
+  the text of each cell, and the current row, which follows the handle's
+  current element both ways. It tells the grid when the rows, a cell or the
+  current row changed. All of it goes through Bold's followers, as in the
+  VCL `TBoldGrid`. It is the base of the FMX grid (#140) and the coming LCL
+  grid (#141); no VCL, FMX or LCL unit, tested in both suites without a form.
+- `TBoldGridFMX` (`Source/BoldAwareGUI/BoldControls/FMX/boldgridfmx.pas`,
+  #140), a Bold-aware grid for FireMonkey on `TBoldGridCore`: an FMX
+  `TCustomGrid` whose model takes the cells' values from the core, with
+  `TBoldGridColumnFMX` columns that hold the OCL expression in
+  `BoldProperties`. The selected row and the handle's current element follow
+  each other. This first step shows; editing, sorting, the filter row and the
+  designer come next. Its tests are in a new DUnitX program for Bold's FMX
+  controls, `UnitTest/FMX/UnitTestFMX`, which uses FMX and not the VCL.
 - `BoldExceptionTrace` (`Source/Common/Logging`, #130): an exception with its
   call stack, for Bold's log (`BoldLogException`, `BoldExceptionReport`,
   `BoldExceptionCallStack`). Bold names no stack-trace library: under Delphi it

@@ -80,6 +80,8 @@ examples/Simple/ObjectSpace/MasterDetail/FMX/MasterDetailFMX.res
 Tools/ModelEditor/FMX/BoldDraftFMX.res
 # The resource file the build makes for the model editor's test program
 Tools/ModelEditor/Tests/ModelEditorTests.res
+# The Linux64 program of the test program of Bold's FMX controls (no extension)
+UnitTest/FMX/UnitTestFMX
 # The Linux64 programs of the FMX clients (no extension)
 examples/Compound/Invoicing/FMX/InvoicingFMX
 examples/Simple/ObjectSpace/MasterDetail/FMX/MasterDetailFMX

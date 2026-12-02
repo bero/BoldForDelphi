@@ -31,6 +31,7 @@ uses
   Test.BoldCondition,
   Test.BoldContainers,
   Test.BoldDataSet,
+  Test.BoldGridCore,
   Test.BoldDbCopy,
   Test.BoldDbEvolutor,
   Test.BoldDBInterfacesLogging,

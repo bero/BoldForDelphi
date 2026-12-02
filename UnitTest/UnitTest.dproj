@@ -259,6 +259,7 @@
         <DCCReference Include="Code\Handles\Test.BoldListHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldDataSet.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldGrid.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldGridCore.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldSortedHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldFilteredHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldOclVariables.pas"/>
