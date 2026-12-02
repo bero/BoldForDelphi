@@ -14,8 +14,13 @@ unit BoldGridFMX;
   TBoldGridColumnFMX; each holds a column of the core with the OCL
   expression in BoldProperties.
 
-  Step 3 of #140: showing. Editing, inserting, deleting, sorting and the
-  filter row come in the next steps. }
+  Editing: a cell can be edited when its expression can be written to
+  (TBoldGridColumnFMX.CanEdit asks the core for the selected row), and the
+  finished text goes to the core, which writes it to the element. Append and
+  DeleteRow add and delete objects; the grid has no keys or buttons for them,
+  so a form calls them, from a navigator or a menu.
+
+  Sorting and the filter row come in the next step (#140). }
 
 interface
 
@@ -48,6 +53,8 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    { The selected cell of this column can be edited }
+    function CanEdit: Boolean; override;
     property CoreColumn: TBoldGridCoreColumn read fCoreColumn;
   published
     property BoldProperties: TBoldStringFollowerController read GetBoldProperties write SetBoldProperties;
@@ -60,6 +67,7 @@ type
     function Grid: TBoldGridFMX;
   protected
     function DoGetValue(Col, Row: Integer): TValue; override;
+    procedure DoSetValue(Col, Row: Integer; const Value: TValue); override;
     procedure DoSelChanged; override;
     procedure DoColumnAdded(const Column: TColumn); override;
     procedure DoColumnRemoved(const Column: TColumn); override;
@@ -89,6 +97,15 @@ type
     function AddColumn(const AExpression, AHeader: string): TBoldGridColumnFMX;
     { The element of a row, nil outside the rows }
     function Element(ARow: Integer): TBoldElement;
+    { A new element can be added to the handle's list }
+    function CanAppend: Boolean;
+    { Adds a new element to the handle's list; its row is selected once
+      Bold shows it. Nil when no element can be added. }
+    function Append: TBoldElement;
+    { The object of the row can be deleted }
+    function CanDeleteRow(ARow: Integer): Boolean;
+    { Deletes the object of the row }
+    procedure DeleteRow(ARow: Integer);
     property Core: TBoldGridCore read fCore;
   published
     property BoldHandle: TBoldAbstractListHandle read GetBoldHandle write SetBoldHandle;
@@ -176,6 +193,13 @@ begin
   inherited;
 end;
 
+function TBoldGridColumnFMX.CanEdit: Boolean;
+begin
+  Result := inherited CanEdit;
+  if Result and Assigned(fCoreColumn) and Assigned(fCoreColumn.Core) and Assigned(Model) then
+    Result := fCoreColumn.Core.CanEditCell(fCoreColumn.Index, Model.Row);
+end;
+
 function TBoldGridColumnFMX.IsColumnOf(ACore: TBoldGridCore): Boolean;
 begin
   Result := Assigned(fCoreColumn) and Assigned(ACore) and (fCoreColumn.Core = ACore);
@@ -216,6 +240,22 @@ begin
     Result := Grid.Core.CellText(TBoldGridColumnFMX(Column).CoreColumn.Index, Row)
   else
     Result := inherited DoGetValue(Col, Row);
+end;
+
+procedure TBoldGridModelFMX.DoSetValue(Col, Row: Integer; const Value: TValue);
+var
+  Column: TColumn;
+begin
+  if (Grid <> nil) and (Col >= 0) and (Col < ColumnCount) then
+  begin
+    Column := Columns[Col];
+    if (Column is TBoldGridColumnFMX) and TBoldGridColumnFMX(Column).IsColumnOf(Grid.Core) then
+    begin
+      Grid.Core.SetCellText(TBoldGridColumnFMX(Column).CoreColumn.Index, Row, Value.ToString);
+      Exit;
+    end;
+  end;
+  inherited;
 end;
 
 procedure TBoldGridModelFMX.DoSelChanged;
@@ -301,6 +341,26 @@ end;
 function TBoldGridFMX.Element(ARow: Integer): TBoldElement;
 begin
   Result := fCore.Element(ARow);
+end;
+
+function TBoldGridFMX.CanAppend: Boolean;
+begin
+  Result := fCore.CanAppend;
+end;
+
+function TBoldGridFMX.Append: TBoldElement;
+begin
+  Result := fCore.Append;
+end;
+
+function TBoldGridFMX.CanDeleteRow(ARow: Integer): Boolean;
+begin
+  Result := fCore.CanDeleteRow(ARow);
+end;
+
+procedure TBoldGridFMX.DeleteRow(ARow: Integer);
+begin
+  fCore.DeleteRow(ARow);
 end;
 
 { The index in the grid of the column with that index in the core, -1 when

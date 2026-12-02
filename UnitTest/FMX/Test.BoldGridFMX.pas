@@ -44,6 +44,11 @@ type
     procedure TestANewObjectAddsARow;
     procedure TestADeletedObjectRemovesItsRow;
     procedure TestAFreedColumnLeavesTheCore;
+    // Editing (#140 step 4)
+    procedure TestAnEditedCellIsWrittenToTheObject;
+    procedure TestOnlyAMemberCanBeEdited;
+    procedure TestAppendSelectsTheNewRow;
+    procedure TestDeleteRowDeletesTheObject;
   end;
 
 implementation
@@ -208,6 +213,54 @@ begin
   Assert.AreEqual(1, FGrid.ColumnCount, 'one column left in the grid');
   Assert.AreEqual(1, FGrid.Core.ColumnCount, 'and in its core');
   Assert.AreEqual('1,2,3', ColumnTexts(0), 'the other one');
+end;
+
+procedure TTestBoldGridFMX.TestAnEditedCellIsWrittenToTheObject;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.Row := 1;
+  // What the cell editor does when the user leaves it
+  FGrid.Columns[0].EditingDone(nil, 'zwei', True);
+  Assert.AreEqual('zwei', ListObject(1).aString, 'the object has the new value');
+  Display;
+  Assert.AreEqual('zwei', CellText(0, 1), 'and the grid shows it');
+end;
+
+procedure TTestBoldGridFMX.TestOnlyAMemberCanBeEdited;
+begin
+  FGrid.AddColumn('aString.length', 'Length');
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.Row := 0;
+  Assert.IsTrue(FGrid.Columns[0].CanEdit, 'an attribute can be edited');
+  Assert.IsFalse(FGrid.Columns[2].CanEdit, 'an expression that is not a member cannot');
+end;
+
+procedure TTestBoldGridFMX.TestAppendSelectsTheNewRow;
+var
+  Added: TObject;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FGrid.CanAppend, 'the extent of ClassA can take a new object');
+  Added := FGrid.Append;
+  Display;
+  Assert.AreEqual(4, FGrid.RowCount, 'a row for it');
+  Assert.AreEqual(3, FGrid.Row, 'which is selected');
+  Assert.IsTrue(FGrid.Element(FGrid.Row) = Added, 'and is the new object');
+end;
+
+procedure TTestBoldGridFMX.TestDeleteRowDeletesTheObject;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  ColumnTexts(0);
+  Assert.IsTrue(FGrid.CanDeleteRow(1), 'a ClassA can be deleted');
+  FGrid.DeleteRow(1);
+  Display;
+  Assert.AreEqual(2, FGrid.RowCount, 'its row is gone');
+  Assert.AreEqual('one,three', ColumnTexts(0), 'the others stay');
 end;
 
 initialization

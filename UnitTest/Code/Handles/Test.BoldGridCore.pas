@@ -41,6 +41,7 @@ type
     procedure CountRowsChanged(Sender: TObject);
     procedure CountCurrentRowChanged(Sender: TObject);
     procedure NoteCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
+    procedure EditARowThatIsNotThere;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -63,6 +64,24 @@ type
     procedure TestAColumnMadeBeforeItsCore;
     procedure TestARemovedColumnKeepsItsExpression;
     procedure TestRowsPendingUntilDisplayed;
+    // Editing (#140 step 4)
+    procedure TestSetCellTextWritesTheValue;
+    procedure TestAnIntegerColumnTakesText;
+    procedure TestAnEditIsWrittenOnApply;
+    procedure TestDiscardTakesTheEditBack;
+    procedure TestADerivedExpressionCannotBeEdited;
+    procedure TestAppendAddsAnObjectAndMakesItCurrent;
+    procedure TestAppendOnASortedHandle;
+    procedure TestNoAppendWithoutAMutableList;
+    procedure TestDeleteRowDeletesTheObject;
+    // Selecting a row moves the handle's current element, and until Bold's
+    // display queue runs the handle's follower has no list: an edit then
+    // must still reach the element (found by the VM in the FMX grid)
+    procedure TestAnEditRightAfterARowChangeIsWritten;
+    procedure TestAnEditTypedBeforeARowChangeIsWrittenAfterIt;
+    procedure TestACellCanBeEditedRightAfterARowChange;
+    // Never drop typed text without a word
+    procedure TestEditingARowThatIsNotThereRaises;
   end;
 
 implementation
@@ -72,7 +91,22 @@ uses
   Types, // TList.Remove is inlined from it (H2443 without)
   {$ENDIF}
   SysUtils,
+  BoldDefs,
+  BoldElements,
+  BoldSortedHandle,
   BoldQueue;
+
+type
+  { Sorts by aString, descending }
+  TDescendingComparer = class(TBoldComparer)
+  public
+    function Compare(Item1, Item2: TBoldElement): Integer; override;
+  end;
+
+function TDescendingComparer.Compare(Item1, Item2: TBoldElement): Integer;
+begin
+  Result := CompareStr(TClassA(Item2).aString, TClassA(Item1).aString);
+end;
 
 const
   cNames: array[0..2] of string = ('one', 'two', 'three');
@@ -398,6 +432,172 @@ begin
   Display;
   Assert.IsFalse(FCore.RowsPending, 'shown again');
   Assert.AreEqual(4, FCore.RowCount, 'with the new row');
+end;
+
+procedure TTestBoldGridCore.TestSetCellTextWritesTheValue;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CanEditCell(0, 1), 'an attribute can be edited');
+  FCore.SetCellText(0, 1, 'zwei');
+  Assert.AreEqual('zwei', ListObject(1).aString, 'the object has the new value');
+  Display;
+  Assert.AreEqual('zwei', FCore.CellText(0, 1), 'and the cell shows it');
+end;
+
+procedure TTestBoldGridCore.TestAnIntegerColumnTakesText;
+begin
+  AddColumn('aInteger');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SetCellText(0, 0, '42');
+  Assert.AreEqual(42, ListObject(0).aInteger, 'the text is converted to the attribute''s type');
+end;
+
+procedure TTestBoldGridCore.TestAnEditIsWrittenOnApply;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.EditCell(0, 2, 'dr');
+  FCore.EditCell(0, 2, 'drei');
+  Assert.AreEqual('three', ListObject(2).aString, 'typing does not write yet (ApplyPolicy bapExit)');
+  FCore.ApplyCell(0, 2);
+  Assert.AreEqual('drei', ListObject(2).aString, 'ApplyCell writes what was typed last');
+end;
+
+procedure TTestBoldGridCore.TestDiscardTakesTheEditBack;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.EditCell(0, 0, 'eins');
+  FCore.DiscardCell(0, 0);
+  FCore.ApplyCell(0, 0);
+  Assert.AreEqual('one', ListObject(0).aString, 'a discarded edit is not written');
+  // The discarded cell is shown again by the display queue, as in TBoldGrid
+  Display;
+  Assert.AreEqual('one', FCore.CellText(0, 0), 'and the cell shows the value again');
+end;
+
+procedure TTestBoldGridCore.TestADerivedExpressionCannotBeEdited;
+begin
+  AddColumn('aString.length');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.AreEqual('3', FCore.CellText(0, 0), 'the length of one');
+  Assert.IsFalse(FCore.CanEditCell(0, 0), 'an expression that is not a member cannot be edited');
+  Assert.IsFalse(FCore.CanEditCell(1, 0), 'nor a column that is not there');
+end;
+
+procedure TTestBoldGridCore.TestAppendAddsAnObjectAndMakesItCurrent;
+var
+  Added: TBoldElement;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CanAppend, 'the extent of ClassA can take a new object');
+  Added := FCore.Append;
+  Assert.IsTrue(Added is TClassA, 'Append makes a ClassA');
+  Display;
+  Assert.AreEqual(4, FCore.RowCount, 'with a row');
+  Assert.IsTrue(FCore.Element(FCore.CurrentRow) = Added, 'which is the current row');
+  Assert.IsTrue(Handle.CurrentBoldObject = Added, 'and the handle''s current object');
+end;
+
+procedure TTestBoldGridCore.TestAppendOnASortedHandle;
+var
+  Comparer: TDescendingComparer;
+  Added: TBoldElement;
+begin
+  Comparer := TDescendingComparer.Create(nil);
+  try
+    Handle.BoldComparer := Comparer;
+    AddColumn('aString');
+    FCore.BoldHandle := Handle;
+    Display;
+    Assert.AreEqual('two,three,one', ColumnTexts(0), 'sorted, descending');
+    Assert.IsTrue(FCore.CanAppend, 'a sorted list takes a new object through its MutableList');
+    Added := FCore.Append;
+    Display;
+    Assert.AreEqual(4, FCore.RowCount, 'a row for it');
+    Assert.IsTrue(FCore.Element(FCore.CurrentRow) = Added, 'current, wherever it sorts to');
+  finally
+    Handle.BoldComparer := nil;
+    Comparer.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestNoAppendWithoutAMutableList;
+begin
+  AddColumn('aString');
+  Handle.Expression := 'ClassA.allInstances->select(aInteger > 1)';
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.AreEqual(2, FCore.RowCount, 'two and three');
+  Assert.IsFalse(FCore.CanAppend, 'a selection is no list to add to');
+  Assert.IsTrue(FCore.Append = nil, 'Append adds nothing');
+end;
+
+procedure TTestBoldGridCore.TestDeleteRowDeletesTheObject;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CanDeleteRow(1), 'a ClassA can be deleted');
+  Assert.IsFalse(FCore.CanDeleteRow(5), 'no row 5');
+  FCore.DeleteRow(1);
+  Display;
+  Assert.AreEqual(2, FCore.RowCount, 'its row is gone');
+  Assert.AreEqual('one,three', ColumnTexts(0), 'the others stay');
+  // A new object is freed when it is deleted, so it cannot be looked for
+  Assert.AreEqual(2, Handle.List.Count, 'and it is no longer in the extent');
+end;
+
+procedure TTestBoldGridCore.TestAnEditRightAfterARowChangeIsWritten;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.CurrentRow := 1;
+  Assert.IsTrue(FCore.RowsPending, 'the rows wait for the display queue after a row change');
+  FCore.SetCellText(0, 1, 'zwei');
+  Assert.AreEqual('zwei', ListObject(1).aString, 'the edit is written all the same');
+end;
+
+procedure TTestBoldGridCore.TestAnEditTypedBeforeARowChangeIsWrittenAfterIt;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.EditCell(0, 1, 'zwei');
+  FCore.CurrentRow := 2;
+  FCore.ApplyCell(0, 1);
+  Assert.AreEqual('zwei', ListObject(1).aString, 'what was typed is kept over the row change');
+end;
+
+procedure TTestBoldGridCore.TestACellCanBeEditedRightAfterARowChange;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.CurrentRow := 2;
+  Assert.IsTrue(FCore.CanEditCell(0, 2), 'the grid may open its editor at once');
+end;
+
+procedure TTestBoldGridCore.EditARowThatIsNotThere;
+begin
+  FCore.SetCellText(0, 5, 'lost');
+end;
+
+procedure TTestBoldGridCore.TestEditingARowThatIsNotThereRaises;
+begin
+  AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.WillRaise(EditARowThatIsNotThere, EBold, 'an edit that has nowhere to go raises');
 end;
 
 initialization
