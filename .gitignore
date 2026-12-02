@@ -85,3 +85,18 @@ examples/Compound/Invoicing/FMX/InvoicingFMX
 examples/Simple/ObjectSpace/MasterDetail/FMX/MasterDetailFMX
 Tools/ModelEditor/FMX/BoldDraftFMX
 *.selftest.txt
+
+# Project resource files: the build makes the .res of a .dproj (or .lpi) from
+# the project (main icon, version info, manifest) and rewrites it on every
+# build, so git does not keep them. The hand-made resource files under Source
+# (component bitmaps, the OCL parser tables) are kept, and so is the .res of a
+# program without a .dproj, which nothing makes; both are tracked, so these
+# lines do not touch them.
+*.res
+*.RES
+!Source/**/*.res
+!Source/**/*.RES
+Source/Propagator/BoldPropagator.res
+Source/Unassigned/Asta/AstaforBfD.res
+Source/Unassigned/BoldDataSetIPD4.res
+Source/Unassigned/BoldUMLModelEditorDebugger.res
