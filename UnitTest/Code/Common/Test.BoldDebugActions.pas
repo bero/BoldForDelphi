@@ -2,6 +2,7 @@
 
 interface
 
+{$IFDEF MSWINDOWS}
 uses
   BoldTestFramework;
 
@@ -18,8 +19,11 @@ type
     procedure TestLogFormActionShowsTheLogWindow;
     procedure TestLogActionShowsTheLogWindow;
   end;
+{$ENDIF}
 
 implementation
+
+{$IFDEF MSWINDOWS}
 
 uses
   Forms,
@@ -83,5 +87,7 @@ end;
 
 initialization
   BoldRegisterTest(TTestBoldDebugActions);
+
+{$ENDIF}
 
 end.
