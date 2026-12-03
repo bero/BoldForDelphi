@@ -2,7 +2,8 @@
 
 { Tests for TBoldGridCore, the framework-neutral part of the Bold-aware grids
   (#140): rows, cell texts, the current row and the handle's current element
-  both ways, and the changes it reports, without a form. Bold's display queue
+  both ways, the changes it reports, editing, and sorting and filtering
+  through the handle, without a form. Bold's display queue
   is run as an application's idle loop would run it. The Free Pascal runner
   has these fixtures too. }
 
@@ -32,15 +33,19 @@ type
     FRowsChanged: Integer;
     FCurrentRowChanged: Integer;
     FCellsChanged: string;
+    FSortChanged: Integer;
     function Handle: TBoldListHandle;
     function AddColumn(const AExpression: string): TBoldGridCoreColumn;
     procedure FreeColumn(AColumn: TBoldGridCoreColumn);
     function ListObject(AIndex: Integer): TClassA;
+    // The objects in the order they were made, whatever the grid shows
+    function MadeObject(AIndex: Integer): TClassA;
     function ColumnTexts(ACol: Integer): string;
     procedure Display;
     procedure CountRowsChanged(Sender: TObject);
     procedure CountCurrentRowChanged(Sender: TObject);
     procedure NoteCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
+    procedure CountSortChanged(Sender: TObject);
     procedure EditARowThatIsNotThere;
   protected
     procedure SetUp; override;
@@ -82,6 +87,28 @@ type
     procedure TestACellCanBeEditedRightAfterARowChange;
     // Never drop typed text without a word
     procedure TestEditingARowThatIsNotThereRaises;
+    // Sorting (#140 step 5)
+    procedure TestSortByAColumn;
+    procedure TestNumbersSortAsNumbers;
+    procedure TestToggleSortGoesAscendingDescendingOff;
+    procedure TestSortTiesKeepTheDesignerOrder;
+    procedure TestTheCurrentRowFollowsItsObjectWhenSorted;
+    procedure TestAnEditedValueSortsAgain;
+    procedure TestRemovingTheSortColumnTakesTheSortAway;
+    // Filtering
+    procedure TestFilterContainsIgnoringCase;
+    procedure TestFiltersOfTwoColumns;
+    procedure TestFilterAndTheDesignerFilter;
+    procedure TestAnEditedValueFiltersAgain;
+    // A new row while sorted or filtered
+    procedure TestANewRowStaysLastAndVisibleUntilLeft;
+    procedure TestANewRowSortsIntoPlaceWhenLeft;
+    procedure TestANewRowLeftThroughTheHandle;
+    procedure TestDeletingTheNewRow;
+    // Only on a TBoldListHandle, and the handle is given back
+    procedure TestNoSortWithoutAListHandle;
+    procedure TestFreeingTheCoreGivesTheHandleBackItsComparer;
+    procedure TestAFreedHandleWhileSorted;
   end;
 
 implementation
@@ -93,19 +120,47 @@ uses
   SysUtils,
   BoldDefs,
   BoldElements,
+  BoldSubscription,
   BoldSortedHandle,
+  BoldFilteredHandle,
+  BoldExpressionHandle,
+  BoldCursorHandle,
   BoldQueue;
 
 type
-  { Sorts by aString, descending }
+  { Sorts by aString, descending, and sorts again when it changes }
   TDescendingComparer = class(TBoldComparer)
   public
     function Compare(Item1, Item2: TBoldElement): Integer; override;
+    procedure Subscribe(boldElement: TBoldElement; Subscriber: TBoldSubscriber); override;
   end;
 
 function TDescendingComparer.Compare(Item1, Item2: TBoldElement): Integer;
 begin
   Result := CompareStr(TClassA(Item2).aString, TClassA(Item1).aString);
+end;
+
+procedure TDescendingComparer.Subscribe(boldElement: TBoldElement; Subscriber: TBoldSubscriber);
+begin
+  TClassA(boldElement).M_aString.DefaultSubscribe(Subscriber);
+end;
+
+type
+  { Passes every ClassA but the one with aInteger 2 }
+  TNotTwoFilter = class(TBoldFilter)
+  public
+    function Filter(Element: TBoldElement): Boolean; override;
+    procedure Subscribe(boldElement: TBoldElement; Subscriber: TBoldSubscriber); override;
+  end;
+
+function TNotTwoFilter.Filter(Element: TBoldElement): Boolean;
+begin
+  Result := TClassA(Element).aInteger <> 2;
+end;
+
+procedure TNotTwoFilter.Subscribe(boldElement: TBoldElement; Subscriber: TBoldSubscriber);
+begin
+  TClassA(boldElement).M_aInteger.DefaultSubscribe(Subscriber);
 end;
 
 const
@@ -129,11 +184,17 @@ begin
     Obj.aString := cNames[i];
     Obj.aInteger := i + 1;
   end;
+  // DUnitX runs every test on one fixture object, so the counters start again here
+  FRowsChanged := 0;
+  FCurrentRowChanged := 0;
+  FCellsChanged := '';
+  FSortChanged := 0;
   FColumns := TList.Create;
   FCore := TBoldGridCore.Create(nil);
   FCore.OnRowsChanged := CountRowsChanged;
   FCore.OnCurrentRowChanged := CountCurrentRowChanged;
   FCore.OnCellChanged := NoteCellChanged;
+  FCore.OnSortChanged := CountSortChanged;
 end;
 
 procedure TTestBoldGridCore.TearDown;
@@ -173,6 +234,12 @@ begin
   Result := Handle.List[AIndex] as TClassA;
 end;
 
+function TTestBoldGridCore.MadeObject(AIndex: Integer): TClassA;
+begin
+  // The list before the comparer and the filter
+  Result := Handle.MutableList[AIndex] as TClassA;
+end;
+
 { The texts of a column, comma separated, in the order of the rows }
 function TTestBoldGridCore.ColumnTexts(ACol: Integer): string;
 var
@@ -206,6 +273,11 @@ end;
 procedure TTestBoldGridCore.NoteCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
 begin
   FCellsChanged := FCellsChanged + Format('[%d,%d]', [ACol, ARow]);
+end;
+
+procedure TTestBoldGridCore.CountSortChanged(Sender: TObject);
+begin
+  Inc(FSortChanged);
 end;
 
 procedure TTestBoldGridCore.TestNoHandleNoRows;
@@ -598,6 +670,391 @@ begin
   FCore.BoldHandle := Handle;
   Display;
   Assert.WillRaise(EditARowThatIsNotThere, EBold, 'an edit that has nowhere to go raises');
+end;
+
+procedure TTestBoldGridCore.TestSortByAColumn;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CanSortAndFilter, 'a list handle can be sorted');
+  FCore.SortBy(Column, bsdAscending);
+  Display;
+  Assert.AreEqual('one,three,two', ColumnTexts(0), 'ascending');
+  Assert.IsTrue(Column.SortDirection = bsdAscending, 'the column knows it sorts');
+  FCore.SortBy(Column, bsdDescending);
+  Display;
+  Assert.AreEqual('two,three,one', ColumnTexts(0), 'descending');
+  Assert.AreEqual('two,three,one', ListObject(0).aString + ',' + ListObject(1).aString + ',' +
+    ListObject(2).aString, 'the handle''s list is sorted, not only the grid');
+end;
+
+procedure TTestBoldGridCore.TestNumbersSortAsNumbers;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  AddColumn('aString');
+  Column := AddColumn('aInteger');
+  MadeObject(0).aInteger := 10;
+  MadeObject(1).aInteger := 9;
+  MadeObject(2).aInteger := 100;
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdAscending);
+  Display;
+  Assert.AreEqual('9,10,100', ColumnTexts(1), 'as numbers, not as texts');
+end;
+
+procedure TTestBoldGridCore.TestToggleSortGoesAscendingDescendingOff;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.ToggleSort(Column);
+  Display;
+  Assert.AreEqual('one,three,two', ColumnTexts(0), 'first click: ascending');
+  FCore.ToggleSort(Column);
+  Display;
+  Assert.AreEqual('two,three,one', ColumnTexts(0), 'second click: descending');
+  FCore.ToggleSort(Column);
+  Display;
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'third click: the order of the list');
+  Assert.IsTrue(FCore.SortColumn = nil, 'no sort column');
+  Assert.IsTrue(Column.SortDirection = bsdNone, 'the column does not sort');
+  Assert.IsTrue(Handle.BoldComparer = nil, 'the handle has no comparer again');
+  Assert.IsFalse(FCore.SortsOrFiltersTheHandle, 'the grid has let go of the handle');
+  Assert.AreEqual(3, FSortChanged, 'the grid is told each time');
+end;
+
+procedure TTestBoldGridCore.TestSortTiesKeepTheDesignerOrder;
+var
+  Comparer: TDescendingComparer;
+  Column: TBoldGridCoreColumn;
+begin
+  MadeObject(0).aInteger := 1;
+  MadeObject(1).aInteger := 1;
+  MadeObject(2).aInteger := 2;
+  Comparer := TDescendingComparer.Create(nil);
+  try
+    Handle.BoldComparer := Comparer;
+    AddColumn('aString');
+    Column := AddColumn('aInteger');
+    FCore.BoldHandle := Handle;
+    Display;
+    Assert.AreEqual('two,three,one', ColumnTexts(0), 'the designer''s order');
+    FCore.SortBy(Column, bsdAscending);
+    Display;
+    Assert.AreEqual('two,one,three', ColumnTexts(0), 'by aInteger, the tie in the designer''s order');
+    FCore.SortBy(nil, bsdNone);
+    Display;
+    Assert.AreEqual('two,three,one', ColumnTexts(0), 'the designer''s order again');
+    Assert.IsTrue(Handle.BoldComparer = Comparer, 'with the designer''s comparer on the handle');
+  finally
+    Handle.BoldComparer := nil;
+    Comparer.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestTheCurrentRowFollowsItsObjectWhenSorted;
+var
+  Column: TBoldGridCoreColumn;
+  Two: TClassA;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Two := MadeObject(1);
+  FCore.CurrentRow := 1;
+  Display;
+  FCore.SortBy(Column, bsdDescending);
+  Display;
+  Assert.AreEqual(0, FCore.CurrentRow, 'two sorts first');
+  Assert.IsTrue(FCore.Element(FCore.CurrentRow) = Two, 'and stays the current row');
+  Assert.IsTrue(Handle.CurrentBoldObject = Two, 'and the handle''s current object');
+end;
+
+procedure TTestBoldGridCore.TestAnEditedValueSortsAgain;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdAscending);
+  Display;
+  MadeObject(0).aString := 'zz';
+  Display;
+  Assert.AreEqual('three,two,zz', ColumnTexts(0), 'the edited object sorts to its new place');
+end;
+
+procedure TTestBoldGridCore.TestRemovingTheSortColumnTakesTheSortAway;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  AddColumn('aInteger');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdDescending);
+  Display;
+  FreeColumn(Column);
+  Display;
+  Assert.IsTrue(FCore.SortColumn = nil, 'no sort column');
+  Assert.AreEqual('1,2,3', ColumnTexts(0), 'the order of the list');
+  Assert.IsTrue(Handle.BoldComparer = nil, 'the handle has no comparer again');
+end;
+
+procedure TTestBoldGridCore.TestFilterContainsIgnoringCase;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Column.FilterText := 'T';
+  Display;
+  Assert.AreEqual('two,three', ColumnTexts(0), 'the texts with a t, in the order of the list');
+  Column.FilterText := 'hRE';
+  Display;
+  Assert.AreEqual('three', ColumnTexts(0), 'anywhere in the text');
+  Column.FilterText := '';
+  Display;
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'an empty filter shows every row');
+  Assert.IsTrue(Handle.BoldFilter = nil, 'and the handle has no filter again');
+end;
+
+procedure TTestBoldGridCore.TestFiltersOfTwoColumns;
+var
+  Text, Number: TBoldGridCoreColumn;
+begin
+  Text := AddColumn('aString');
+  Number := AddColumn('aInteger');
+  FCore.BoldHandle := Handle;
+  Display;
+  Text.FilterText := 't';
+  Number.FilterText := '3';
+  Display;
+  Assert.AreEqual('three', ColumnTexts(0), 'a row shows when it passes both');
+  FCore.ClearFilters;
+  Display;
+  Assert.AreEqual(3, FCore.RowCount, 'ClearFilters shows every row');
+end;
+
+procedure TTestBoldGridCore.TestFilterAndTheDesignerFilter;
+var
+  Filter: TNotTwoFilter;
+  Column: TBoldGridCoreColumn;
+begin
+  Filter := TNotTwoFilter.Create(nil);
+  try
+    Handle.BoldFilter := Filter;
+    Column := AddColumn('aString');
+    FCore.BoldHandle := Handle;
+    Display;
+    Assert.AreEqual('one,three', ColumnTexts(0), 'the designer''s filter');
+    Column.FilterText := 'o';
+    Display;
+    Assert.AreEqual('one', ColumnTexts(0), 'two has an o but does not pass the designer''s filter');
+    Column.FilterText := '';
+    Display;
+    Assert.AreEqual('one,three', ColumnTexts(0), 'the designer''s filter alone again');
+    Assert.IsTrue(Handle.BoldFilter = Filter, 'which is on the handle again');
+  finally
+    Handle.BoldFilter := nil;
+    Filter.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestAnEditedValueFiltersAgain;
+var
+  Column: TBoldGridCoreColumn;
+  One, Two: TClassA;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  One := MadeObject(0);
+  Two := MadeObject(1);
+  Column.FilterText := 't';
+  Display;
+  Assert.AreEqual('two,three', ColumnTexts(0), 'filtered');
+  One.aString := 'ten';
+  Display;
+  Assert.AreEqual('ten,two,three', ColumnTexts(0), 'an object that passes now shows');
+  Two.aString := 'zwei';
+  Display;
+  Assert.AreEqual('ten,three', ColumnTexts(0), 'an object that no longer passes is gone');
+end;
+
+procedure TTestBoldGridCore.TestANewRowStaysLastAndVisibleUntilLeft;
+var
+  Column: TBoldGridCoreColumn;
+  Added: TClassA;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdAscending);
+  Column.FilterText := 'o';
+  Display;
+  Assert.AreEqual('one,two', ColumnTexts(0), 'sorted and filtered');
+  Added := FCore.Append as TClassA;
+  Display;
+  Assert.AreEqual(3, FCore.RowCount, 'the new row shows, empty as it is');
+  Assert.IsTrue(FCore.Element(2) = Added, 'last');
+  Assert.AreEqual(2, FCore.CurrentRow, 'and current');
+  Added.aString := 'aaa';
+  Display;
+  Assert.AreEqual('one,two,aaa', ColumnTexts(0), 'still last and shown, though it sorts first and has no o');
+  FCore.CurrentRow := 0;
+  Display;
+  Assert.AreEqual('one,two', ColumnTexts(0), 'left: it is filtered like the others');
+end;
+
+procedure TTestBoldGridCore.TestANewRowSortsIntoPlaceWhenLeft;
+var
+  Column: TBoldGridCoreColumn;
+  Added: TClassA;
+  Three: TClassA;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  Three := MadeObject(2);
+  FCore.SortBy(Column, bsdAscending);
+  Display;
+  Added := FCore.Append as TClassA;
+  Display;
+  Added.aString := 'four';
+  Display;
+  Assert.AreEqual('one,three,two,four', ColumnTexts(0), 'the new row stays last');
+  FCore.CurrentRow := 1;
+  Display;
+  Assert.AreEqual('four,one,three,two', ColumnTexts(0), 'left: it sorts into its place');
+  Assert.IsTrue(FCore.Element(FCore.CurrentRow) = Three, 'the row chosen stays current');
+end;
+
+procedure TTestBoldGridCore.TestANewRowLeftThroughTheHandle;
+var
+  Comparer: TDescendingComparer;
+  Added: TClassA;
+begin
+  Comparer := TDescendingComparer.Create(nil);
+  try
+    Handle.BoldComparer := Comparer;
+    AddColumn('aString');
+    FCore.BoldHandle := Handle;
+    Display;
+    Added := FCore.Append as TClassA;
+    Display;
+    Added.aString := 'zz';
+    Display;
+    Assert.AreEqual('two,three,one,zz', ColumnTexts(0), 'sorted by the designer: the new row stays last');
+    Handle.CurrentIndex := 0;
+    Display;
+    Assert.AreEqual('zz,two,three,one', ColumnTexts(0), 'left through the handle: it sorts into its place');
+    // While the rows were shown the grid's comparer stayed; the next change
+    // of the sort gives the handle back the designer's
+    FCore.SortBy(nil, bsdNone);
+    Assert.IsTrue(Handle.BoldComparer = Comparer, 'the designer''s comparer is back');
+  finally
+    Handle.BoldComparer := nil;
+    Comparer.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestDeletingTheNewRow;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdDescending);
+  Display;
+  FCore.Append;
+  Display;
+  Assert.AreEqual(4, FCore.RowCount, 'the new row');
+  FCore.DeleteRow(FCore.CurrentRow);
+  Display;
+  Assert.AreEqual('two,three,one', ColumnTexts(0), 'gone, the others sorted');
+end;
+
+procedure TTestBoldGridCore.TestNoSortWithoutAListHandle;
+var
+  Expression: TBoldExpressionHandle;
+  Cursor: TBoldCursorHandle;
+  Column: TBoldGridCoreColumn;
+begin
+  Expression := TBoldExpressionHandle.Create(nil);
+  Cursor := TBoldCursorHandle.Create(nil);
+  try
+    Expression.RootHandle := FDataModule.BoldSystemHandle1;
+    Expression.Expression := 'ClassA.allInstances';
+    Cursor.RootHandle := Expression;
+    Column := AddColumn('aString');
+    FCore.BoldHandle := Cursor;
+    Display;
+    Assert.AreEqual(3, FCore.RowCount, 'the rows of a cursor handle');
+    Assert.IsFalse(FCore.CanSortAndFilter, 'which is no list handle');
+    FCore.SortBy(Column, bsdDescending);
+    Column.FilterText := 'one';
+    Display;
+    Assert.AreEqual('one,two,three', ColumnTexts(0), 'the rows stay as the handle has them');
+    Assert.IsFalse(FCore.SortsOrFiltersTheHandle, 'nothing was put on the handle');
+  finally
+    FCore.BoldHandle := nil;
+    Cursor.Free;
+    Expression.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestFreeingTheCoreGivesTheHandleBackItsComparer;
+var
+  Comparer: TDescendingComparer;
+  Column: TBoldGridCoreColumn;
+begin
+  Comparer := TDescendingComparer.Create(nil);
+  try
+    Handle.BoldComparer := Comparer;
+    Column := AddColumn('aString');
+    FCore.BoldHandle := Handle;
+    Display;
+    FCore.SortBy(Column, bsdAscending);
+    Column.FilterText := 'o';
+    Display;
+    Assert.IsTrue(Handle.BoldComparer <> Comparer, 'the grid''s comparer is on the handle');
+    FreeAndNil(FCore);
+    Assert.IsTrue(Handle.BoldComparer = Comparer, 'freeing the grid gives the handle its comparer back');
+    Assert.IsTrue(Handle.BoldFilter = nil, 'and no filter, as it had');
+    Assert.AreEqual('two', ListObject(0).aString, 'the handle sorts by it');
+  finally
+    Handle.BoldComparer := nil;
+    Comparer.Free;
+  end;
+end;
+
+procedure TTestBoldGridCore.TestAFreedHandleWhileSorted;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  Column := AddColumn('aString');
+  FCore.BoldHandle := Handle;
+  Display;
+  FCore.SortBy(Column, bsdAscending);
+  Column.FilterText := 'o';
+  Display;
+  FDataModule.BoldListHandle1.Free;
+  Display;
+  Assert.IsTrue(FCore.BoldHandle = nil, 'the core lets go of the freed handle');
+  Assert.IsFalse(FCore.SortsOrFiltersTheHandle, 'and of sorting it');
+  Column.FilterText := '';
+  FCore.SortBy(nil, bsdNone);
+  Assert.AreEqual(0, FCore.RowCount, 'no rows, and nothing broke');
 end;
 
 initialization

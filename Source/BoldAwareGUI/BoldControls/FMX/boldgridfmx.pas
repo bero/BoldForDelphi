@@ -20,14 +20,22 @@ unit BoldGridFMX;
   DeleteRow add and delete objects; the grid has no keys or buttons for them,
   so a form calls them, from a navigator or a menu.
 
-  Sorting and the filter row come in the next step (#140). }
+  Sorting and filtering, on a TBoldListHandle: a click on a column's header
+  sorts by it ascending, a second click descending, a third takes the sort
+  away (TGridOption.HeaderClick turns header clicks off). An arrow in the
+  header shows the sort column and its direction. A column's FilterText
+  shows only the rows whose text in that column contains it. The core does
+  both through the handle; see BoldGridCore. }
 
 interface
 
 uses
   System.Classes,
+  System.Types,
+  System.UITypes,
   System.Rtti,
   FMX.Types,
+  FMX.Graphics,
   FMX.Controls,
   FMX.Controls.Model,
   FMX.Grid,
@@ -50,14 +58,23 @@ type
     function IsColumnOf(ACore: TBoldGridCore): Boolean;
     function GetBoldProperties: TBoldStringFollowerController;
     procedure SetBoldProperties(Value: TBoldStringFollowerController);
+    function GetFilterText: string;
+    procedure SetFilterText(const Value: string);
+    function GetSortDirection: TBoldGridSortDirection;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     { The selected cell of this column can be edited }
     function CanEdit: Boolean; override;
     property CoreColumn: TBoldGridCoreColumn read fCoreColumn;
+    { The direction the grid sorts by this column in, bsdNone when it does
+      not sort by it }
+    property SortDirection: TBoldGridSortDirection read GetSortDirection;
   published
     property BoldProperties: TBoldStringFollowerController read GetBoldProperties write SetBoldProperties;
+    { Only rows whose text in this column contains it are shown,
+      case-insensitive; '' shows every row }
+    property FilterText: string read GetFilterText write SetFilterText;
   end;
 
   { The model of TBoldGridFMX: the cells' values come from the grid's core,
@@ -79,6 +96,8 @@ type
     fCore: TBoldGridCore;
     // The grid is moving its selection to the core's current row
     fFollowingCore: Boolean;
+    fOnHeaderClick: THeaderClick;
+    fOnDrawColumnHeader: TDrawColumnHeaderEvent;
     function GetBoldHandle: TBoldAbstractListHandle;
     procedure SetBoldHandle(Value: TBoldAbstractListHandle);
     function GetBoldProperties: TBoldListAsFollowerListController;
@@ -87,9 +106,15 @@ type
     procedure CoreRowsChanged(Sender: TObject);
     procedure CoreCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
     procedure CoreCurrentRowChanged(Sender: TObject);
+    procedure CoreSortChanged(Sender: TObject);
+    procedure ModelHeaderClick(Column: TColumn);
+    procedure ModelDrawColumnHeader(Sender: TObject; const Canvas: TCanvas; const Column: TColumn;
+      const Bounds: TRectF);
+    function HeaderTextColor(AColumn: TColumn): TAlphaColor;
   protected
     function DefineModelClass: TDataModelClass; override;
     function GetDefaultStyleLookupName: string; override;
+    procedure Loaded; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -106,6 +131,10 @@ type
     function CanDeleteRow(ARow: Integer): Boolean;
     { Deletes the object of the row }
     procedure DeleteRow(ARow: Integer);
+    { Sorts the rows by the column; bsdNone takes the sort away }
+    procedure SortBy(AColumn: TBoldGridColumnFMX; ADirection: TBoldGridSortDirection);
+    { Empties the FilterText of every column }
+    procedure ClearFilters;
     property Core: TBoldGridCore read fCore;
   published
     property BoldHandle: TBoldAbstractListHandle read GetBoldHandle write SetBoldHandle;
@@ -154,9 +183,11 @@ type
 
     property OnApplyStyleLookup;
     property OnFreeStyle;
-    property OnHeaderClick;
+    { Called after the grid has sorted by the column clicked }
+    property OnHeaderClick: THeaderClick read fOnHeaderClick write fOnHeaderClick;
     property OnColumnMoved;
-    property OnDrawColumnHeader;
+    { Called before the grid draws its sort arrow over the header }
+    property OnDrawColumnHeader: TDrawColumnHeaderEvent read fOnDrawColumnHeader write fOnDrawColumnHeader;
     property OnSelectCell;
     property OnSelChanged;
     property OnDrawColumnBackground;
@@ -175,7 +206,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.Math.Vectors,
+  FMX.Grid.Style;
 
 { TBoldGridColumnFMX }
 
@@ -213,6 +246,21 @@ end;
 procedure TBoldGridColumnFMX.SetBoldProperties(Value: TBoldStringFollowerController);
 begin
   fCoreColumn.BoldProperties := Value;
+end;
+
+function TBoldGridColumnFMX.GetFilterText: string;
+begin
+  Result := fCoreColumn.FilterText;
+end;
+
+procedure TBoldGridColumnFMX.SetFilterText(const Value: string);
+begin
+  fCoreColumn.FilterText := Value;
+end;
+
+function TBoldGridColumnFMX.GetSortDirection: TBoldGridSortDirection;
+begin
+  Result := fCoreColumn.SortDirection;
 end;
 
 { TBoldGridModelFMX }
@@ -289,6 +337,10 @@ begin
   fCore.OnRowsChanged := CoreRowsChanged;
   fCore.OnCellChanged := CoreCellChanged;
   fCore.OnCurrentRowChanged := CoreCurrentRowChanged;
+  fCore.OnSortChanged := CoreSortChanged;
+  // The grid's own handlers; the published events are called from them
+  Model.OnHeaderClick := ModelHeaderClick;
+  Model.OnDrawColumnHeader := ModelDrawColumnHeader;
   // The rows come from the handle
   RowCount := 0;
 end;
@@ -308,6 +360,13 @@ end;
 function TBoldGridFMX.GetDefaultStyleLookupName: string;
 begin
   Result := 'gridstyle';
+end;
+
+procedure TBoldGridFMX.Loaded;
+begin
+  inherited;
+  // The handle and the columns' filters were read in any order
+  fCore.Loaded;
 end;
 
 function TBoldGridFMX.GetBoldHandle: TBoldAbstractListHandle;
@@ -363,6 +422,19 @@ begin
   fCore.DeleteRow(ARow);
 end;
 
+procedure TBoldGridFMX.SortBy(AColumn: TBoldGridColumnFMX; ADirection: TBoldGridSortDirection);
+begin
+  if Assigned(AColumn) then
+    fCore.SortBy(AColumn.CoreColumn, ADirection)
+  else
+    fCore.SortBy(nil, bsdNone);
+end;
+
+procedure TBoldGridFMX.ClearFilters;
+begin
+  fCore.ClearFilters;
+end;
+
 { The index in the grid of the column with that index in the core, -1 when
   it has none }
 function TBoldGridFMX.ColumnIndexOf(ACoreIndex: Integer): Integer;
@@ -405,6 +477,88 @@ begin
   finally
     fFollowingCore := False;
   end;
+end;
+
+{ The arrows in the header show the new sort column; the rows come when Bold
+  shows them }
+procedure TBoldGridFMX.CoreSortChanged(Sender: TObject);
+begin
+  Repaint;
+end;
+
+procedure TBoldGridFMX.ModelHeaderClick(Column: TColumn);
+begin
+  if (Column is TBoldGridColumnFMX) and TBoldGridColumnFMX(Column).IsColumnOf(fCore) and
+     fCore.CanSortAndFilter then
+    fCore.ToggleSort(TBoldGridColumnFMX(Column).CoreColumn);
+  if Assigned(fOnHeaderClick) then
+    fOnHeaderClick(Column);
+end;
+
+{ The colour of the header's text in the grid's style }
+function TBoldGridFMX.HeaderTextColor(AColumn: TColumn): TAlphaColor;
+var
+  StyledGrid: TStyledGrid;
+  i: Integer;
+begin
+  if Presentation is TStyledGrid then
+  begin
+    StyledGrid := TStyledGrid(Presentation);
+    for i := 0 to StyledGrid.HeaderItemCount - 1 do
+      if StyledGrid.HeaderItem[i].Column = AColumn then
+        Exit(StyledGrid.HeaderItem[i].ResultingTextSettings.FontColor);
+  end;
+  Result := TextSettings.FontColor;
+end;
+
+{ A small triangle at the right of the header: up when ascending, down when
+  descending }
+procedure DrawSortArrow(const ACanvas: TCanvas; const ABounds: TRectF;
+  ADirection: TBoldGridSortDirection; AColor: TAlphaColor);
+const
+  cWidth = 8;
+  cHeight = 4;
+  cMargin = 6;
+var
+  Arrow: TPolygon;
+  X, Y, Tip, Base: Single;
+  State: TCanvasSaveState;
+begin
+  if (ADirection = bsdNone) or (ABounds.Width < 2 * cWidth) then
+    Exit;
+  X := ABounds.Right - cMargin - cWidth;
+  Y := (ABounds.Top + ABounds.Bottom) / 2;
+  if ADirection = bsdAscending then
+  begin
+    Tip := Y - cHeight / 2;
+    Base := Y + cHeight / 2;
+  end
+  else
+  begin
+    Tip := Y + cHeight / 2;
+    Base := Y - cHeight / 2;
+  end;
+  SetLength(Arrow, 3);
+  Arrow[0] := TPointF.Create(X, Base);
+  Arrow[1] := TPointF.Create(X + cWidth, Base);
+  Arrow[2] := TPointF.Create(X + cWidth / 2, Tip);
+  State := ACanvas.SaveState;
+  try
+    ACanvas.Fill.Kind := TBrushKind.Solid;
+    ACanvas.Fill.Color := AColor;
+    ACanvas.FillPolygon(Arrow, 1);
+  finally
+    ACanvas.RestoreState(State);
+  end;
+end;
+
+procedure TBoldGridFMX.ModelDrawColumnHeader(Sender: TObject; const Canvas: TCanvas;
+  const Column: TColumn; const Bounds: TRectF);
+begin
+  if Assigned(fOnDrawColumnHeader) then
+    fOnDrawColumnHeader(Sender, Canvas, Column, Bounds);
+  if (Column is TBoldGridColumnFMX) and TBoldGridColumnFMX(Column).IsColumnOf(fCore) then
+    DrawSortArrow(Canvas, Bounds, TBoldGridColumnFMX(Column).SortDirection, HeaderTextColor(Column));
 end;
 
 end.

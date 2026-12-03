@@ -18,6 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   ApplyCell, DiscardCell, SetCellText), and appends and deletes rows. All of it goes through Bold's followers, as in the
   VCL `TBoldGrid`. It is the base of the FMX grid (#140) and the coming LCL
   grid (#141); no VCL, FMX or LCL unit, tested in both suites without a form.
+  On a `TBoldListHandle` it sorts by a column (`SortBy`, `ToggleSort`:
+  ascending, descending, off) and filters on each column's `FilterText`
+  (contains, case-insensitive). Both go through the handle: while the grid
+  sorts or filters, its own `TBoldComparer` and `TBoldFilter` are on the
+  handle and call the ones that were there before, which come back when the
+  grid stops. Ties keep that comparer's order, then the list's; numbers and
+  dates sort as values, nulls first. An edited value sorts and filters again.
+  A row added by `Append` stays last and visible until another row is
+  current.
 - `TBoldGridFMX` (`Source/BoldAwareGUI/BoldControls/FMX/boldgridfmx.pas`,
   #140), a Bold-aware grid for FireMonkey on `TBoldGridCore`: an FMX
   `TCustomGrid` whose model takes the cells' values from the core, with
@@ -25,7 +34,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `BoldProperties`. The selected row and the handle's current element follow
   each other. A cell whose expression can be written to can be edited, and
   `Append` and `DeleteRow` add and delete objects (through the handle's
-  `MutableList`, so also on a sorted or filtered handle). Sorting, the filter
+  `MutableList`, so also on a sorted or filtered handle). A click on a
+  column's header sorts by it (ascending, descending, off) and an arrow in
+  the header shows it; a column's `FilterText` filters the rows. The filter
   row and the designer come next. Its tests are in a new DUnitX program for Bold's FMX
   controls, `UnitTest/FMX/UnitTestFMX`, which uses FMX and not the VCL.
 - `BoldExceptionTrace` (`Source/Common/Logging`, #130): an exception with its
@@ -288,6 +299,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows no system "Bad Image" message box.
 
 ### Changed
+- `TBoldListHandle.BoldFilter`: assigning the filter the handle already has
+  filters the list again, as assigning the same `BoldComparer` sorts it
+  again; before, it did nothing. A filter whose condition changed can be
+  applied that way (#140, the column filters of the Bold grids).
 - The Free Pascal builds compile Bold without warnings; a clean build of the
   test program had 2684. 2633 of them were four kinds that `bold.inc` now
   switches off for Free Pascal, saying why: the implicit string conversions

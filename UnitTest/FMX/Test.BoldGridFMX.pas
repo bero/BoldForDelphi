@@ -2,7 +2,8 @@
 
 { DUnitX tests for TBoldGridFMX, the Bold-aware FMX grid (#140), through its
   model: the values of the cells, the number of rows, the selected row and
-  the handle's current element both ways. The grid is never shown; Bold's
+  the handle's current element both ways, editing, header clicks that sort
+  and column filters. The grid is never shown; Bold's
   display queue is run as an application's idle loop would run it. The
   framework-neutral part, TBoldGridCore, has its own tests in both suites
   (Test.BoldGridCore). }
@@ -11,8 +12,10 @@ interface
 
 uses
   System.Classes,
+  FMX.Grid,
   BoldTestFramework,
   BoldListHandle,
+  BoldGridCore,
   BoldGridFMX,
   // TestModel1 before jehoBCBoldTest: both declare TClassA, and the
   // unqualified TClassA here is jehoBCBoldTest's (the later unit wins)
@@ -26,11 +29,14 @@ type
   private
     FDataModule: TjehodmBoldTest;
     FGrid: TBoldGridFMX;
+    FHeaderClicks: string;
     function Handle: TBoldListHandle;
     function ListObject(AIndex: Integer): TClassA;
     function CellText(ACol, ARow: Integer): string;
     function ColumnTexts(ACol: Integer): string;
     procedure Display;
+    procedure NoteHeaderClick(Column: TColumn);
+    function GridColumn(AIndex: Integer): TBoldGridColumnFMX;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -49,14 +55,15 @@ type
     procedure TestOnlyAMemberCanBeEdited;
     procedure TestAppendSelectsTheNewRow;
     procedure TestDeleteRowDeletesTheObject;
+    // Sorting and filtering (#140 step 5)
+    procedure TestHeaderClicksSortAscendingDescendingOff;
+    procedure TestAColumnFilterShowsTheRowsThatContainIt;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  // TCustomGrid's RowCount, ColumnCount and Row are inlined from it
-  FMX.Grid,
   BoldQueue;
 
 const
@@ -125,6 +132,16 @@ end;
 procedure TTestBoldGridFMX.Display;
 begin
   TBoldQueueable.DisplayAll;
+end;
+
+procedure TTestBoldGridFMX.NoteHeaderClick(Column: TColumn);
+begin
+  FHeaderClicks := FHeaderClicks + '[' + Column.Header + ']';
+end;
+
+function TTestBoldGridFMX.GridColumn(AIndex: Integer): TBoldGridColumnFMX;
+begin
+  Result := FGrid.Columns[AIndex] as TBoldGridColumnFMX;
 end;
 
 procedure TTestBoldGridFMX.TestColumnsAreTheCoresColumns;
@@ -261,6 +278,40 @@ begin
   Display;
   Assert.AreEqual(2, FGrid.RowCount, 'its row is gone');
   Assert.AreEqual('one,three', ColumnTexts(0), 'the others stay');
+end;
+
+{ A click on a header reaches the model's OnHeaderClick, as TGridHeaderItem.Click calls it }
+procedure TTestBoldGridFMX.TestHeaderClicksSortAscendingDescendingOff;
+begin
+  FGrid.OnHeaderClick := NoteHeaderClick;
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.Model.OnHeaderClick(FGrid.Columns[0]);
+  Display;
+  Assert.AreEqual('one,three,two', ColumnTexts(0), 'first click: ascending');
+  Assert.IsTrue(GridColumn(0).SortDirection = bsdAscending, 'the column shows it');
+  FGrid.Model.OnHeaderClick(FGrid.Columns[0]);
+  Display;
+  Assert.AreEqual('two,three,one', ColumnTexts(0), 'second click: descending');
+  FGrid.Model.OnHeaderClick(FGrid.Columns[0]);
+  Display;
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'third click: the order of the list');
+  Assert.IsTrue(GridColumn(0).SortDirection = bsdNone, 'no column sorts');
+  Assert.AreEqual('[String][String][String]', FHeaderClicks, 'the form''s OnHeaderClick is called for each');
+end;
+
+procedure TTestBoldGridFMX.TestAColumnFilterShowsTheRowsThatContainIt;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  GridColumn(0).FilterText := 'T';
+  Display;
+  Assert.AreEqual(2, FGrid.RowCount, 'two rows have a t');
+  Assert.AreEqual('two,three', ColumnTexts(0), 'these');
+  Assert.AreEqual('2,3', ColumnTexts(1), 'with their other cells');
+  FGrid.ClearFilters;
+  Display;
+  Assert.AreEqual(3, FGrid.RowCount, 'every row again');
 end;
 
 initialization

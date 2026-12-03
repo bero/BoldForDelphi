@@ -84,6 +84,7 @@ uses
 
 type
   THackSortedHandle = class(TBoldSortedHandle);
+  THackFilteredHandle = class(TBoldFilteredHandle);
 
 {---TBoldListHandle---}
 constructor TBoldListHandle.Create(Owner: TComponent);
@@ -198,8 +199,14 @@ end;
 
 procedure TBoldListHandle.SetFilter(Value: TBoldFilter);
 begin
+  // The same filter again filters again, as the same comparer sorts again:
+  // its condition may have changed (#140, the column filters of a grid)
   if Value = BoldFilter then
+  begin
+    if Assigned(fFilterHandle) then
+      THackFilteredHandle(fFilterHandle).MarkSubscriptionOutOfdate;
     Exit;
+  end;
   if Value = nil then
   begin
     if Assigned(fFilterHandle) then

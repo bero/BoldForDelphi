@@ -27,6 +27,10 @@ type
     function CompareNothing(Item1, Item2: TBoldElement): Integer;
     function PassAll(Element: TBoldElement): Boolean;
     procedure CheckMutableList(ASort, AFilter: Boolean);
+  private
+    // TestAssigningTheSameFilterAgainFiltersAgain
+    FPassNone: Boolean;
+    function PassUnlessNone(Element: TBoldElement): Boolean;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -59,6 +63,11 @@ type
     procedure TestMutableListWithAComparerIsTheListBeforeIt;
     procedure TestMutableListWithAFilterIsTheListBeforeIt;
     procedure TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
+
+    // Assigning the same comparer again sorts again; the same filter again
+    // filters again, so that a filter whose condition changed can be applied
+    // (#140: the column filters of the Bold grids)
+    procedure TestAssigningTheSameFilterAgainFiltersAgain;
   end;
 
 implementation
@@ -288,6 +297,11 @@ begin
   Result := True;
 end;
 
+function TTestBoldListHandle.PassUnlessNone(Element: TBoldElement): Boolean;
+begin
+  Result := not FPassNone;
+end;
+
 procedure TTestBoldListHandle.CheckMutableList(ASort, AFilter: Boolean);
 var
   Comparer: TBoldComparer;
@@ -342,6 +356,27 @@ end;
 procedure TTestBoldListHandle.TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
 begin
   CheckMutableList(True, True);
+end;
+
+procedure TTestBoldListHandle.TestAssigningTheSameFilterAgainFiltersAgain;
+var
+  Filter: TBoldFilter;
+begin
+  TClassA.Create(GetSystem);
+  TClassA.Create(GetSystem);
+  Filter := TBoldFilter.Create(nil);
+  try
+    Filter.OnFilter := PassUnlessNone;
+    GetListHandle.BoldFilter := Filter;
+    Assert.AreEqual(2, GetListHandle.Count, 'the filter passes both');
+    FPassNone := True;
+    Assert.AreEqual(2, GetListHandle.Count, 'a changed condition alone does not filter again');
+    GetListHandle.BoldFilter := Filter;
+    Assert.AreEqual(0, GetListHandle.Count, 'assigning the same filter again does');
+  finally
+    GetListHandle.BoldFilter := nil;
+    Filter.Free;
+  end;
 end;
 
 initialization
