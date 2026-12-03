@@ -30,7 +30,12 @@ unit BoldGridFMX;
   away (TGridOption.HeaderClick turns header clicks off). An arrow in the
   header shows the sort column and its direction. A column's FilterText
   shows only the rows whose text in that column contains it. The core does
-  both through the handle; see BoldGridCore. }
+  both through the handle; see BoldGridCore.
+
+  The filter row (FilterRow) is an edit per column under the header, inside
+  the header: what is typed in it is the column's FilterText, filtered as it
+  is typed. TStyledBoldGridFMX, the grid's presentation, is FMX's styled
+  grid with that row. }
 
 interface
 
@@ -39,11 +44,16 @@ uses
   System.Types,
   System.UITypes,
   System.Rtti,
+  System.Generics.Collections,
   FMX.Types,
   FMX.Graphics,
   FMX.Controls,
   FMX.Controls.Model,
+  FMX.Header,
+  FMX.Edit,
+  FMX.Layouts,
   FMX.Grid,
+  FMX.Grid.Style,
   BoldElements,
   BoldControlPack,
   BoldStringControlPack,
@@ -53,6 +63,7 @@ uses
 
 type
   TBoldGridFMX = class;
+  TStyledBoldGridFMX = class;
 
   { A column of TBoldGridFMX: the OCL expression of its cells is in
     BoldProperties. The column exists, with its expression, before the grid
@@ -102,6 +113,7 @@ type
     fCore: TBoldGridCore;
     // The grid is moving its selection to the core's current row
     fFollowingCore: Boolean;
+    fFilterRow: Boolean;
     fOnHeaderClick: THeaderClick;
     fOnDrawColumnHeader: TDrawColumnHeaderEvent;
     function GetBoldHandle: TBoldAbstractListHandle;
@@ -113,6 +125,9 @@ type
     procedure CoreCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
     procedure CoreCurrentRowChanged(Sender: TObject);
     procedure CoreSortChanged(Sender: TObject);
+    procedure CoreFilterChanged(Sender: TObject);
+    procedure SetFilterRow(Value: Boolean);
+    function StyledBoldGrid: TStyledBoldGridFMX;
     procedure ModelHeaderClick(Column: TColumn);
     procedure ModelDrawColumnHeader(Sender: TObject; const Canvas: TCanvas; const Column: TColumn;
       const Bounds: TRectF);
@@ -142,10 +157,17 @@ type
     procedure SortBy(AColumn: TBoldGridColumnFMX; ADirection: TBoldGridSortDirection);
     { Empties the FilterText of every column }
     procedure ClearFilters;
+    { The edit of the column in the filter row; nil when the row is not
+      shown, or the grid has no style yet }
+    function FilterEdit(AColumn: TBoldGridColumnFMX): TEdit;
     property Core: TBoldGridCore read fCore;
   published
     property BoldHandle: TBoldAbstractListHandle read GetBoldHandle write SetBoldHandle;
     property BoldProperties: TBoldListAsFollowerListController read GetBoldProperties write SetBoldProperties;
+    { An edit per column under the header, for the column's FilterText. Its
+      edits are disabled when the rows cannot be filtered (no
+      TBoldListHandle, or design time). }
+    property FilterRow: Boolean read fFilterRow write SetFilterRow default True;
 
     property Anchors;
     property Align;
@@ -210,14 +232,58 @@ type
     property OnDragEnd;
   end;
 
+  { The presentation of TBoldGridFMX: FMX's styled grid with the filter row.
+    THeader lays out its items in the header less its Padding, and nothing
+    else; the filter row is a band in the Padding.Bottom it adds to the
+    header, with an edit under each header item. The edits are placed again
+    before the grid paints its children, so they follow every change FMX
+    makes to the header: column widths, moved, added or removed columns, and
+    the horizontal scroll. }
+  TStyledBoldGridFMX = class(TStyledGrid)
+  private
+    fHeader: THeader;
+    // The style's own height and bottom padding of the header
+    fHeaderHeight: Single;
+    fHeaderPaddingBottom: Single;
+    fFilterBand: TLayout;
+    fFilterEdits: TList<TEdit>;
+    // Text set from the column, not typed
+    fSettingFilterText: Boolean;
+    function BoldGrid: TBoldGridFMX;
+    function FilterRowShown: Boolean;
+    function NewFilterEdit: TEdit;
+    procedure FreeFilterBand;
+    function ColumnOfEdit(AEdit: TEdit): TBoldGridColumnFMX;
+    procedure FilterEditChangeTracking(Sender: TObject);
+  protected
+    procedure ApplyStyle; override;
+    procedure FreeStyle; override;
+    procedure PaintChildren; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    { Shows or hides the filter row as the grid's FilterRow says }
+    procedure UpdateFilterRow;
+    { Places the edits under the header items, and shows each column's
+      FilterText in its edit unless the edit is being typed in }
+    procedure LayoutFilterRow;
+    { The edit of the column, nil when the filter row is not shown }
+    function FilterEdit(AColumn: TColumn): TEdit;
+  end;
+
 implementation
 
 uses
   System.SysUtils,
+  System.Math,
   System.Math.Vectors,
   FMX.Presentation.Factory,
-  // Registers the styled grid presentation for TCustomGrid
-  FMX.Grid.Style;
+  FMX.Presentation.Style;
+
+const
+  // An edit of the filter row, and the space around it
+  cFilterEditHeight = 22;
+  cFilterEditMargin = 2;
 
 { TBoldGridColumnFMX }
 
@@ -354,6 +420,8 @@ begin
   fCore.OnCellChanged := CoreCellChanged;
   fCore.OnCurrentRowChanged := CoreCurrentRowChanged;
   fCore.OnSortChanged := CoreSortChanged;
+  fCore.OnFilterChanged := CoreFilterChanged;
+  fFilterRow := True;
   // The grid's own handlers; the published events are called from them
   Model.OnHeaderClick := ModelHeaderClick;
   Model.OnDrawColumnHeader := ModelDrawColumnHeader;
@@ -373,13 +441,16 @@ begin
   Result := TBoldGridModelFMX;
 end;
 
-{ FMX finds a control's presentation by the name of its class, and
-  FMX.Grid.Style registers the styled grid for TCustomGrid, TGrid and
-  TStringGrid only: without this, a form shows an error text instead of the
-  grid. TCustomGrid's name also serves a class derived from this one. }
+{ FMX finds a control's presentation by a name made from its class. This
+  unit registers TStyledBoldGridFMX under TBoldGridFMX's name, which also
+  serves a class derived from TBoldGridFMX; any other control type gets
+  what FMX has for TCustomGrid. }
 function TBoldGridFMX.DefinePresentationName: string;
 begin
-  Result := TPresentationProxyFactory.GeneratePresentationName(TCustomGrid, ControlType);
+  if ControlType = TControlType.Styled then
+    Result := TPresentationProxyFactory.GeneratePresentationName(TBoldGridFMX, ControlType)
+  else
+    Result := TPresentationProxyFactory.GeneratePresentationName(TCustomGrid, ControlType);
 end;
 
 function TBoldGridFMX.GetDefaultStyleLookupName: string;
@@ -460,6 +531,38 @@ begin
   fCore.ClearFilters;
 end;
 
+function TBoldGridFMX.StyledBoldGrid: TStyledBoldGridFMX;
+begin
+  if Presentation is TStyledBoldGridFMX then
+    Result := TStyledBoldGridFMX(Presentation)
+  else
+    Result := nil;
+end;
+
+function TBoldGridFMX.FilterEdit(AColumn: TBoldGridColumnFMX): TEdit;
+begin
+  if StyledBoldGrid <> nil then
+    Result := StyledBoldGrid.FilterEdit(AColumn)
+  else
+    Result := nil;
+end;
+
+procedure TBoldGridFMX.SetFilterRow(Value: Boolean);
+begin
+  if Value = fFilterRow then
+    Exit;
+  fFilterRow := Value;
+  if StyledBoldGrid <> nil then
+    StyledBoldGrid.UpdateFilterRow;
+end;
+
+{ A FilterText set in code shows in the filter row }
+procedure TBoldGridFMX.CoreFilterChanged(Sender: TObject);
+begin
+  if StyledBoldGrid <> nil then
+    StyledBoldGrid.LayoutFilterRow;
+end;
+
 { The index in the grid of the column with that index in the core, -1 when
   it has none }
 function TBoldGridFMX.ColumnIndexOf(ACoreIndex: Integer): Integer;
@@ -529,8 +632,9 @@ begin
   if Presentation is TStyledGrid then
   begin
     StyledGrid := TStyledGrid(Presentation);
+    // HeaderItem casts every item, also the header's last, empty one
     for i := 0 to StyledGrid.HeaderItemCount - 1 do
-      if StyledGrid.HeaderItem[i].Column = AColumn then
+      if (TObject(StyledGrid.HeaderItem[i]) is TGridHeaderItem) and (StyledGrid.HeaderItem[i].Column = AColumn) then
         Exit(StyledGrid.HeaderItem[i].ResultingTextSettings.FontColor);
   end;
   Result := TextSettings.FontColor;
@@ -585,5 +689,215 @@ begin
   if (Column is TBoldGridColumnFMX) and TBoldGridColumnFMX(Column).IsColumnOf(fCore) then
     DrawSortArrow(Canvas, Bounds, TBoldGridColumnFMX(Column).SortDirection, HeaderTextColor(Column));
 end;
+
+{ TStyledBoldGridFMX }
+
+constructor TStyledBoldGridFMX.Create(AOwner: TComponent);
+begin
+  inherited;
+  fFilterEdits := TList<TEdit>.Create;
+end;
+
+destructor TStyledBoldGridFMX.Destroy;
+begin
+  FreeFilterBand;
+  FreeAndNil(fFilterEdits);
+  inherited;
+end;
+
+function TStyledBoldGridFMX.BoldGrid: TBoldGridFMX;
+begin
+  if (Model <> nil) and (Model.Owner is TBoldGridFMX) then
+    Result := TBoldGridFMX(Model.Owner)
+  else
+    Result := nil;
+end;
+
+function TStyledBoldGridFMX.FilterRowShown: Boolean;
+begin
+  Result := (fHeader <> nil) and (BoldGrid <> nil) and BoldGrid.FilterRow;
+end;
+
+procedure TStyledBoldGridFMX.ApplyStyle;
+begin
+  inherited;
+  if FindStyleResource<THeader>('header', fHeader) then
+  begin
+    fHeaderHeight := fHeader.Height;
+    fHeaderPaddingBottom := fHeader.Padding.Bottom;
+  end
+  else
+    fHeader := nil;
+  UpdateFilterRow;
+end;
+
+procedure TStyledBoldGridFMX.FreeStyle;
+begin
+  // The band is in the header, which goes with the style
+  FreeFilterBand;
+  fHeader := nil;
+  inherited;
+end;
+
+procedure TStyledBoldGridFMX.FreeFilterBand;
+begin
+  if Assigned(fFilterEdits) then
+    fFilterEdits.Clear;
+  // Its edits go with it
+  FreeAndNil(fFilterBand);
+end;
+
+procedure TStyledBoldGridFMX.UpdateFilterRow;
+var
+  BandHeight: Single;
+begin
+  if fHeader = nil then
+    Exit;
+  if FilterRowShown then
+  begin
+    if fFilterBand = nil then
+    begin
+      fFilterBand := TLayout.Create(nil);
+      fFilterBand.Stored := False;
+      fFilterBand.Locked := True;
+      fFilterBand.HitTest := False;
+      fFilterBand.Parent := fHeader;
+    end;
+    BandHeight := cFilterEditHeight + 2 * cFilterEditMargin;
+    fHeader.Padding.Bottom := fHeaderPaddingBottom + BandHeight;
+    fHeader.Height := fHeaderHeight + BandHeight;
+    LayoutFilterRow;
+  end
+  else
+  begin
+    FreeFilterBand;
+    fHeader.Padding.Bottom := fHeaderPaddingBottom;
+    fHeader.Height := fHeaderHeight;
+  end;
+end;
+
+function TStyledBoldGridFMX.NewFilterEdit: TEdit;
+begin
+  // Freed with the band, its parent
+  Result := TEdit.Create(nil);
+  Result.Stored := False;
+  Result.Locked := True;
+  Result.OnChangeTracking := FilterEditChangeTracking;
+  Result.Parent := fFilterBand;
+end;
+
+procedure TStyledBoldGridFMX.LayoutFilterRow;
+var
+  i, Used: Integer;
+  Grid: TBoldGridFMX;
+  Item: THeaderItem;
+  Column: TBoldGridColumnFMX;
+  Edit: TEdit;
+  CanFilter: Boolean;
+  Bounds: TRectF;
+begin
+  Grid := BoldGrid;
+  // The grid frees its core before its presentation
+  if (fFilterBand = nil) or (fHeader = nil) or (Grid = nil) or (Grid.Core = nil) then
+    Exit;
+  // Under the header items, above the style's own bottom padding
+  Bounds := TRectF.Create(0, fHeaderHeight - fHeaderPaddingBottom, fHeader.Width,
+    fHeaderHeight - fHeaderPaddingBottom + cFilterEditHeight + 2 * cFilterEditMargin);
+  if fFilterBand.BoundsRect <> Bounds then
+    fFilterBand.BoundsRect := Bounds;
+  CanFilter := Grid.Core.CanSortAndFilter;
+  Used := 0;
+  for i := 0 to fHeader.Count - 1 do
+  begin
+    Item := fHeader.Items[i];
+    // The header's last item is no column's
+    if not (Item is TGridHeaderItem) or not (TGridHeaderItem(Item).Column is TBoldGridColumnFMX) then
+      Continue;
+    Column := TBoldGridColumnFMX(TGridHeaderItem(Item).Column);
+    if not Column.IsColumnOf(Grid.Core) then
+      Continue;
+    if Used = fFilterEdits.Count then
+      fFilterEdits.Add(NewFilterEdit);
+    Edit := fFilterEdits[Used];
+    Inc(Used);
+    Edit.TagObject := Column;
+    Bounds := TRectF.Create(Item.Position.X + cFilterEditMargin, cFilterEditMargin,
+      Item.Position.X + Max(Item.Width - cFilterEditMargin, cFilterEditMargin), cFilterEditMargin + cFilterEditHeight);
+    if Edit.BoundsRect <> Bounds then
+      Edit.BoundsRect := Bounds;
+    Edit.Visible := Item.Visible and (Item.Width > 2 * cFilterEditMargin);
+    Edit.Enabled := CanFilter;
+    if not Edit.IsFocused and (Edit.Text <> Column.FilterText) then
+    begin
+      fSettingFilterText := True;
+      try
+        Edit.Text := Column.FilterText;
+      finally
+        fSettingFilterText := False;
+      end;
+    end;
+  end;
+  for i := Used to fFilterEdits.Count - 1 do
+  begin
+    fFilterEdits[i].Visible := False;
+    fFilterEdits[i].TagObject := nil;
+  end;
+end;
+
+{ Before the children paint, every change to the header has been laid out }
+procedure TStyledBoldGridFMX.PaintChildren;
+begin
+  LayoutFilterRow;
+  inherited;
+end;
+
+{ The column of an edit, nil when the column has gone since the edit was
+  laid out }
+function TStyledBoldGridFMX.ColumnOfEdit(AEdit: TEdit): TBoldGridColumnFMX;
+var
+  i: Integer;
+  Grid: TBoldGridFMX;
+begin
+  Result := nil;
+  Grid := BoldGrid;
+  if (Grid = nil) or (Grid.Core = nil) or (AEdit.TagObject = nil) then
+    Exit;
+  for i := 0 to ColumnCount - 1 do
+    if (TObject(Columns[i]) = AEdit.TagObject) and (Columns[i] is TBoldGridColumnFMX) and
+       TBoldGridColumnFMX(Columns[i]).IsColumnOf(Grid.Core) then
+      Exit(TBoldGridColumnFMX(Columns[i]));
+end;
+
+procedure TStyledBoldGridFMX.FilterEditChangeTracking(Sender: TObject);
+var
+  Column: TBoldGridColumnFMX;
+begin
+  if fSettingFilterText or not (Sender is TEdit) then
+    Exit;
+  Column := ColumnOfEdit(TEdit(Sender));
+  if Column <> nil then
+    Column.FilterText := TEdit(Sender).Text;
+end;
+
+function TStyledBoldGridFMX.FilterEdit(AColumn: TColumn): TEdit;
+var
+  Edit: TEdit;
+begin
+  Result := nil;
+  if AColumn = nil then
+    Exit;
+  LayoutFilterRow;
+  for Edit in fFilterEdits do
+    if Edit.TagObject = AColumn then
+      Exit(Edit);
+end;
+
+initialization
+  TPresentationProxyFactory.Current.Register(TBoldGridFMX, TControlType.Styled,
+    TStyledPresentationProxy<TStyledBoldGridFMX>);
+
+finalization
+  TPresentationProxyFactory.Current.Unregister(TBoldGridFMX, TControlType.Styled,
+    TStyledPresentationProxy<TStyledBoldGridFMX>);
 
 end.

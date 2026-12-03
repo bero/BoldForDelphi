@@ -38,9 +38,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   column's header sorts by it (ascending, descending, off) and an arrow in
   the header shows it; a column's `FilterText` filters the rows. A click
   selects the whole row, which stays visible when the grid has no focus
-  (`RowSelect` and `AlwaysShowSelection` in the default `Options`). It is
-  drawn by FMX's styled grid, which FMX registers for `TCustomGrid`. The filter
-  row and the designer come next. Its tests are in a new DUnitX program for Bold's FMX
+  (`RowSelect` and `AlwaysShowSelection` in the default `Options`). The
+  filter row (`FilterRow`) is an edit per column under the header: what is
+  typed in it is the column's `FilterText`, filtered as it is typed. The
+  grid's presentation, `TStyledBoldGridFMX`, is FMX's styled grid with that
+  row. The designer comes
+  next. Its tests are in a new DUnitX program for Bold's FMX
   controls, `UnitTest/FMX/UnitTestFMX`, which uses FMX and not the VCL.
 - `BoldExceptionTrace` (`Source/Common/Logging`, #130): an exception with its
   call stack, for Bold's log (`BoldLogException`, `BoldExceptionReport`,

@@ -12,6 +12,7 @@ interface
 
 uses
   System.Classes,
+  FMX.Forms,
   FMX.Grid,
   BoldTestFramework,
   BoldListHandle,
@@ -29,8 +30,11 @@ type
   private
     FDataModule: TjehodmBoldTest;
     FGrid: TBoldGridFMX;
+    // Never shown; it gives the grid a scene, without which FMX applies no style
+    FForm: TForm;
     FHeaderClicks: string;
     function Handle: TBoldListHandle;
+    procedure StyleTheGrid;
     function ListObject(AIndex: Integer): TClassA;
     function CellText(ACol, ARow: Integer): string;
     function ColumnTexts(ACol: Integer): string;
@@ -64,12 +68,20 @@ type
     // Sorting and filtering (#140 step 5)
     procedure TestHeaderClicksSortAscendingDescendingOff;
     procedure TestAColumnFilterShowsTheRowsThatContainIt;
+    // The filter row (#140 step 5, part 2). The edits come with the style,
+    // which FMX applies only to a control on a form: StyleTheGrid.
+    procedure TestTheFilterRowHasAnEditPerColumn;
+    procedure TestTypingInTheFilterRowFilters;
+    procedure TestAFilterTextSetInCodeShowsInTheRow;
+    procedure TestTheFilterRowIsDisabledWithoutAListHandle;
+    procedure TestNoFilterRowWhenItIsOff;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  FMX.Edit,
   FMX.Grid.Style,
   BoldQueue;
 
@@ -101,9 +113,21 @@ end;
 
 procedure TTestBoldGridFMX.TearDown;
 begin
+  // The grid before the form, which would free it as its child
   FreeAndNil(FGrid);
+  FreeAndNil(FForm);
   FreeAndNil(FDataModule);
   inherited;
+end;
+
+{ TStyledControl.ApplyStyleLookup does nothing while Scene is nil: the grid
+  goes on a form that is never shown }
+procedure TTestBoldGridFMX.StyleTheGrid;
+begin
+  if not Assigned(FForm) then
+    FForm := TForm.CreateNew(nil);
+  FGrid.Parent := FForm;
+  FGrid.ApplyStyleLookup;
 end;
 
 function TTestBoldGridFMX.Handle: TBoldListHandle;
@@ -155,6 +179,7 @@ procedure TTestBoldGridFMX.TestTheGridHasTheStyledGridPresentation;
 begin
   // TPresentedControl.AfterConstruction loads the presentation
   Assert.IsTrue(FGrid.Presentation is TStyledGrid, 'the grid is drawn by FMX''s styled grid');
+  Assert.IsTrue(FGrid.Presentation is TStyledBoldGridFMX, 'with the filter row');
 end;
 
 procedure TTestBoldGridFMX.TestARowIsSelectedAsAWholeAndAlwaysShown;
@@ -333,6 +358,50 @@ begin
   FGrid.ClearFilters;
   Display;
   Assert.AreEqual(3, FGrid.RowCount, 'every row again');
+end;
+
+procedure TTestBoldGridFMX.TestTheFilterRowHasAnEditPerColumn;
+begin
+  StyleTheGrid;
+  Assert.IsNotNull(FGrid.FilterEdit(GridColumn(0)), 'an edit for the first column');
+  Assert.IsNotNull(FGrid.FilterEdit(GridColumn(1)), 'and for the second');
+  Assert.IsTrue(FGrid.FilterEdit(GridColumn(0)) <> FGrid.FilterEdit(GridColumn(1)), 'each its own');
+end;
+
+procedure TTestBoldGridFMX.TestTypingInTheFilterRowFilters;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  FGrid.FilterEdit(GridColumn(0)).Text := 'T';
+  Assert.AreEqual('T', GridColumn(0).FilterText, 'the edit''s text is the column''s filter');
+  Display;
+  Assert.AreEqual('two,three', ColumnTexts(0), 'and filters the rows');
+end;
+
+procedure TTestBoldGridFMX.TestAFilterTextSetInCodeShowsInTheRow;
+begin
+  StyleTheGrid;
+  GridColumn(1).FilterText := '3';
+  Assert.AreEqual('3', FGrid.FilterEdit(GridColumn(1)).Text, 'the edit shows it');
+end;
+
+procedure TTestBoldGridFMX.TestTheFilterRowIsDisabledWithoutAListHandle;
+begin
+  StyleTheGrid;
+  Assert.IsFalse(FGrid.FilterEdit(GridColumn(0)).Enabled, 'no handle: nothing to filter');
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FGrid.FilterEdit(GridColumn(0)).Enabled, 'a list handle can be filtered');
+end;
+
+procedure TTestBoldGridFMX.TestNoFilterRowWhenItIsOff;
+begin
+  StyleTheGrid;
+  FGrid.FilterRow := False;
+  Assert.IsNull(FGrid.FilterEdit(GridColumn(0)), 'no edits');
+  FGrid.FilterRow := True;
+  Assert.IsNotNull(FGrid.FilterEdit(GridColumn(0)), 'back again');
 end;
 
 initialization
