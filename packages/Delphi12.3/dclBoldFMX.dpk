@@ -1,0 +1,48 @@
+﻿package dclBoldFMX;
+
+{ Bold's FMX components at design time (#140): TBoldGridFMX on the Bold
+  Controls page of FMX forms, with an Items Editor for its columns. It
+  requires dclBold, which has the rest of Bold. }
+
+{$R *.res}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION OFF}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE DEBUG}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'Bold FMX Components for Delphi 12.3 Athens'}
+{$LIBSUFFIX AUTO}
+{$DESIGNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  fmx,
+  DesignIDE,
+  dclfmxstd,
+  dclBold;
+
+contains
+  BoldGridFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas',
+  BoldFMXReg in '..\..\Source\BoldAwareGUI\IDE\boldfmxreg.pas';
+
+end.

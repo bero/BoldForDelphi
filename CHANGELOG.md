@@ -42,8 +42,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filter row (`FilterRow`) is an edit per column under the header: what is
   typed in it is the column's `FilterText`, filtered as it is typed. The
   grid's presentation, `TStyledBoldGridFMX`, is FMX's styled grid with that
-  row. The designer comes
-  next. Its tests are in a new DUnitX program for Bold's FMX
+  row. At design time it is in the new package `dclBoldFMX` (Delphi 11.3,
+  12.3 and 13; it requires `dclBold`): on the Bold Controls page of FMX
+  forms, with an Items Editor that adds Bold columns. Its tests are in a new DUnitX program for Bold's FMX
   controls, `UnitTest/FMX/UnitTestFMX`, which uses FMX and not the VCL.
 - `BoldExceptionTrace` (`Source/Common/Logging`, #130): an exception with its
   call stack, for Bold's log (`BoldLogException`, `BoldExceptionReport`,

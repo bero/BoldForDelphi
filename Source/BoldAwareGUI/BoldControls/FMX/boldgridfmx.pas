@@ -211,7 +211,9 @@ type
     property Images;
 
     property OnApplyStyleLookup;
+    {$IF CompilerVersion >= 36.0}  // Delphi 12+: FMX has no OnFreeStyle in 11
     property OnFreeStyle;
+    {$IFEND}
     { Called after the grid has sorted by the column clicked }
     property OnHeaderClick: THeaderClick read fOnHeaderClick write fOnHeaderClick;
     property OnColumnMoved;
@@ -893,11 +895,16 @@ begin
 end;
 
 initialization
+  // A form file names its columns by class: the reader finds them only when
+  // they are registered. Not with TColumnClasses, which would offer the Bold
+  // column in the Items Editor of every FMX grid.
+  RegisterFmxClasses([TBoldGridFMX, TBoldGridColumnFMX]);
   TPresentationProxyFactory.Current.Register(TBoldGridFMX, TControlType.Styled,
     TStyledPresentationProxy<TStyledBoldGridFMX>);
 
 finalization
   TPresentationProxyFactory.Current.Unregister(TBoldGridFMX, TControlType.Styled,
     TStyledPresentationProxy<TStyledBoldGridFMX>);
+  UnRegisterClasses([TBoldGridFMX, TBoldGridColumnFMX]);
 
 end.

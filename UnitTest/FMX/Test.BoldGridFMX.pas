@@ -75,6 +75,9 @@ type
     procedure TestAFilterTextSetInCodeShowsInTheRow;
     procedure TestTheFilterRowIsDisabledWithoutAListHandle;
     procedure TestNoFilterRowWhenItIsOff;
+    // A form file (#140 step 6): the columns are child objects, which the
+    // reader finds by their class name
+    procedure TestTheColumnsSurviveAFormFile;
   end;
 
 implementation
@@ -402,6 +405,33 @@ begin
   Assert.IsNull(FGrid.FilterEdit(GridColumn(0)), 'no edits');
   FGrid.FilterRow := True;
   Assert.IsNotNull(FGrid.FilterEdit(GridColumn(0)), 'back again');
+end;
+
+procedure TTestBoldGridFMX.TestTheColumnsSurviveAFormFile;
+var
+  Stream: TMemoryStream;
+  ReadGrid: TBoldGridFMX;
+begin
+  GridColumn(1).FilterText := '3';
+  Stream := TMemoryStream.Create;
+  try
+    Stream.WriteComponent(FGrid);
+    Stream.Position := 0;
+    ReadGrid := TBoldGridFMX.Create(nil);
+    try
+      Stream.ReadComponent(ReadGrid);
+      Assert.AreEqual(2, ReadGrid.ColumnCount, 'both columns are read');
+      Assert.IsTrue(ReadGrid.Columns[1] is TBoldGridColumnFMX, 'as Bold columns');
+      Assert.AreEqual('aInteger', TBoldGridColumnFMX(ReadGrid.Columns[1]).BoldProperties.Expression,
+        'with their expressions');
+      Assert.AreEqual('3', TBoldGridColumnFMX(ReadGrid.Columns[1]).FilterText, 'and their filters');
+      Assert.AreEqual(2, ReadGrid.Core.ColumnCount, 'and in the grid''s core');
+    finally
+      ReadGrid.Free;
+    end;
+  finally
+    Stream.Free;
+  end;
 end;
 
 initialization
