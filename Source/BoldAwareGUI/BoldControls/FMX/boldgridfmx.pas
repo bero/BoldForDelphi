@@ -12,7 +12,12 @@ unit BoldGridFMX;
   Bold grid that does not depend on a GUI framework, shared with the LCL
   grid of #141. This unit only connects the FMX grid to it. Columns are
   TBoldGridColumnFMX; each holds a column of the core with the OCL
-  expression in BoldProperties.
+  expression in BoldProperties. It is drawn by FMX's styled grid, the
+  presentation FMX.Grid.Style registers for TCustomGrid.
+
+  A row is an object: a click selects the whole row, and the selected row
+  shows also when the grid has no focus (RowSelect and AlwaysShowSelection
+  are in the default Options).
 
   Editing: a cell can be edited when its expression can be written to
   (TBoldGridColumnFMX.CanEdit asks the core for the selected row), and the
@@ -83,6 +88,7 @@ type
   private
     function Grid: TBoldGridFMX;
   protected
+    function GetDefaultGridOptions: TGridOptions; override;
     function DoGetValue(Col, Row: Integer): TValue; override;
     procedure DoSetValue(Col, Row: Integer; const Value: TValue); override;
     procedure DoSelChanged; override;
@@ -113,6 +119,7 @@ type
     function HeaderTextColor(AColumn: TColumn): TAlphaColor;
   protected
     function DefineModelClass: TDataModelClass; override;
+    function DefinePresentationName: string; override;
     function GetDefaultStyleLookupName: string; override;
     procedure Loaded; override;
   public
@@ -208,6 +215,8 @@ implementation
 uses
   System.SysUtils,
   System.Math.Vectors,
+  FMX.Presentation.Factory,
+  // Registers the styled grid presentation for TCustomGrid
   FMX.Grid.Style;
 
 { TBoldGridColumnFMX }
@@ -271,6 +280,13 @@ begin
     Result := TBoldGridFMX(Owner)
   else
     Result := nil;
+end;
+
+{ A row is an object: it is selected as a whole, and shown also when the
+  grid has no focus. The Options a form stores are those that differ. }
+function TBoldGridModelFMX.GetDefaultGridOptions: TGridOptions;
+begin
+  Result := inherited GetDefaultGridOptions + [TGridOption.RowSelect, TGridOption.AlwaysShowSelection];
 end;
 
 function TBoldGridModelFMX.DoGetValue(Col, Row: Integer): TValue;
@@ -355,6 +371,15 @@ end;
 function TBoldGridFMX.DefineModelClass: TDataModelClass;
 begin
   Result := TBoldGridModelFMX;
+end;
+
+{ FMX finds a control's presentation by the name of its class, and
+  FMX.Grid.Style registers the styled grid for TCustomGrid, TGrid and
+  TStringGrid only: without this, a form shows an error text instead of the
+  grid. TCustomGrid's name also serves a class derived from this one. }
+function TBoldGridFMX.DefinePresentationName: string;
+begin
+  Result := TPresentationProxyFactory.GeneratePresentationName(TCustomGrid, ControlType);
 end;
 
 function TBoldGridFMX.GetDefaultStyleLookupName: string;

@@ -41,6 +41,12 @@ type
     procedure SetUp; override;
     procedure TearDown; override;
   published
+    // FMX draws the grid through a presentation it finds by the class's name;
+    // without one a form shows an error text instead of the grid (found by
+    // the VM's scratch program BoldGridShow on a shown form)
+    procedure TestTheGridHasTheStyledGridPresentation;
+    // A row is an object (Roland, 2026-12-03)
+    procedure TestARowIsSelectedAsAWholeAndAlwaysShown;
     procedure TestColumnsAreTheCoresColumns;
     procedure TestARowPerObject;
     procedure TestCellValuesComeFromTheExpressions;
@@ -64,6 +70,7 @@ implementation
 
 uses
   System.SysUtils,
+  FMX.Grid.Style,
   BoldQueue;
 
 const
@@ -142,6 +149,20 @@ end;
 function TTestBoldGridFMX.GridColumn(AIndex: Integer): TBoldGridColumnFMX;
 begin
   Result := FGrid.Columns[AIndex] as TBoldGridColumnFMX;
+end;
+
+procedure TTestBoldGridFMX.TestTheGridHasTheStyledGridPresentation;
+begin
+  // TPresentedControl.AfterConstruction loads the presentation
+  Assert.IsTrue(FGrid.Presentation is TStyledGrid, 'the grid is drawn by FMX''s styled grid');
+end;
+
+procedure TTestBoldGridFMX.TestARowIsSelectedAsAWholeAndAlwaysShown;
+begin
+  Assert.IsTrue(TGridOption.RowSelect in FGrid.Options, 'a click selects the whole row');
+  Assert.IsTrue(TGridOption.AlwaysShowSelection in FGrid.Options, 'shown also without focus');
+  Assert.IsTrue(TGridOption.Editing in FGrid.Options, 'and the cells can still be edited');
+  Assert.IsTrue(TGridOption.HeaderClick in FGrid.Options, 'and header clicks sort');
 end;
 
 procedure TTestBoldGridFMX.TestColumnsAreTheCoresColumns;
