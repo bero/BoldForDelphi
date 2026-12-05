@@ -1058,6 +1058,7 @@ begin
   Assert.IsTrue(FData.bdsRoles.FieldByName('Navigable').AsBoolean, 'navigable');
   Assert.AreEqual('none', FData.bdsRoles.FieldByName('Aggregation').AsString, 'no aggregation');
   Assert.AreEqual('InvoiceLines', FData.bdsRoles.FieldByName('Association').AsString, 'its association');
+  Assert.IsFalse(FData.bdsRoles.FieldByName('Derived').AsBoolean, 'not derived');
   SelectClassNamed('InvoiceLine');
   Assert.AreEqual('Invoice,Product', SortedNames(FData.bdsRoles, 'Role'), 'the roles InvoiceLine navigates to');
 end;
@@ -1364,6 +1365,7 @@ begin
   SelectRoleNamed('otherEnd');
   Values := FData.AssociationValues(FData.CurrentRole);
   Assert.IsTrue(Values.Derived, 'otherEnd is a role of a derived association');
+  Assert.IsTrue(FData.bdsRoles.FieldByName('Derived').AsBoolean, 'and the grid says so');
   Assert.AreEqual('association.connection->excluding(self)->first', Values.Other.DerivationOCL,
     'its derivation');
   Assert.AreEqual('', Values.Own.DerivationOCL, 'the other end has none');

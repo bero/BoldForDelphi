@@ -99,7 +99,7 @@ in `Source/UMLModel/Editor`. It holds:
   form lists them);
 - `bdsClasses` (name, superclass, abstract, persistent) and `bdsAttributes`
   (name, type, persistent, derived) and `bdsRoles` (role, class, multiplicity,
-  navigable, aggregation, association), the `TBoldDataSet`s the clients'
+  navigable, aggregation, association, derived), the `TBoldDataSet`s the clients'
   grids show. They are read-only: a client edits a class, an attribute or an
   association in a dialog of its own. `bdsViolations` (severity, description, element) shows
   the findings and is read-only too;

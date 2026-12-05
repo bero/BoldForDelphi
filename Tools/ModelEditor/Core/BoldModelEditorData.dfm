@@ -120,6 +120,10 @@ object dmModelEditor: TdmModelEditor
       item
         BoldProperties.Expression = 'association.name'
         FieldName = 'Association'
+      end
+      item
+        BoldProperties.Expression = 'association.derived'
+        FieldName = 'Derived'
       end>
     AutoOpen = False
     BoldHandle = lhRoles

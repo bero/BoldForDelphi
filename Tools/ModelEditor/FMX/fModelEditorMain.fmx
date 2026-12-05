@@ -743,6 +743,10 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Association'
           Width = 150
+        end
+        item
+          MemberName = 'Derived'
+          Width = 70
         end>
     end
     object lnkMethods: TLinkGridToDataSource

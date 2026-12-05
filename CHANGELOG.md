@@ -233,7 +233,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `GetTypeNames`).
 - The standalone model editor edits associations (#128). Beside the
   attributes, each client shows the roles of the selected class (role, class,
-  multiplicity, navigable, aggregation, association) in a read-only grid;
+  multiplicity, navigable, aggregation, association, derived) in a read-only grid;
   Add association, Edit association (or a double click) and Delete
   association work through an association dialog with the association's
   name, the other class and a box per direction, each with role name,
