@@ -98,9 +98,10 @@ in `Source/UMLModel/Editor`. It holds:
   (`validator.violation->orderdescending(severity)`, as the IDE's validation
   form lists them);
 - `bdsClasses` (name, superclass, abstract, persistent) and `bdsAttributes`
-  (name, type, persistent, derived) and `bdsRoles` (role, class, multiplicity,
-  navigable, aggregation, association, derived), the `TBoldDataSet`s the clients'
-  grids show. They are read-only: a client edits a class, an attribute or an
+  (name, type, persistent, derived, reverse derived: the tagged value
+  `Bold.ReverseDerive`, as the IDE's model editor reads it) and `bdsRoles`
+  (role, class, multiplicity, navigable, aggregation, association, derived),
+  the `TBoldDataSet`s the clients' grids show. They are read-only: a client edits a class, an attribute or an
   association in a dialog of its own. `bdsViolations` (severity, description, element) shows
   the findings and is read-only too;
 - the commands: `NewModel`, `Open`, `Save`, `SaveAs`, `GenerateCode`,
@@ -146,6 +147,16 @@ in `Source/UMLModel/Editor`. It holds:
   writes them, the return type, whether it is a class method and the Delphi
   operation kind, read-only; `ViolationElementKind` tells a client which tab
   a finding is about.
+  Show inherited: with `ShowInherited` the three member handles also list the
+  members of the superclasses up to the root, the root's first
+  (`allFeature->filterOnType(UMLAttribute)`, the roles of each class of
+  `superclasses->including(self)` by name,
+  `allFeature->filterOnType(UMLOperation)`), and the Owner column of the three
+  datasets (the class that declares a feature, the class that navigates a
+  role; `OwnerName`) is visible, which it is not otherwise. A row that is
+  still shown stays selected. An inherited member is edited and deleted where
+  it is declared: a client opens its dialog for `OwnerName`, so the OCL
+  editor checks a derivation in that class.
   `ModelEditorExpressionText` gives back an expression a memo only changed the
   line breaks of as it was, so a dialog confirmed without an edit changes
   nothing. A new class gets the Bold tagged

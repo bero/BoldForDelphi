@@ -91,6 +91,7 @@ type
     btnAddClass: TButton;
     btnEditClass: TButton;
     btnDeleteClass: TButton;
+    chkShowInherited: TCheckBox;
     grdClasses: TDBGrid;
     splGrids: TSplitter;
     pcMembers: TPageControl;
@@ -156,6 +157,7 @@ type
     procedure actValidateExecute(Sender: TObject);
     procedure grdFindingsDblClick(Sender: TObject);
     procedure alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
+    procedure chkShowInheritedChange(Sender: TObject);
   private
     FData: TdmModelEditor;
     FSelfTest: Boolean;
@@ -174,9 +176,14 @@ type
     // it was last asked in
     FSelfTestOcl: string;
     FSelfTestOclClass: string;
+    // The class the self-test's last attribute or association dialog was for
+    FSelfTestDialogClass: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
-    function EditAttribute(const ACaption: string; var AValues: TModelEditorAttributeValues): Boolean;
-    function EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
+    { The attribute and the association dialog, for a member of the class
+      AClassName: the selected class for a new one, the class it belongs to
+      (TdmModelEditor.OwnerName) for an inherited one }
+    function EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
+    function EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
     { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
@@ -432,6 +439,11 @@ begin
   actDeleteAssociation.Enabled := FData.CanDeleteAssociation;
 end;
 
+procedure TfrmModelEditorMain.chkShowInheritedChange(Sender: TObject);
+begin
+  FData.ShowInherited := chkShowInherited.Checked;
+end;
+
 procedure TfrmModelEditorMain.actNewExecute(Sender: TObject);
 begin
   if FData.CloseModel then
@@ -521,12 +533,13 @@ begin
   end;
 end;
 
-function TfrmModelEditorMain.EditAttribute(const ACaption: string; var AValues: TModelEditorAttributeValues): Boolean;
+function TfrmModelEditorMain.EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
 var
   TypeNames: TStringList;
 begin
   if FSelfTest then
   begin
+    FSelfTestDialogClass := AClassName;
     if FSelfTestName <> '' then
       AValues.Name := FSelfTestName;
     Exit(FSelfTestDialogOK);
@@ -534,18 +547,19 @@ begin
   TypeNames := TStringList.Create;
   try
     FData.GetTypeNames(TypeNames);
-    Result := EditAttributeValues(ACaption, FData.CurrentClass.name, TypeNames, EditOcl, AValues);
+    Result := EditAttributeValues(ACaption, AClassName, TypeNames, EditOcl, AValues);
   finally
     TypeNames.Free;
   end;
 end;
 
-function TfrmModelEditorMain.EditAssociation(const ACaption: string; var AValues: TModelEditorAssociationValues): Boolean;
+function TfrmModelEditorMain.EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
 var
   ClassNames: TStringList;
 begin
   if FSelfTest then
   begin
+    FSelfTestDialogClass := AClassName;
     if FSelfTestName <> '' then
       AValues.Other.RoleName := FSelfTestName;
     Exit(FSelfTestDialogOK);
@@ -553,7 +567,7 @@ begin
   ClassNames := TStringList.Create;
   try
     FData.GetClassNames(ClassNames);
-    Result := EditAssociationValues(ACaption, FData.CurrentClass.name, ClassNames, EditOcl, AValues);
+    Result := EditAssociationValues(ACaption, AClassName, ClassNames, EditOcl, AValues);
   finally
     ClassNames.Free;
   end;
@@ -607,7 +621,7 @@ var
   Values: TModelEditorAttributeValues;
 begin
   Values := FData.NewAttributeValues;
-  if EditAttribute(Format(sAddAttribute, [FData.CurrentClass.name]), Values) then
+  if EditAttribute(Format(sAddAttribute, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
     FData.AddAttribute(Values);
 end;
 
@@ -618,7 +632,7 @@ begin
   if not FData.CanEditAttribute then
     Exit;
   Values := FData.AttributeValues(FData.CurrentAttribute);
-  if EditAttribute(Format(sEditAttribute, [Values.Name]), Values) then
+  if EditAttribute(Format(sEditAttribute, [Values.Name]), FData.OwnerName(FData.CurrentAttribute), Values) then
     FData.ApplyAttributeValues(FData.CurrentAttribute, Values);
 end;
 
@@ -637,7 +651,7 @@ var
   Values: TModelEditorAssociationValues;
 begin
   Values := FData.NewAssociationValues;
-  if EditAssociation(Format(sAddAssociation, [FData.CurrentClass.name]), Values) then
+  if EditAssociation(Format(sAddAssociation, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
     FData.AddAssociation(Values);
 end;
 
@@ -648,7 +662,7 @@ begin
   if not FData.CanEditRole then
     Exit;
   Values := FData.AssociationValues(FData.CurrentRole);
-  if EditAssociation(Format(sEditAssociation, [Values.Name]), Values) then
+  if EditAssociation(Format(sEditAssociation, [Values.Name]), FData.OwnerName(FData.CurrentRole), Values) then
     FData.ApplyAssociationValues(FData.CurrentRole, Values);
 end;
 
@@ -788,6 +802,17 @@ var
         Exit(True);
       FData.bdsRoles.Next;
     end;
+  end;
+
+  { The column of a grid that shows the field AFieldName is visible }
+  function ColumnShown(AGrid: TDBGrid; const AFieldName: string): Boolean;
+  var
+    j: Integer;
+  begin
+    Result := False;
+    for j := 0 to AGrid.Columns.Count - 1 do
+      if SameText(AGrid.Columns[j].FieldName, AFieldName) then
+        Exit(AGrid.Columns[j].Visible);
   end;
 
   { AControl is on ATab, directly or inside a panel of it }
@@ -1128,6 +1153,54 @@ begin
       ClassNames.Free;
       AssociationDialog.Free;
     end;
+
+    // Show inherited: the members of the superclasses too, with the class
+    // each belongs to; an inherited member is edited in that class
+    Check('Show inherited is off at first', not chkShowInherited.Checked and not FData.ShowInherited, '');
+    Check('select Company', SelectClassNamed('Company'), '');
+    Settle;
+    Check('the attributes of Company', FData.bdsAttributes.RecordCount = 2, IntToStr(FData.bdsAttributes.RecordCount));
+    Check('no Owner column without it', not ColumnShown(grdAttributes, 'Owner') and
+      not ColumnShown(grdRoles, 'Owner') and not ColumnShown(grdMethods, 'Owner'), '');
+    Check('the attribute grid shows Reverse derived', ColumnShown(grdAttributes, 'ReverseDerived'), '');
+    chkShowInherited.Checked := True;
+    Settle;
+    Check('Show inherited adds those of Customer', FData.ShowInherited and (FData.bdsAttributes.RecordCount = 12),
+      IntToStr(FData.bdsAttributes.RecordCount));
+    Check('and its links and methods', (FData.bdsRoles.RecordCount = 4) and (FData.bdsOperations.RecordCount = 2),
+      IntToStr(FData.bdsRoles.RecordCount) + ' ' + IntToStr(FData.bdsOperations.RecordCount));
+    Check('the Owner column on the three tabs', ColumnShown(grdAttributes, 'Owner') and
+      ColumnShown(grdRoles, 'Owner') and ColumnShown(grdMethods, 'Owner'), '');
+    Check('select the inherited attribute Email', SelectAttributeNamed('Email'), '');
+    Check('its owner', FData.bdsAttributes.FieldByName('Owner').AsString = 'Customer',
+      FData.bdsAttributes.FieldByName('Owner').AsString);
+    FSelfTestDialogClass := '';
+    FSelfTestName := 'EmailAddress';
+    actEditAttribute.Execute;
+    FSelfTestName := '';
+    Settle;
+    Check('its dialog is for Customer', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
+    Check('Edit renames it in Customer', Assigned(FData.CurrentAttribute) and
+      (FData.CurrentAttribute.name = 'EmailAddress') and (FData.OwnerName(FData.CurrentAttribute) = 'Customer'),
+      FData.bdsAttributes.FieldByName('Name').AsString);
+    FSelfTestName := 'Email';
+    actEditAttribute.Execute;
+    FSelfTestName := '';
+    Check('select the inherited role Invoices', SelectRoleNamed('Invoices'), '');
+    FSelfTestDialogClass := '';
+    FSelfTestDialogOK := False;
+    actEditRole.Execute;
+    FSelfTestDialogOK := True;
+    Check('its dialog is for Customer, which navigates it', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
+    FSelfTestDialogOK := False;
+    actAddAttribute.Execute;
+    FSelfTestDialogOK := True;
+    Check('a new attribute is for the selected class', FSelfTestDialogClass = 'Company', FSelfTestDialogClass);
+    chkShowInherited.Checked := False;
+    Settle;
+    Check('off: Company''s own again', not FData.ShowInherited and (FData.bdsAttributes.RecordCount = 2),
+      IntToStr(FData.bdsAttributes.RecordCount));
+    Check('and no Owner column', not ColumnShown(grdAttributes, 'Owner'), '');
 
     actAddClass.Execute;
     actSaveAs.Execute;

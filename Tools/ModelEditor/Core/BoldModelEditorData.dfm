@@ -58,6 +58,15 @@ object dmModelEditor: TdmModelEditor
       item
         BoldProperties.Expression = 'derived'
         FieldName = 'Derived'
+      end
+      item
+        BoldProperties.Expression = 
+          'taggedValue['#39'Bold.ReverseDerive'#39'].value = '#39'True'#39
+        FieldName = 'ReverseDerived'
+      end
+      item
+        BoldProperties.Expression = 'owner.name'
+        FieldName = 'Owner'
       end>
     AutoOpen = False
     BoldHandle = lhAttributes
@@ -124,6 +133,10 @@ object dmModelEditor: TdmModelEditor
       item
         BoldProperties.Expression = 'association.derived'
         FieldName = 'Derived'
+      end
+      item
+        BoldProperties.Expression = 'otherEnd.type.name'
+        FieldName = 'Owner'
       end>
     AutoOpen = False
     BoldHandle = lhRoles
@@ -159,6 +172,10 @@ object dmModelEditor: TdmModelEditor
       item
         BoldProperties.Expression = 'taggedValue['#39'Bold.OperationKind'#39'].value'
         FieldName = 'Kind'
+      end
+      item
+        BoldProperties.Expression = 'owner.name'
+        FieldName = 'Owner'
       end>
     AutoOpen = False
     BoldHandle = lhOperations

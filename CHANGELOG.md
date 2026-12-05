@@ -275,6 +275,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
     give the OCL editor its context. That is the model as Bold's object space
     sees it, made again after a change. A new model is flattened and
     boldified only while the context is made, as for `Validate`.
+- BoldDraft, the standalone model editor, has a Show inherited checkbox
+  (#128). Checked, the Attributes, Links and Methods tabs also show the
+  members of the selected class's superclasses up to the root, the root's
+  first, with an Owner column that names the class each member belongs to.
+  The Owner column is not shown otherwise. Edit and Delete on an inherited row
+  change the member in the class that declares it, and its dialog and OCL
+  editor work in that class. The Attributes tab has a Reverse derived column
+  (the tagged value `Bold.ReverseDerive`). The shared data module has
+  `ShowInherited` and `OwnerName`.
 - `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
   an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and

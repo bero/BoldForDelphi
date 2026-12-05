@@ -65,6 +65,16 @@ object frmModelEditorMain: TfrmModelEditorMain
         Action = actDeleteClass
         TabOrder = 1
       end
+      object chkShowInherited: TCheckBox
+        Left = 512
+        Height = 23
+        Top = 7
+        Width = 140
+        Caption = 'Show &inherited'
+        Hint = 'Also the attributes, links and methods of the superclasses, up to the root, with the class each belongs to'
+        TabOrder = 3
+        OnChange = chkShowInheritedChange
+      end
     end
     object grdClasses: TDBGrid
       Left = 0

@@ -143,6 +143,22 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 2
         ShowHint = True
       end
+      object chkShowInherited: TCheckBox
+        Align = Left
+        Margins.Left = 16.000000000000000000
+        Margins.Top = 8.000000000000000000
+        Margins.Bottom = 8.000000000000000000
+        Size.Width = 140.000000000000000000
+        Size.Height = 20.000000000000000000
+        Size.PlatformDefault = False
+        TabOrder = 3
+        Text = 'Show inherited'
+        Hint = 
+          'Also the attributes, links and methods of the superclasses, up t' +
+          'o the root, with the class each belongs to'
+        ShowHint = True
+        OnChange = chkShowInheritedChange
+      end
     end
     object grdClasses: TStringGrid
       Align = Client
@@ -713,6 +729,15 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Derived'
           Width = 100
+        end
+        item
+          MemberName = 'ReverseDerived'
+          Header = 'Reverse derived'
+          Width = 110
+        end
+        item
+          MemberName = 'Owner'
+          Width = 140
         end>
     end
     object lnkRoles: TLinkGridToDataSource
@@ -747,6 +772,10 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Derived'
           Width = 70
+        end
+        item
+          MemberName = 'Owner'
+          Width = 130
         end>
     end
     object lnkMethods: TLinkGridToDataSource
@@ -775,6 +804,10 @@ object frmModelEditorMain: TfrmModelEditorMain
         item
           MemberName = 'Kind'
           Width = 100
+        end
+        item
+          MemberName = 'Owner'
+          Width = 140
         end>
     end
     object lnkFindings: TLinkGridToDataSource

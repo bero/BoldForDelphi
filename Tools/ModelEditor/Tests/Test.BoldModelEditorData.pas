@@ -142,6 +142,14 @@ type
     procedure TestSelectingAClassShowsItsMethods;
     procedure TestTheMethodsAreReadOnly;
     procedure TestSelectViolationElementSelectsTheOperation;
+    // Show inherited: the members of the superclasses too, with the class
+    // each belongs to in the Owner column
+    procedure TestShowInheritedShowsTheMembersOfTheSuperclasses;
+    procedure TestTheOwnerColumnIsVisibleOnlyWithShowInherited;
+    procedure TestShowInheritedKeepsTheSelectedRow;
+    procedure TestAnInheritedMemberIsEditedInItsOwner;
+    // The attribute grid shows whether an attribute is reverse derived
+    procedure TestTheAttributesShowReverseDerived;
   end;
 
 implementation
@@ -183,6 +191,48 @@ begin
   finally
     Names.Free;
   end;
+end;
+
+{ The Name field (or AFieldName) of every row, in the order of the rows, as
+  comma text }
+function RowNames(ADataSet: TDataSet; const AFieldName: string = 'Name'): string;
+var
+  Names: TStringList;
+begin
+  Names := TStringList.Create;
+  try
+    ADataSet.First;
+    while not ADataSet.Eof do
+    begin
+      Names.Add(ADataSet.FieldByName(AFieldName).AsString);
+      ADataSet.Next;
+    end;
+    Result := Names.CommaText;
+  finally
+    Names.Free;
+  end;
+end;
+
+{ The feature AName of AClass; nil when it has none }
+function FeatureNamed(AClass: TUMLClass; const AName: string): TUMLFeature;
+var
+  i: Integer;
+begin
+  for i := 0 to AClass.feature.Count - 1 do
+    if AClass.feature[i].name = AName then
+      Exit(AClass.feature[i]);
+  Result := nil;
+end;
+
+{ The role AName that AClass navigates; nil when it has none }
+function RoleNamed(AClass: TUMLClass; const AName: string): TUMLAssociationEnd;
+var
+  i: Integer;
+begin
+  for i := 0 to AClass.associationEnd.Count - 1 do
+    if Assigned(AClass.associationEnd[i].otherEnd) and (AClass.associationEnd[i].otherEnd.name = AName) then
+      Exit(AClass.associationEnd[i].otherEnd);
+  Result := nil;
 end;
 
 function SortedText(const ACommaText: string): string;
@@ -1542,6 +1592,133 @@ begin
   Assert.AreEqual(Ord(ekOperation), Ord(FData.ViolationElementKind), 'a finding about an operation');
   Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in its class');
   Assert.AreSame(Operation, FData.CurrentOperation, 'the operation the finding is about');
+end;
+
+const
+  // The attributes of Customer in Invoicing.bld, in the order of the model
+  cCustomerAttributes = 'Number,Name,Email,Phone,PaymentTermDays,IsActive,Notes,InvoicedTotal,OpenBalance,OverdueCount';
+
+procedure TTestBoldModelEditorData.TestShowInheritedShowsTheMembersOfTheSuperclasses;
+begin
+  OpenInvoicing;
+  // Company -> Customer -> InvoicingRoot, the root, which has no members
+  SelectClassNamed('Company');
+  Assert.IsFalse(FData.ShowInherited, 'off at first');
+  Assert.AreEqual('VatNumber,BusinessId', RowNames(FData.bdsAttributes), 'the attributes of Company');
+  Assert.AreEqual('Contacts', RowNames(FData.bdsRoles, 'Role'), 'the role it navigates');
+  Assert.AreEqual('', RowNames(FData.bdsOperations), 'no methods of its own');
+  FData.ShowInherited := True;
+  Assert.AreEqual(cCustomerAttributes + ',VatNumber,BusinessId', RowNames(FData.bdsAttributes),
+    'those of Customer first');
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'Email'), 'Email');
+  Assert.AreEqual('Customer', FData.bdsAttributes.FieldByName('Owner').AsString, 'declared in Customer');
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'VatNumber'), 'VatNumber');
+  Assert.AreEqual('Company', FData.bdsAttributes.FieldByName('Owner').AsString, 'declared in Company');
+  Assert.AreEqual('BillingAddress,DeliveryAddress,Invoices,Contacts', RowNames(FData.bdsRoles, 'Role'),
+    'the roles of Customer by name, then those of Company');
+  Assert.AreEqual('Customer,Customer,Customer,Company', RowNames(FData.bdsRoles, 'Owner'),
+    'the classes that navigate them');
+  Assert.AreEqual('NewInvoice,CompleteCreate', RowNames(FData.bdsOperations), 'the methods of Customer');
+  Assert.AreEqual('Customer,Customer', RowNames(FData.bdsOperations, 'Owner'), 'declared in Customer');
+  // It follows the selected class
+  SelectClassNamed('Customer');
+  Assert.AreEqual(cCustomerAttributes, RowNames(FData.bdsAttributes), 'Customer has only its own');
+  FData.ShowInherited := False;
+  SelectClassNamed('Company');
+  Assert.AreEqual('VatNumber,BusinessId', RowNames(FData.bdsAttributes), 'off: Company''s own again');
+  Assert.AreEqual('Contacts', RowNames(FData.bdsRoles, 'Role'), 'and its own role');
+  Assert.AreEqual('', RowNames(FData.bdsOperations), 'and no methods');
+end;
+
+procedure TTestBoldModelEditorData.TestTheOwnerColumnIsVisibleOnlyWithShowInherited;
+
+  procedure CheckVisible(AVisible: Boolean; const AWhen: string);
+  begin
+    Assert.AreEqual(AVisible, FData.bdsAttributes.FieldByName('Owner').Visible, 'the attributes'' Owner ' + AWhen);
+    Assert.AreEqual(AVisible, FData.bdsRoles.FieldByName('Owner').Visible, 'the roles'' Owner ' + AWhen);
+    Assert.AreEqual(AVisible, FData.bdsOperations.FieldByName('Owner').Visible, 'the methods'' Owner ' + AWhen);
+  end;
+
+begin
+  OpenInvoicing;
+  CheckVisible(False, 'at first');
+  FData.ShowInherited := True;
+  CheckVisible(True, 'with Show inherited');
+  // Open makes the fields anew
+  OpenInvoicing;
+  Assert.IsTrue(FData.ShowInherited, 'Show inherited stays on for the next model');
+  CheckVisible(True, 'in the next model');
+  FData.ShowInherited := False;
+  CheckVisible(False, 'without Show inherited');
+end;
+
+procedure TTestBoldModelEditorData.TestShowInheritedKeepsTheSelectedRow;
+var
+  Customer: TUMLClass;
+  Email: TUMLFeature;
+begin
+  OpenInvoicing;
+  Customer := ClassNamed(FData.Document.UMLModel, 'Customer');
+  SelectClassNamed('Company');
+  SelectAttributeNamed('BusinessId');
+  SelectRoleNamed('Contacts');
+  FData.ShowInherited := True;
+  Assert.AreEqual('BusinessId', FData.CurrentAttribute.name, 'the attribute stays selected');
+  Assert.AreEqual('Contacts', FData.CurrentRole.name, 'the role stays selected');
+  Email := FeatureNamed(Customer, 'Email');
+  Assert.IsTrue(FData.SelectAttribute(Email as TUMLAttribute), 'an inherited attribute can be selected');
+  FData.ShowInherited := False;
+  Assert.AreNotSame(Email, FData.CurrentAttribute, 'an inherited attribute is no longer shown');
+end;
+
+procedure TTestBoldModelEditorData.TestAnInheritedMemberIsEditedInItsOwner;
+var
+  Customer: TUMLClass;
+  Attribute: TUMLAttribute;
+  Role: TUMLAssociationEnd;
+  Operation: TUMLFeature;
+  Values: TModelEditorAttributeValues;
+  AssociationValues: TModelEditorAssociationValues;
+begin
+  OpenInvoicing;
+  Customer := ClassNamed(FData.Document.UMLModel, 'Customer');
+  SelectClassNamed('Company');
+  FData.ShowInherited := True;
+  Attribute := FeatureNamed(Customer, 'Email') as TUMLAttribute;
+  Assert.IsTrue(FData.SelectAttribute(Attribute), 'the inherited attribute Email');
+  Assert.AreEqual('Customer', FData.OwnerName(FData.CurrentAttribute), 'belongs to Customer');
+  Values := FData.AttributeValues(FData.CurrentAttribute);
+  Values.Name := 'EmailAddress';
+  FData.ApplyAttributeValues(FData.CurrentAttribute, Values);
+  Assert.AreSame(Customer, Attribute.owner, 'it stays an attribute of Customer');
+  Assert.AreEqual('EmailAddress', Attribute.name, 'renamed there');
+  Assert.AreEqual('Company', FData.CurrentClass.name, 'Company stays selected');
+  Assert.AreSame(Attribute, FData.CurrentAttribute, 'and the attribute');
+  FData.DeleteAttribute;
+  Assert.IsNull(FeatureNamed(Customer, 'EmailAddress'), 'deleted from Customer');
+  Role := RoleNamed(Customer, 'Invoices');
+  Assert.IsTrue(FData.SelectRole(Role), 'the inherited role Invoices');
+  Assert.AreEqual('Customer', FData.OwnerName(FData.CurrentRole), 'navigated by Customer');
+  AssociationValues := FData.AssociationValues(FData.CurrentRole);
+  Assert.AreEqual('Invoice', AssociationValues.OtherClass, 'to Invoice');
+  Assert.AreEqual('Customer', AssociationValues.Own.RoleName, 'the role back is Customer');
+  Operation := FeatureNamed(Customer, 'NewInvoice');
+  Assert.IsTrue(FData.SelectOperation(Operation as TUMLOperation), 'the inherited method NewInvoice');
+  Assert.AreEqual('Customer', FData.OwnerName(FData.CurrentOperation), 'declared in Customer');
+end;
+
+procedure TTestBoldModelEditorData.TestTheAttributesShowReverseDerived;
+begin
+  // ModelElement.derived in Bold's UML model is derived and reverse derived
+  FData.Open(RepositoryFile(cUMLMetaModel));
+  SelectClassNamed('ModelElement');
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'derived'), 'derived');
+  Assert.IsTrue(FData.bdsAttributes.FieldByName('Derived').AsBoolean, 'is derived');
+  Assert.IsTrue(FData.bdsAttributes.FieldByName('ReverseDerived').AsBoolean, 'and reverse derived');
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'name'), 'name');
+  Assert.IsFalse(FData.bdsAttributes.FieldByName('ReverseDerived').AsBoolean, 'is not reverse derived');
+  Assert.AreEqual('Reverse derived', FData.bdsAttributes.FieldByName('ReverseDerived').DisplayLabel,
+    'the title of its column');
 end;
 
 initialization

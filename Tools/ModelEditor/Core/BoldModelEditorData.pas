@@ -29,8 +29,16 @@ unit BoldModelEditorData;
     lhViolations  the findings of the last consistency check, the most
                   severe first (validator.violation->orderdescending(severity),
                   as the IDE's validation form lists them)
+  With ShowInherited the three member handles list the members of the
+  selected class and of all its superclasses up to the root, the root's
+  first (allFeature->filterOnType(UMLAttribute), the roles of each class of
+  superclasses->including(self) by name, allFeature->filterOnType(UMLOperation)).
   bdsClasses, bdsAttributes, bdsRoles, bdsOperations and bdsViolations are
-  TBoldDataSets on the five list handles, all read-only. bdsOperations shows
+  TBoldDataSets on the five list handles, all read-only. bdsAttributes shows
+  whether a derived attribute is reverse derived (the tagged value
+  Bold.ReverseDerive, as the IDE's model editor reads it). The Owner column of
+  bdsAttributes, bdsRoles and bdsOperations is the class a row belongs to
+  (OwnerName), visible only with ShowInherited. bdsOperations shows
   a method's name, its parameters as Delphi writes them ('AProduct: TProduct;
   AQuantity: Double'), its return type, whether it is a class method and its
   Delphi operation kind (Bold.OperationKind: Override, Virtual ...).
@@ -149,6 +157,9 @@ type
     FValidated: Boolean;
     FOnAskSave: TModelEditorAskSaveEvent;
     FOnChooseSaveFile: TModelEditorChooseFileEvent;
+    FShowInherited: Boolean;
+    procedure SetShowInherited(AValue: Boolean);
+    procedure ShowOwnerColumns;
     procedure Connect;
     procedure Disconnect;
     function SelectRow(ADataSet: TBoldDataSet; AElement: TBoldElement): Boolean;
@@ -289,6 +300,13 @@ type
     function SelectOperation(AOperation: TUMLOperation): Boolean;
     { The operation selected in bdsOperations; nil when none is }
     function CurrentOperation: TUMLOperation;
+    { The class a row of bdsAttributes or bdsOperations (a feature) or of
+      bdsRoles (a role) belongs to, its Owner column: the class that declares
+      the feature, the class that navigates the role. With ShowInherited it is
+      a superclass of the selected class for an inherited row; a client's
+      dialog edits the member there. }
+    function OwnerName(AFeature: TUMLFeature): string; overload;
+    function OwnerName(ARole: TUMLAssociationEnd): string; overload;
     { What the clients enable their commands by }
     function CanEditClass: Boolean;
     function CanEditAttribute: Boolean;
@@ -326,6 +344,12 @@ type
     function Title: string;
     function Modified: Boolean;
     property Document: TBoldModelDocument read FDocument;
+    { Show inherited: bdsAttributes, bdsRoles and bdsOperations show the
+      members of the selected class and of its superclasses up to the root,
+      the root's first, with their Owner column visible. The selected row
+      stays selected when it is still shown. Off for a new data module; it
+      stays as it is when a model is made or opened. }
+    property ShowInherited: Boolean read FShowInherited write SetShowInherited;
     { Set by the client: its question and its save dialog }
     property OnAskSave: TModelEditorAskSaveEvent read FOnAskSave write FOnAskSave;
     property OnChooseSaveFile: TModelEditorChooseFileEvent read FOnChooseSaveFile write FOnChooseSaveFile;
@@ -383,6 +407,7 @@ resourcestring
   sDerivedInCode = 'Empty: derived in Delphi code, by _%s_DeriveAndSubscribe';
   sReturnType = 'Return type';
   sClassMethod = 'Class method';
+  sReverseDerived = 'Reverse derived';
 
 const
   cNewClassName = 'NewClass';
@@ -391,6 +416,17 @@ const
   cNewAssociationName = 'NewAssociation';
   cNewRoleMultiplicity = '0..*';
   cNewOwnRoleMultiplicity = '0..1';
+  // The expressions of the member handles: the selected class's own members
+  // (as in the .dfm), and with ShowInherited also those of its superclasses,
+  // the root's first. allFeature is the superclasses' allFeature, then the
+  // class's feature; superclasses is the root first, the superclass last.
+  cOwnAttributes = 'feature->filterOnType(UMLAttribute)';
+  cAllAttributes = 'allFeature->filterOnType(UMLAttribute)';
+  cOwnRoles = 'associationEnd.otherEnd->orderby(name)';
+  cAllRoles = 'superclasses->including(self)->collect(associationEnd.otherEnd->orderby(name))';
+  cOwnOperations = 'feature->filterOnType(UMLOperation)';
+  cAllOperations = 'allFeature->filterOnType(UMLOperation)';
+  cOwnerField = 'Owner';
 
 { ABase, or ABase_1, ABase_2 ... as TBoldUMLSupport.UniqueName numbers
   them: the first one that ATaken does not hold, compared without case }
@@ -557,9 +593,51 @@ begin
   // The titles of a grid that shows the dataset's own columns
   bdsOperations.FieldByName('ReturnType').DisplayLabel := sReturnType;
   bdsOperations.FieldByName('ClassMethod').DisplayLabel := sClassMethod;
+  bdsAttributes.FieldByName('ReverseDerived').DisplayLabel := sReverseDerived;
   for i := 0 to bdsViolations.FieldCount - 1 do
     bdsViolations.Fields[i].ReadOnly := True;
+  // The fields are made anew by Open
+  ShowOwnerColumns;
   FValidated := False;
+end;
+
+procedure TdmModelEditor.ShowOwnerColumns;
+begin
+  bdsAttributes.FieldByName(cOwnerField).Visible := FShowInherited;
+  bdsRoles.FieldByName(cOwnerField).Visible := FShowInherited;
+  bdsOperations.FieldByName(cOwnerField).Visible := FShowInherited;
+end;
+
+procedure TdmModelEditor.SetShowInherited(AValue: Boolean);
+var
+  Attribute: TUMLAttribute;
+  Role: TUMLAssociationEnd;
+  Operation: TUMLOperation;
+begin
+  if AValue = FShowInherited then
+    Exit;
+  Attribute := CurrentAttribute;
+  Role := CurrentRole;
+  Operation := CurrentOperation;
+  FShowInherited := AValue;
+  if AValue then
+  begin
+    lhAttributes.Expression := cAllAttributes;
+    lhRoles.Expression := cAllRoles;
+    lhOperations.Expression := cAllOperations;
+  end
+  else
+  begin
+    lhAttributes.Expression := cOwnAttributes;
+    lhRoles.Expression := cOwnRoles;
+    lhOperations.Expression := cOwnOperations;
+  end;
+  ShowOwnerColumns;
+  Refresh;
+  // Each row that is still shown stays selected; the others are not shown
+  SelectAttribute(Attribute);
+  SelectRole(Role);
+  SelectOperation(Operation);
 end;
 
 procedure TdmModelEditor.Disconnect;
@@ -740,6 +818,22 @@ begin
     Result := TUMLOperation(bdsOperations.ActiveBoldObject)
   else
     Result := nil;
+end;
+
+function TdmModelEditor.OwnerName(AFeature: TUMLFeature): string;
+begin
+  if Assigned(AFeature) and Assigned(AFeature.owner) then
+    Result := AFeature.owner.name
+  else
+    Result := '';
+end;
+
+function TdmModelEditor.OwnerName(ARole: TUMLAssociationEnd): string;
+begin
+  if Assigned(ARole) and Assigned(ARole.otherEnd) and Assigned(ARole.otherEnd.type_) then
+    Result := ARole.otherEnd.type_.name
+  else
+    Result := '';
 end;
 
 function TdmModelEditor.CurrentClass: TUMLClass;
