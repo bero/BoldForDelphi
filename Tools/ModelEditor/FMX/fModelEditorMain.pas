@@ -8,12 +8,14 @@
 
   What it shows and does is in the data module the two clients share
   (../Core/BoldModelEditorData.pas): the model document, the Bold handles,
-  the two TBoldDataSets the grids show, the commands, and the question about
-  unsaved changes. The form adds what is FireMonkey's: the grids (a
-  TStringGrid bound to each dataset through LiveBindings, a TBindSourceDB
-  and a TLinkGridToDataSource), an action per command with its menu item and
-  button, and the dialogs. The bind sources get their datasets in
-  FormCreate, as the data module is made there. The grids show and select;
+  the commands, and the question about unsaved changes. The form adds what
+  is FireMonkey's: the grids (a TBoldGridFMX on each list handle of the data
+  module, with a column per OCL expression), an action per command with its
+  menu item and button, and the dialogs. The grids get their handles in
+  FormCreate, as the data module is made there. A click on a header sorts
+  by the column, and the class grid has a filter row. The grids show and
+  select: a selected row is the handle's current element, which is what the
+  data module's commands act on;
   a class, an attribute or an association is added and changed in its
   dialog (fModelEditorClass, fModelEditorAttribute, fModelEditorAssociation),
   opened by Add, Edit or a double click on a cell (OnCellDblClick), and
@@ -45,15 +47,7 @@ uses
   FMX.Menus,
   FMX.ActnList,
   FMX.Dialogs,
-  Data.DB,
-  Data.Bind.Components,
-  Data.Bind.DBScope,
-  Data.Bind.Grid,
-  Data.Bind.EngExt,
-  Fmx.Bind.DBEngExt,
-  Fmx.Bind.Grid,
-  Fmx.Bind.Editors,
-  System.Bindings.Outputs,
+  BoldGridFMX,
   BoldUMLModel,
   BoldModelEditorData;
 
@@ -115,7 +109,11 @@ type
     btnEditClass: TButton;
     btnDeleteClass: TButton;
     chkShowInherited: TCheckBox;
-    grdClasses: TStringGrid;
+    grdClasses: TBoldGridFMX;
+    colClassName: TBoldGridColumnFMX;
+    colClassSuperclass: TBoldGridColumnFMX;
+    colClassAbstract: TBoldGridColumnFMX;
+    colClassPersistent: TBoldGridColumnFMX;
     splGrids: TSplitter;
     tcMembers: TTabControl;
     tiAttributes: TTabItem;
@@ -125,7 +123,13 @@ type
     btnAddAttribute: TButton;
     btnEditAttribute: TButton;
     btnDeleteAttribute: TButton;
-    grdAttributes: TStringGrid;
+    grdAttributes: TBoldGridFMX;
+    colAttributeName: TBoldGridColumnFMX;
+    colAttributeType: TBoldGridColumnFMX;
+    colAttributePersistent: TBoldGridColumnFMX;
+    colAttributeDerived: TBoldGridColumnFMX;
+    colAttributeReverseDerived: TBoldGridColumnFMX;
+    colAttributeOwner: TBoldGridColumnFMX;
     tiLinks: TTabItem;
     layRoles: TLayout;
     layRoleBar: TLayout;
@@ -133,31 +137,37 @@ type
     btnAddAssociation: TButton;
     btnEditRole: TButton;
     btnDeleteAssociation: TButton;
-    grdRoles: TStringGrid;
+    grdRoles: TBoldGridFMX;
+    colRoleName: TBoldGridColumnFMX;
+    colRoleClass: TBoldGridColumnFMX;
+    colRoleMultiplicity: TBoldGridColumnFMX;
+    colRoleNavigable: TBoldGridColumnFMX;
+    colRoleAggregation: TBoldGridColumnFMX;
+    colRoleAssociation: TBoldGridColumnFMX;
+    colRoleDerived: TBoldGridColumnFMX;
+    colRoleOwner: TBoldGridColumnFMX;
     tiMethods: TTabItem;
     layMethods: TLayout;
     layMethodBar: TLayout;
     lblMethods: TLabel;
-    grdMethods: TStringGrid;
+    grdMethods: TBoldGridFMX;
+    colMethodName: TBoldGridColumnFMX;
+    colMethodParameters: TBoldGridColumnFMX;
+    colMethodReturnType: TBoldGridColumnFMX;
+    colMethodClassMethod: TBoldGridColumnFMX;
+    colMethodKind: TBoldGridColumnFMX;
+    colMethodOwner: TBoldGridColumnFMX;
     splFindings: TSplitter;
     layFindings: TLayout;
     layFindingBar: TLayout;
     btnValidate: TButton;
     lblFindings: TLabel;
-    grdFindings: TStringGrid;
+    grdFindings: TBoldGridFMX;
+    colFindingSeverity: TBoldGridColumnFMX;
+    colFindingDescription: TBoldGridColumnFMX;
+    colFindingElement: TBoldGridColumnFMX;
     layStatus: TLayout;
     lblStatus: TLabel;
-    bsClasses: TBindSourceDB;
-    bsAttributes: TBindSourceDB;
-    bsRoles: TBindSourceDB;
-    bsMethods: TBindSourceDB;
-    bsFindings: TBindSourceDB;
-    BindingsList1: TBindingsList;
-    lnkClasses: TLinkGridToDataSource;
-    lnkAttributes: TLinkGridToDataSource;
-    lnkRoles: TLinkGridToDataSource;
-    lnkMethods: TLinkGridToDataSource;
-    lnkFindings: TLinkGridToDataSource;
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
     dlgTypeNames: TOpenDialog;
@@ -215,9 +225,7 @@ type
     function EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
     function EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
     { The Owner columns of the member grids are shown with Show inherited
-      only. The links' columns are fixed in the .fmx, so the grid's own
-      column is hidden; ShowState does it again after LiveBindings made the
-      columns anew. }
+      only; ShowState keeps them in step with the data module }
     procedure ShowOwnerColumns;
     { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
@@ -259,6 +267,7 @@ uses
   BoldExceptionTrace,
   BoldExceptionLog,
   BoldUMLTypes,
+  BoldGridCore,
   BoldOclExpressionDialogFMX,
   fModelEditorClass,
   fModelEditorAttribute,
@@ -284,10 +293,6 @@ resourcestring
   sTypeNamesFrom = 'type names: %s';
   sFormFilter = 'Forms (*.dfm;*.lfm;*.fmx)|*.dfm;*.lfm;*.fmx|All files|*';
   sGenerateInto = 'Generate the business classes into';
-
-const
-  // The header of the Owner columns, their member name in the .fmx
-  cOwnerColumn = 'Owner';
 
 var
   SelfTestLog: string = '';
@@ -330,12 +335,12 @@ begin
   end;
   FData.OnAskSave := AskSave;
   FData.OnChooseSaveFile := ChooseSaveFile;
-  // The grids are bound to the datasets of the data module through these
-  bsClasses.DataSet := FData.bdsClasses;
-  bsAttributes.DataSet := FData.bdsAttributes;
-  bsRoles.DataSet := FData.bdsRoles;
-  bsMethods.DataSet := FData.bdsOperations;
-  bsFindings.DataSet := FData.bdsViolations;
+  // The grids show the list handles of the data module
+  grdClasses.BoldHandle := FData.lhClasses;
+  grdAttributes.BoldHandle := FData.lhAttributes;
+  grdRoles.BoldHandle := FData.lhRoles;
+  grdMethods.BoldHandle := FData.lhOperations;
+  grdFindings.BoldHandle := FData.lhViolations;
   // The headings in bold, over the style's font
   lblClasses.StyledSettings := lblClasses.StyledSettings - [TStyledSetting.Style];
   lblClasses.TextSettings.Font.Style := [TFontStyle.fsBold];
@@ -364,12 +369,12 @@ end;
 procedure TfrmModelEditorMain.FormDestroy(Sender: TObject);
 begin
   Application.OnIdle := nil;
-  // The bindings let go of the datasets before the data module frees them
-  bsFindings.DataSet := nil;
-  bsMethods.DataSet := nil;
-  bsRoles.DataSet := nil;
-  bsAttributes.DataSet := nil;
-  bsClasses.DataSet := nil;
+  // The grids let go of the handles before the data module frees them
+  grdFindings.BoldHandle := nil;
+  grdMethods.BoldHandle := nil;
+  grdRoles.BoldHandle := nil;
+  grdAttributes.BoldHandle := nil;
+  grdClasses.BoldHandle := nil;
   FreeAndNil(FData);
 end;
 
@@ -448,19 +453,16 @@ end;
 
 procedure TfrmModelEditorMain.ShowOwnerColumns;
 
-  procedure ShowOwner(AGrid: TStringGrid);
-  var
-    Col: Integer;
+  procedure ShowOwner(AColumn: TBoldGridColumnFMX);
   begin
-    for Col := 0 to AGrid.ColumnCount - 1 do
-      if (AGrid.Columns[Col].Header = cOwnerColumn) and (AGrid.Columns[Col].Visible <> FData.ShowInherited) then
-        AGrid.Columns[Col].Visible := FData.ShowInherited;
+    if AColumn.Visible <> FData.ShowInherited then
+      AColumn.Visible := FData.ShowInherited;
   end;
 
 begin
-  ShowOwner(grdAttributes);
-  ShowOwner(grdRoles);
-  ShowOwner(grdMethods);
+  ShowOwner(colAttributeOwner);
+  ShowOwner(colRoleOwner);
+  ShowOwner(colMethodOwner);
 end;
 
 procedure TfrmModelEditorMain.chkShowInheritedChange(Sender: TObject);
@@ -613,7 +615,7 @@ end;
 
 procedure TfrmModelEditorMain.grdClassesCellDblClick(const Column: TColumn; const Row: Integer);
 begin
-  // The click before selected the row, and the binding moved the dataset
+  // The click before selected the row, and the grid moved the handle
   actEditClass.Execute;
 end;
 
@@ -722,8 +724,8 @@ end;
 
 procedure TfrmModelEditorMain.grdFindingsCellDblClick(const Column: TColumn; const Row: Integer);
 begin
-  // FMX's TStringGrid publishes OnCellDblClick, not OnDblClick. The click
-  // before selected the row, and the binding moved the dataset
+  // An FMX grid publishes OnCellDblClick, not OnDblClick. The click before
+  // selected the row, and the grid moved the handle
   if FData.SelectViolationElement then
     ShowTabFor(FData.ViolationElementKind);
 end;
@@ -804,7 +806,7 @@ var
     Result := Parent = ATab;
   end;
 
-  function ColumnIndex(AGrid: TStringGrid; const AHeader: string): Integer;
+  function ColumnIndex(AGrid: TBoldGridFMX; const AHeader: string): Integer;
   var
     Col: Integer;
   begin
@@ -815,7 +817,7 @@ var
   end;
 
   { The column AHeader of a grid is there and visible }
-  function ColumnShown(AGrid: TStringGrid; const AHeader: string): Boolean;
+  function ColumnShown(AGrid: TBoldGridFMX; const AHeader: string): Boolean;
   var
     Col: Integer;
   begin
@@ -823,40 +825,47 @@ var
     Result := (Col >= 0) and AGrid.Columns[Col].Visible;
   end;
 
+  { The text of a cell as the grid shows it: the grid's column ACol holds its
+    column of the core }
+  function CellText(AGrid: TBoldGridFMX; ACol, ARow: Integer): string;
+  begin
+    Result := AGrid.Core.CellText((AGrid.Columns[ACol] as TBoldGridColumnFMX).CoreColumn.Index, ARow);
+  end;
+
   { The row of a grid whose Name column shows AName, -1 when there is none }
-  function RowNamed(AGrid: TStringGrid; const AName: string): Integer;
+  function RowNamed(AGrid: TBoldGridFMX; const AName: string): Integer;
   var
     Col, Row: Integer;
   begin
     Col := ColumnIndex(AGrid, 'Name');
     if Col >= 0 then
       for Row := 0 to AGrid.RowCount - 1 do
-        if AGrid.Cells[Col, Row] = AName then
+        if CellText(AGrid, Col, Row) = AName then
           Exit(Row);
     Result := -1;
   end;
 
   { The row of a grid whose column AHeader has AText, -1 when there is none }
-  function RowWith(AGrid: TStringGrid; const AHeader, AText: string): Integer;
+  function RowWith(AGrid: TBoldGridFMX; const AHeader, AText: string): Integer;
   var
     Col, Row: Integer;
   begin
     Col := ColumnIndex(AGrid, AHeader);
     if Col >= 0 then
       for Row := 0 to AGrid.RowCount - 1 do
-        if Pos(AText, AGrid.Cells[Col, Row]) > 0 then
+        if Pos(AText, CellText(AGrid, Col, Row)) > 0 then
           Exit(Row);
     Result := -1;
   end;
 
   { The text of a column in the selected row of a grid }
-  function SelectedCell(AGrid: TStringGrid; const AHeader: string): string;
+  function SelectedCell(AGrid: TBoldGridFMX; const AHeader: string): string;
   var
     Col: Integer;
   begin
     Col := ColumnIndex(AGrid, AHeader);
     if (Col >= 0) and (AGrid.Row >= 0) then
-      Result := AGrid.Cells[Col, AGrid.Row]
+      Result := CellText(AGrid, Col, AGrid.Row)
     else
       Result := '(no cell)';
   end;
@@ -904,9 +913,18 @@ begin
       Check('the class and attribute grids are read-only, the dialogs edit',
         grdClasses.ReadOnly and grdAttributes.ReadOnly and not (TGridOption.Editing in grdClasses.Options) and
         not (TGridOption.Editing in grdAttributes.Options), '');
+      Check('the grids are Bold grids on the handles of the data module',
+        (grdClasses.BoldHandle = FData.lhClasses) and (grdAttributes.BoldHandle = FData.lhAttributes) and
+        (grdRoles.BoldHandle = FData.lhRoles) and (grdMethods.BoldHandle = FData.lhOperations) and
+        (grdFindings.BoldHandle = FData.lhViolations), '');
+      Check('a click on a header sorts every grid', (TGridOption.HeaderClick in grdClasses.Options) and
+        (TGridOption.HeaderClick in grdAttributes.Options) and (TGridOption.HeaderClick in grdRoles.Options) and
+        (TGridOption.HeaderClick in grdMethods.Options) and (TGridOption.HeaderClick in grdFindings.Options), '');
+      Check('only the class grid has the filter row', grdClasses.FilterRow and not grdAttributes.FilterRow and
+        not grdRoles.FilterRow and not grdMethods.FilterRow and not grdFindings.FilterRow, '');
 
-      // A class selected in the grid as a click selects it: SelectRow tells
-      // the binding, so the dataset follows (setting Row does not)
+      // A class selected in the grid as a click selects it: SelectRow moves
+      // the handle, whose current element the data module acts on
       Row := RowNamed(grdClasses, 'Customer');
       Check('Customer is in the class grid', Row >= 0, IntToStr(Row));
       grdClasses.SelectRow(Row);
@@ -918,6 +936,37 @@ begin
         IntToStr(RowNamed(grdAttributes, 'PaymentTermDays')));
       Check('the label of the attribute grid', lblAttributes.Text = 'Attributes of Customer', lblAttributes.Text);
       Check('Delete class is enabled for Customer', actDeleteClass.Enabled, '');
+      Check('a boolean column shows True or False', (SelectedCell(grdClasses, 'Persistent') = 'True') or
+        (SelectedCell(grdClasses, 'Persistent') = 'False'), SelectedCell(grdClasses, 'Persistent'));
+
+      // Sorted by a column, the selected class stays selected
+      grdClasses.SortBy(colClassName, bsdDescending);
+      Settle;
+      Check('sorted by name, descending', (grdClasses.RowCount > 1) and
+        (CompareText(CellText(grdClasses, 0, 0), CellText(grdClasses, 0, 1)) > 0),
+        CellText(grdClasses, 0, 0) + ', ' + CellText(grdClasses, 0, 1));
+      Check('the sorted grid keeps the selected class', (SelectedCell(grdClasses, 'Name') = 'Customer') and
+        (FData.CurrentClass <> nil) and (FData.CurrentClass.name = 'Customer'), SelectedCell(grdClasses, 'Name'));
+      grdClasses.SortBy(colClassName, bsdNone);
+      Settle;
+
+      // A filter that hides the selected class: what is selected is still the
+      // class the grid shows as selected, or none
+      colClassName.FilterText := 'Invoice';
+      Settle;
+      Check('the filter row filters the classes', (grdClasses.RowCount > 0) and (grdClasses.RowCount < ClassCount) and
+        (RowNamed(grdClasses, 'Customer') < 0), IntToStr(grdClasses.RowCount) + ' rows');
+      if FData.CurrentClass = nil then
+        Check('with the selected class filtered away, nothing is selected', not actEditClass.Enabled,
+          SelectedCell(grdClasses, 'Name'))
+      else
+        Check('with the selected class filtered away, the selected row is the class', (grdClasses.Row >= 0) and
+          (SelectedCell(grdClasses, 'Name') = FData.CurrentClass.name),
+          SelectedCell(grdClasses, 'Name') + ' / ' + FData.CurrentClass.name);
+      colClassName.FilterText := '';
+      Settle;
+      Check('without the filter every class is shown again', grdClasses.RowCount = ClassCount,
+        IntToStr(grdClasses.RowCount));
 
       grdClasses.SelectRow(RowNamed(grdClasses, 'InvoicingRoot'));
       Settle;

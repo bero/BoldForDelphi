@@ -315,6 +315,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows no system "Bad Image" message box.
 
 ### Changed
+- BoldDraftFMX (`Tools/ModelEditor/FMX`, #128) shows the classes, the
+  members of the selected class and the findings in Bold's FMX grid,
+  `TBoldGridFMX` (#140), on the list handles of the shared data module,
+  instead of `TStringGrid`s bound to its datasets through LiveBindings. A
+  click on a header sorts by the column, and the class grid has a filter row.
+  The data module takes what is selected from the handles
+  (`CurrentClass` and the others), which a dataset moves as it scrolls and a
+  Bold grid moves itself; `SelectClass` and the others move the dataset too
+  when it is not on the element, as after a rename has ordered the roles
+  again.
 - `TBoldListHandle.BoldFilter`: assigning the filter the handle already has
   filters the list again, as assigning the same `BoldComparer` sorts it
   again; before, it did nothing. A filter whose condition changed can be

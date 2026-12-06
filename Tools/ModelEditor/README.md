@@ -101,9 +101,16 @@ in `Source/UMLModel/Editor`. It holds:
   (name, type, persistent, derived, reverse derived: the tagged value
   `Bold.ReverseDerive`, as the IDE's model editor reads it) and `bdsRoles`
   (role, class, multiplicity, navigable, aggregation, association, derived),
-  the `TBoldDataSet`s the clients' grids show. They are read-only: a client edits a class, an attribute or an
+  the `TBoldDataSet`s the LCL client's grids show; the FMX client's grids show
+  the handles themselves, with the same columns. They are read-only: a client edits a class, an attribute or an
   association in a dialog of its own. `bdsViolations` (severity, description, element) shows
-  the findings and is read-only too;
+  the findings and is read-only too. What is selected is the current element
+  of a handle (`CurrentClass`, `CurrentAttribute`, `CurrentRole`,
+  `CurrentOperation`, `CurrentViolation`): a dataset moves its handle as it
+  scrolls and a Bold grid moves the handle itself, but a dataset does not
+  follow its handle, so `SelectClass` and the other `Select` functions move
+  the dataset to the element whenever it is not on it, as after a rename has
+  ordered the roles again;
 - the commands: `NewModel`, `Open`, `Save`, `SaveAs`, `GenerateCode`,
   `LoadTypeNames` (with `TypeNamesName`, the form's file name for a status
   line), `AddClass`, `DeleteClass`, `AddAttribute`, `DeleteAttribute`, and what
@@ -153,7 +160,8 @@ in `Source/UMLModel/Editor`. It holds:
   `superclasses->including(self)` by name,
   `allFeature->filterOnType(UMLOperation)`), and the Owner column of the three
   datasets (the class that declares a feature, the class that navigates a
-  role; `OwnerName`) is visible, which it is not otherwise. A row that is
+  role; `OwnerName`) is visible, which it is not otherwise; the FMX client
+  shows and hides its grids' Owner columns with it. A row that is
   still shown stays selected. An inherited member is edited and deleted where
   it is declared: a client opens its dialog for `OwnerName`, so the OCL
   editor checks a derivation in that class.
@@ -218,14 +226,16 @@ does for the Qt5 widgetset.
 
 `FMX/BoldDraftFMX.dproj`, for Win64 and Linux64 (Delphi 13 with FmxLinux;
 Win32 still compiles but is not tested): the same grids, the members of the
-class on the three tabs of a `TTabControl`, `TStringGrid`s
-bound to the shared datasets through LiveBindings (a `TBindSourceDB` and a
-`TLinkGridToDataSource` each; the form gives the bind sources their datasets
-when it makes the data module), read-only, and the same two dialogs
-(`fModelEditorClass`, `fModelEditorAttribute`, the type in a `TComboEdit`),
-opened by the commands or a double click on a cell (`OnCellDblClick`). An
+class on the three tabs of a `TTabControl`, Bold's FMX grids
+(`TBoldGridFMX`, #140) on the list handles of the shared data module, with a
+column per OCL expression in the form file (the form gives the grids their
+handles when it makes the data module), read-only. A click on a header sorts
+by the column, and the class grid has a filter row. The same two dialogs
+(`fModelEditorClass`, `fModelEditorAttribute`, the type in a `TComboEdit`)
+are opened by the commands or a double click on a cell (`OnCellDblClick`). An
 action per command feeds the File and Model menus and the buttons, with a
-hint each; the boolean columns show `True` and `False`. The project defines `BOLD_NO_VCL` and its unit search
+hint each; the boolean columns show `True` and `False`, Bold's long
+representation (`BoldProperties.Representation = 3`). The project defines `BOLD_NO_VCL` and its unit search
 path leaves out `Source\UMLModel\Editor`; `UnitTest\check_no_vcl.ps1` builds
 it and checks that it links no VCL unit. As in the other FMX clients, the
 dpr links the resource file with the manifest that the hints need on
@@ -237,8 +247,10 @@ BoldDraftFMX --selftest --typenames=examples\Simple\ObjectSpace\CustomAttributes
 ```
 
 The self-test is the LCL client's, on the grids: it selects a class with
-`SelectRow`, as a click does (setting `Row` moves the grid but not the
-dataset), and checks that the attribute grid follows, that the commands add,
+`SelectRow`, as a click does, which moves the handle, and checks that the
+attribute grid follows, that a grid sorted by a column keeps the selected
+class, that a filter which hides the selected class leaves the selection on a
+row that is shown, that the commands add,
 delete, save and generate (into a temporary folder), that the title and the
 status follow, and that the check finds a duplicate class name whose double
 click selects the class; the checks go to `BoldDraftFMX.selftest.txt` next to the

@@ -150,6 +150,13 @@ type
     procedure TestAnInheritedMemberIsEditedInItsOwner;
     // The attribute grid shows whether an attribute is reverse derived
     procedure TestTheAttributesShowReverseDerived;
+    // What is selected is the current element of a handle: a Bold grid
+    // moves the handle, and a dataset on the handle does not follow it
+    procedure TestTheSelectionIsTheHandles;
+    procedure TestSelectClassAfterAGridMovedTheHandle;
+    // The roles are ordered by name: a renamed role moves in the list, and
+    // the dataset, which a grid on it shows, must move with it
+    procedure TestARenamedRoleKeepsItsRowInTheDataset;
   end;
 
 implementation
@@ -159,6 +166,7 @@ uses
   Classes,
   DB,
   BoldElements,
+  BoldListHandle,
   BoldOclExpressionCheck,
   BoldUMLTypes,
   BoldUMLAttributes,
@@ -1719,6 +1727,81 @@ begin
   Assert.IsFalse(FData.bdsAttributes.FieldByName('ReverseDerived').AsBoolean, 'is not reverse derived');
   Assert.AreEqual('Reverse derived', FData.bdsAttributes.FieldByName('ReverseDerived').DisplayLabel,
     'the title of its column');
+end;
+
+{ Moves the handle to AElement, as a Bold grid does when its row is clicked }
+procedure MoveHandleTo(AData: TdmModelEditor; AHandle: TBoldListHandle; AElement: TBoldElement);
+begin
+  Assert.IsTrue(AHandle.List.IndexOf(AElement) >= 0, 'the element is in the list of the handle');
+  AHandle.CurrentIndex := AHandle.List.IndexOf(AElement);
+  AData.Refresh;
+end;
+
+procedure TTestBoldModelEditorData.TestTheSelectionIsTheHandles;
+var
+  Invoice: TUMLClass;
+  i: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Invoice := ClassNamed(FData.Document.UMLModel, 'Invoice');
+  MoveHandleTo(FData, FData.lhClasses, Invoice);
+  Assert.AreSame(Invoice, FData.CurrentClass, 'the class the handle of the classes is on');
+  Assert.IsTrue(FData.lhAttributes.Count > 1, 'Invoice has attributes');
+  MoveHandleTo(FData, FData.lhAttributes, FData.lhAttributes.List[FData.lhAttributes.Count - 1]);
+  Assert.AreSame(FData.lhAttributes.List[FData.lhAttributes.Count - 1], FData.CurrentAttribute,
+    'the attribute the handle of the attributes is on');
+  Assert.IsTrue(FData.lhRoles.Count > 1, 'Invoice has roles');
+  MoveHandleTo(FData, FData.lhRoles, FData.lhRoles.List[FData.lhRoles.Count - 1]);
+  Assert.AreSame(FData.lhRoles.List[FData.lhRoles.Count - 1], FData.CurrentRole,
+    'the role the handle of the roles is on');
+  Assert.IsTrue(FData.lhOperations.Count > 1, 'Invoice has methods');
+  MoveHandleTo(FData, FData.lhOperations, FData.lhOperations.List[FData.lhOperations.Count - 1]);
+  Assert.AreSame(FData.lhOperations.List[FData.lhOperations.Count - 1], FData.CurrentOperation,
+    'the method the handle of the methods is on');
+  // Two methods named with reserved words: two findings. A class would not
+  // do, as its Delphi name has the T before it
+  (FData.lhOperations.List[0] as TUMLOperation).name := 'begin';
+  (FData.lhOperations.List[1] as TUMLOperation).name := 'end';
+  FData.Validate;
+  FData.Refresh;
+  Assert.IsTrue(FData.lhViolations.Count > 1, 'findings: ' + FindingsText(FData));
+  i := FData.lhViolations.Count - 1;
+  MoveHandleTo(FData, FData.lhViolations, FData.lhViolations.List[i]);
+  Assert.AreSame(FData.lhViolations.List[i], FData.CurrentViolation, 'the finding the handle of the findings is on');
+end;
+
+procedure TTestBoldModelEditorData.TestSelectClassAfterAGridMovedTheHandle;
+var
+  Customer: TUMLClass;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Customer := FData.CurrentClass;
+  MoveHandleTo(FData, FData.lhClasses, ClassNamed(FData.Document.UMLModel, 'Invoice'));
+  Assert.IsTrue(FData.SelectClass(Customer), 'Customer is selected again');
+  Assert.AreSame(Customer, FData.lhClasses.CurrentElement, 'the handle of the classes is on Customer');
+end;
+
+procedure TTestBoldModelEditorData.TestARenamedRoleKeepsItsRowInTheDataset;
+var
+  Role: TUMLAssociationEnd;
+  Values: TModelEditorAssociationValues;
+  OldIndex: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Lines');
+  Role := FData.CurrentRole;
+  OldIndex := FData.lhRoles.List.IndexOf(Role);
+  Values := FData.AssociationValues(Role);
+  // A name that orders the role last
+  Values.Other.RoleName := 'ZLines';
+  FData.ApplyAssociationValues(Role, Values);
+  FData.Refresh;
+  Assert.AreNotEqual(OldIndex, FData.lhRoles.List.IndexOf(Role), 'the role has moved in the list');
+  Assert.AreSame(Role, FData.CurrentRole, 'the renamed role is selected');
+  Assert.AreSame(Role, FData.bdsRoles.ActiveBoldObject, 'and the dataset is on its row');
 end;
 
 initialization

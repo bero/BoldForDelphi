@@ -160,7 +160,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         OnChange = chkShowInheritedChange
       end
     end
-    object grdClasses: TStringGrid
+    object grdClasses: TBoldGridFMX
       Align = Client
       CanFocus = True
       ClipChildren = True
@@ -171,10 +171,31 @@ object frmModelEditorMain: TfrmModelEditorMain
       Size.Height = 200.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 1
-      RowCount = 0
       ReadOnly = True
       Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
       OnCellDblClick = grdClassesCellDblClick
+      object colClassName: TBoldGridColumnFMX
+        Header = 'Name'
+        Size.Width = 260.000000000000000000
+        BoldProperties.Expression = 'name'
+      end
+      object colClassSuperclass: TBoldGridColumnFMX
+        Header = 'Superclass'
+        Size.Width = 220.000000000000000000
+        BoldProperties.Expression = 'superclass.name'
+      end
+      object colClassAbstract: TBoldGridColumnFMX
+        Header = 'Abstract'
+        Size.Width = 100.000000000000000000
+        BoldProperties.Expression = 'isAbstract'
+        BoldProperties.Representation = 3
+      end
+      object colClassPersistent: TBoldGridColumnFMX
+        Header = 'Persistent'
+        Size.Width = 100.000000000000000000
+        BoldProperties.Expression = 'persistent'
+        BoldProperties.Representation = 3
+      end
     end
   end
   object splGrids: TSplitter
@@ -230,7 +251,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         Text = 'Consistency check'
       end
     end
-    object grdFindings: TStringGrid
+    object grdFindings: TBoldGridFMX
       Align = Client
       CanFocus = True
       ClipChildren = True
@@ -242,9 +263,24 @@ object frmModelEditorMain: TfrmModelEditorMain
       Size.PlatformDefault = False
       TabOrder = 1
       ReadOnly = True
-      RowCount = 0
       Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
       OnCellDblClick = grdFindingsCellDblClick
+      FilterRow = False
+      object colFindingSeverity: TBoldGridColumnFMX
+        Header = 'Severity'
+        Size.Width = 90.000000000000000000
+        BoldProperties.Expression = 'severity.asString'
+      end
+      object colFindingDescription: TBoldGridColumnFMX
+        Header = 'Description'
+        Size.Width = 640.000000000000000000
+        BoldProperties.Expression = 'description'
+      end
+      object colFindingElement: TBoldGridColumnFMX
+        Header = 'Element'
+        Size.Width = 220.000000000000000000
+        BoldProperties.Expression = 'modelElement.name'
+      end
     end
   end
   object layStatus: TLayout
@@ -337,7 +373,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             ShowHint = True
           end
         end
-        object grdAttributes: TStringGrid
+        object grdAttributes: TBoldGridFMX
           Align = Client
           CanFocus = True
           ClipChildren = True
@@ -348,10 +384,45 @@ object frmModelEditorMain: TfrmModelEditorMain
           Size.Height = 200.000000000000000000
           Size.PlatformDefault = False
           TabOrder = 1
-          RowCount = 0
           ReadOnly = True
           Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
           OnCellDblClick = grdAttributesCellDblClick
+          FilterRow = False
+          object colAttributeName: TBoldGridColumnFMX
+            Header = 'Name'
+            Size.Width = 260.000000000000000000
+            BoldProperties.Expression = 'name'
+          end
+          object colAttributeType: TBoldGridColumnFMX
+            Header = 'Type'
+            Size.Width = 160.000000000000000000
+            BoldProperties.Expression = 'typeName'
+          end
+          object colAttributePersistent: TBoldGridColumnFMX
+            Header = 'Persistent'
+            Size.Width = 100.000000000000000000
+            BoldProperties.Expression = 'persistent'
+            BoldProperties.Representation = 3
+          end
+          object colAttributeDerived: TBoldGridColumnFMX
+            Header = 'Derived'
+            Size.Width = 100.000000000000000000
+            BoldProperties.Expression = 'derived'
+            BoldProperties.Representation = 3
+          end
+          object colAttributeReverseDerived: TBoldGridColumnFMX
+            Header = 'Reverse derived'
+            Size.Width = 110.000000000000000000
+            BoldProperties.Expression =
+              'taggedValue['#39'Bold.ReverseDerive'#39'].value = '#39'True'#39
+            BoldProperties.Representation = 3
+          end
+          object colAttributeOwner: TBoldGridColumnFMX
+            Header = 'Owner'
+            Size.Width = 140.000000000000000000
+            Visible = False
+            BoldProperties.Expression = 'owner.name'
+          end
         end
       end
     end
@@ -421,7 +492,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             ShowHint = True
           end
         end
-        object grdRoles: TStringGrid
+        object grdRoles: TBoldGridFMX
           Align = Client
           CanFocus = True
           ClipChildren = True
@@ -432,10 +503,53 @@ object frmModelEditorMain: TfrmModelEditorMain
           Size.Height = 200.000000000000000000
           Size.PlatformDefault = False
           TabOrder = 1
-          RowCount = 0
           ReadOnly = True
           Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
           OnCellDblClick = grdRolesCellDblClick
+          FilterRow = False
+          object colRoleName: TBoldGridColumnFMX
+            Header = 'Role'
+            Size.Width = 140.000000000000000000
+            BoldProperties.Expression = 'name'
+          end
+          object colRoleClass: TBoldGridColumnFMX
+            Header = 'Class'
+            Size.Width = 130.000000000000000000
+            BoldProperties.Expression = 'type.name'
+          end
+          object colRoleMultiplicity: TBoldGridColumnFMX
+            Header = 'Multiplicity'
+            Size.Width = 80.000000000000000000
+            BoldProperties.Expression = 'multiplicity'
+          end
+          object colRoleNavigable: TBoldGridColumnFMX
+            Header = 'Navigable'
+            Size.Width = 70.000000000000000000
+            BoldProperties.Expression = 'isNavigable'
+            BoldProperties.Representation = 3
+          end
+          object colRoleAggregation: TBoldGridColumnFMX
+            Header = 'Aggregation'
+            Size.Width = 80.000000000000000000
+            BoldProperties.Expression = 'aggregation.asString'
+          end
+          object colRoleAssociation: TBoldGridColumnFMX
+            Header = 'Association'
+            Size.Width = 150.000000000000000000
+            BoldProperties.Expression = 'association.name'
+          end
+          object colRoleDerived: TBoldGridColumnFMX
+            Header = 'Derived'
+            Size.Width = 70.000000000000000000
+            BoldProperties.Expression = 'association.derived'
+            BoldProperties.Representation = 3
+          end
+          object colRoleOwner: TBoldGridColumnFMX
+            Header = 'Owner'
+            Size.Width = 130.000000000000000000
+            Visible = False
+            BoldProperties.Expression = 'otherEnd.type.name'
+          end
         end
       end
     end
@@ -466,7 +580,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             Text = 'Methods'
           end
         end
-        object grdMethods: TStringGrid
+        object grdMethods: TBoldGridFMX
           Align = Client
           CanFocus = True
           ClipChildren = True
@@ -477,9 +591,43 @@ object frmModelEditorMain: TfrmModelEditorMain
           Size.Height = 200.000000000000000000
           Size.PlatformDefault = False
           TabOrder = 1
-          RowCount = 0
           ReadOnly = True
           Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+          FilterRow = False
+          object colMethodName: TBoldGridColumnFMX
+            Header = 'Name'
+            Size.Width = 200.000000000000000000
+            BoldProperties.Expression = 'name'
+          end
+          object colMethodParameters: TBoldGridColumnFMX
+            Header = 'Parameters'
+            Size.Width = 320.000000000000000000
+            BoldProperties.Expression =
+              'parameter->select(kind <> #return)->collect(name + '#39': '#39' + ty' +
+              'peName)->separate('#39'; '#39')'
+          end
+          object colMethodReturnType: TBoldGridColumnFMX
+            Header = 'Return type'
+            Size.Width = 140.000000000000000000
+            BoldProperties.Expression = 'parameter->select(kind = #return)->first.typeName'
+          end
+          object colMethodClassMethod: TBoldGridColumnFMX
+            Header = 'Class method'
+            Size.Width = 100.000000000000000000
+            BoldProperties.Expression = 'ownerScope = #classifier'
+            BoldProperties.Representation = 3
+          end
+          object colMethodKind: TBoldGridColumnFMX
+            Header = 'Kind'
+            Size.Width = 100.000000000000000000
+            BoldProperties.Expression = 'taggedValue['#39'Bold.OperationKind'#39'].value'
+          end
+          object colMethodOwner: TBoldGridColumnFMX
+            Header = 'Owner'
+            Size.Width = 140.000000000000000000
+            Visible = False
+            BoldProperties.Expression = 'owner.name'
+          end
         end
       end
     end
@@ -655,178 +803,6 @@ object frmModelEditorMain: TfrmModelEditorMain
       Text = 'Check consistency'
       Hint = 'Check the model as Bold''s model editor does; double-click a finding to select what it is about'
       OnExecute = actValidateExecute
-    end
-  end
-  object bsClasses: TBindSourceDB
-    ScopeMappings = <>
-    Left = 600
-    Top = 200
-  end
-  object bsAttributes: TBindSourceDB
-    ScopeMappings = <>
-    Left = 680
-    Top = 200
-  end
-  object bsRoles: TBindSourceDB
-    ScopeMappings = <>
-    Left = 920
-    Top = 200
-  end
-  object bsMethods: TBindSourceDB
-    ScopeMappings = <>
-    Left = 1000
-    Top = 200
-  end
-  object bsFindings: TBindSourceDB
-    ScopeMappings = <>
-    Left = 840
-    Top = 200
-  end
-  object BindingsList1: TBindingsList
-    Methods = <>
-    OutputConverters = <>
-    Left = 760
-    Top = 200
-    object lnkClasses: TLinkGridToDataSource
-      Category = 'Quick Bindings'
-      DataSource = bsClasses
-      GridControl = grdClasses
-      Columns = <
-        item
-          MemberName = 'Name'
-          Width = 260
-        end
-        item
-          MemberName = 'Superclass'
-          Width = 220
-        end
-        item
-          MemberName = 'Abstract'
-          Width = 100
-        end
-        item
-          MemberName = 'Persistent'
-          Width = 100
-        end>
-    end
-    object lnkAttributes: TLinkGridToDataSource
-      Category = 'Quick Bindings'
-      DataSource = bsAttributes
-      GridControl = grdAttributes
-      Columns = <
-        item
-          MemberName = 'Name'
-          Width = 260
-        end
-        item
-          MemberName = 'Type'
-          Width = 160
-        end
-        item
-          MemberName = 'Persistent'
-          Width = 100
-        end
-        item
-          MemberName = 'Derived'
-          Width = 100
-        end
-        item
-          MemberName = 'ReverseDerived'
-          Header = 'Reverse derived'
-          Width = 110
-        end
-        item
-          MemberName = 'Owner'
-          Width = 140
-        end>
-    end
-    object lnkRoles: TLinkGridToDataSource
-      Category = 'Quick Bindings'
-      DataSource = bsRoles
-      GridControl = grdRoles
-      Columns = <
-        item
-          MemberName = 'Role'
-          Width = 140
-        end
-        item
-          MemberName = 'Class'
-          Width = 130
-        end
-        item
-          MemberName = 'Multiplicity'
-          Width = 80
-        end
-        item
-          MemberName = 'Navigable'
-          Width = 70
-        end
-        item
-          MemberName = 'Aggregation'
-          Width = 80
-        end
-        item
-          MemberName = 'Association'
-          Width = 150
-        end
-        item
-          MemberName = 'Derived'
-          Width = 70
-        end
-        item
-          MemberName = 'Owner'
-          Width = 130
-        end>
-    end
-    object lnkMethods: TLinkGridToDataSource
-      Category = 'Quick Bindings'
-      DataSource = bsMethods
-      GridControl = grdMethods
-      Columns = <
-        item
-          MemberName = 'Name'
-          Width = 200
-        end
-        item
-          MemberName = 'Parameters'
-          Width = 320
-        end
-        item
-          MemberName = 'ReturnType'
-          Header = 'Return type'
-          Width = 140
-        end
-        item
-          MemberName = 'ClassMethod'
-          Header = 'Class method'
-          Width = 100
-        end
-        item
-          MemberName = 'Kind'
-          Width = 100
-        end
-        item
-          MemberName = 'Owner'
-          Width = 140
-        end>
-    end
-    object lnkFindings: TLinkGridToDataSource
-      Category = 'Quick Bindings'
-      DataSource = bsFindings
-      GridControl = grdFindings
-      Columns = <
-        item
-          MemberName = 'Severity'
-          Width = 90
-        end
-        item
-          MemberName = 'Description'
-          Width = 640
-        end
-        item
-          MemberName = 'Element'
-          Width = 220
-        end>
     end
   end
   object dlgOpen: TOpenDialog

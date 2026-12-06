@@ -163,6 +163,10 @@ type
     procedure Connect;
     procedure Disconnect;
     function SelectRow(ADataSet: TBoldDataSet; AElement: TBoldElement): Boolean;
+    { What a client's grid selected: the current element of the handle, which
+      a Bold grid moves, and a dataset on the handle as it scrolls. A dataset
+      does not follow the handle. Nil while no model is open. }
+    function CurrentElementOf(AHandle: TBoldListHandle): TBoldElement;
     function IsRootClass(AClass: TUMLClass): Boolean;
     function RequiredClass: TUMLClass;
     procedure SetClassValues(AClass: TUMLClass; const AValues: TModelEditorClassValues);
@@ -295,10 +299,10 @@ type
     function SelectRole(ARole: TUMLAssociationEnd): Boolean;
     function CurrentClass: TUMLClass;
     function CurrentAttribute: TUMLAttribute;
-    { The role selected in bdsRoles; nil when none is }
+    { The role selected in lhRoles; nil when none is }
     function CurrentRole: TUMLAssociationEnd;
     function SelectOperation(AOperation: TUMLOperation): Boolean;
-    { The operation selected in bdsOperations; nil when none is }
+    { The operation selected in lhOperations; nil when none is }
     function CurrentOperation: TUMLOperation;
     { The class a row of bdsAttributes or bdsOperations (a feature) or of
       bdsRoles (a role) belongs to, its Owner column: the class that declares
@@ -324,7 +328,7 @@ type
       warnings and hints, or that it found nothing; empty before the first
       check of a model }
     function ValidationSummary: string;
-    { The finding selected in bdsViolations; nil when none is }
+    { The finding selected in lhViolations; nil when none is }
     function CurrentViolation: TViolation;
     { Selects what the selected finding is about: a class in bdsClasses, an
       attribute in bdsClasses and bdsAttributes, the owner class of another
@@ -773,15 +777,27 @@ begin
   if not ADataSet.Active or not Assigned(AElement) then
     Exit;
   Refresh;
-  if ADataSet.ActiveBoldElement = AElement then
+  // Both must be on the element: a Bold grid moves only the handle, and a
+  // list that is ordered again moves the element away from the dataset's row
+  if (ADataSet.BoldHandle.CurrentElement = AElement) and (ADataSet.ActiveBoldElement = AElement) then
     Exit(True);
   Index := ADataSet.BoldHandle.List.IndexOf(AElement);
   if Index < 0 then
     Exit;
+  // Through the dataset, which moves the handle as it scrolls, so that a grid
+  // on the dataset follows too
   ADataSet.First;
   ADataSet.MoveBy(Index);
   Refresh;
-  Result := ADataSet.ActiveBoldElement = AElement;
+  Result := ADataSet.BoldHandle.CurrentElement = AElement;
+end;
+
+function TdmModelEditor.CurrentElementOf(AHandle: TBoldListHandle): TBoldElement;
+begin
+  if Assigned(rhModel.Value) then
+    Result := AHandle.CurrentElement
+  else
+    Result := nil;
 end;
 
 function TdmModelEditor.SelectClass(AClass: TUMLClass): Boolean;
@@ -801,8 +817,8 @@ end;
 
 function TdmModelEditor.CurrentRole: TUMLAssociationEnd;
 begin
-  if bdsRoles.Active and (bdsRoles.ActiveBoldObject is TUMLAssociationEnd) then
-    Result := TUMLAssociationEnd(bdsRoles.ActiveBoldObject)
+  if CurrentElementOf(lhRoles) is TUMLAssociationEnd then
+    Result := TUMLAssociationEnd(CurrentElementOf(lhRoles))
   else
     Result := nil;
 end;
@@ -814,8 +830,8 @@ end;
 
 function TdmModelEditor.CurrentOperation: TUMLOperation;
 begin
-  if bdsOperations.Active and (bdsOperations.ActiveBoldObject is TUMLOperation) then
-    Result := TUMLOperation(bdsOperations.ActiveBoldObject)
+  if CurrentElementOf(lhOperations) is TUMLOperation then
+    Result := TUMLOperation(CurrentElementOf(lhOperations))
   else
     Result := nil;
 end;
@@ -838,16 +854,16 @@ end;
 
 function TdmModelEditor.CurrentClass: TUMLClass;
 begin
-  if bdsClasses.Active and (bdsClasses.ActiveBoldObject is TUMLClass) then
-    Result := TUMLClass(bdsClasses.ActiveBoldObject)
+  if CurrentElementOf(lhClasses) is TUMLClass then
+    Result := TUMLClass(CurrentElementOf(lhClasses))
   else
     Result := nil;
 end;
 
 function TdmModelEditor.CurrentAttribute: TUMLAttribute;
 begin
-  if bdsAttributes.Active and (bdsAttributes.ActiveBoldObject is TUMLAttribute) then
-    Result := TUMLAttribute(bdsAttributes.ActiveBoldObject)
+  if CurrentElementOf(lhAttributes) is TUMLAttribute then
+    Result := TUMLAttribute(CurrentElementOf(lhAttributes))
   else
     Result := nil;
 end;
@@ -1390,8 +1406,8 @@ end;
 
 function TdmModelEditor.CurrentViolation: TViolation;
 begin
-  if bdsViolations.Active and (bdsViolations.ActiveBoldObject is TViolation) then
-    Result := TViolation(bdsViolations.ActiveBoldObject)
+  if CurrentElementOf(lhViolations) is TViolation then
+    Result := TViolation(CurrentElementOf(lhViolations))
   else
     Result := nil;
 end;
