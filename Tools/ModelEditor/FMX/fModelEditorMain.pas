@@ -97,11 +97,7 @@ type
     actDeleteAssociation: TAction;
     actValidate: TAction;
     layToolbar: TLayout;
-    btnNew: TButton;
     btnOpen: TButton;
-    btnSave: TButton;
-    btnSaveAs: TButton;
-    btnGenerate: TButton;
     layClasses: TLayout;
     layClassBar: TLayout;
     lblClasses: TLabel;

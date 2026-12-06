@@ -17,19 +17,6 @@ object frmModelEditorMain: TfrmModelEditorMain
     Size.Height = 40.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 0
-    object btnNew: TButton
-      Action = actNew
-      Align = Left
-      Margins.Left = 4.000000000000000000
-      Margins.Top = 4.000000000000000000
-      Margins.Right = 4.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 90.000000000000000000
-      Size.Height = 28.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 0
-      ShowHint = True
-    end
     object btnOpen: TButton
       Action = actOpen
       Align = Left
@@ -40,46 +27,7 @@ object frmModelEditorMain: TfrmModelEditorMain
       Size.Width = 100.000000000000000000
       Size.Height = 28.000000000000000000
       Size.PlatformDefault = False
-      TabOrder = 1
-      ShowHint = True
-    end
-    object btnSave: TButton
-      Action = actSave
-      Align = Left
-      Margins.Left = 4.000000000000000000
-      Margins.Top = 4.000000000000000000
-      Margins.Right = 4.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 90.000000000000000000
-      Size.Height = 28.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 2
-      ShowHint = True
-    end
-    object btnSaveAs: TButton
-      Action = actSaveAs
-      Align = Left
-      Margins.Left = 4.000000000000000000
-      Margins.Top = 4.000000000000000000
-      Margins.Right = 4.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 110.000000000000000000
-      Size.Height = 28.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 3
-      ShowHint = True
-    end
-    object btnGenerate: TButton
-      Action = actGenerate
-      Align = Left
-      Margins.Left = 4.000000000000000000
-      Margins.Top = 4.000000000000000000
-      Margins.Right = 4.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 150.000000000000000000
-      Size.Height = 28.000000000000000000
-      Size.PlatformDefault = False
-      TabOrder = 4
+      TabOrder = 0
       ShowHint = True
     end
   end

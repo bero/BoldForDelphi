@@ -85,6 +85,8 @@ type
     actEditRole: TAction;
     actDeleteAssociation: TAction;
     actValidate: TAction;
+    pnlToolbar: TPanel;
+    btnOpen: TButton;
     pnlClasses: TPanel;
     pnlClassBar: TPanel;
     lblClasses: TLabel;
