@@ -25,7 +25,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   filter on its value instead: `CheckFilter` shows every row (`bcfNone`),
   only those whose value is True (`bcfChecked`) or only those whose value is
   False (`bcfUnchecked`); a null is neither. `CycleCheckFilter` goes through
-  the three, as a click on a filter row's check does. Both go through the handle: while the grid
+  the three, as a click on a filter row's check does. A grid draws a Boolean
+  cell as a check box from `CellCheckState` (checked, unchecked, null), and
+  `ToggleCell` checks an unchecked or null cell and unchecks a checked one,
+  written to the attribute at once, as the VCL `TBoldGrid`'s check box
+  columns do. Both go through the handle: while the grid
   sorts or filters, its own `TBoldComparer` and `TBoldFilter` are on the
   handle and call the ones that were there before, which come back when the
   grid stops. Ties keep that comparer's order, then the list's; numbers and
@@ -53,7 +57,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (Ctrl+F unless the form says otherwise, `scNone` for no key) shows and
   hides the filter row, in the grid and in the row itself (`ToggleFilterRow`
   in code); a shown row takes the focus in the selected column's filter, and
-  a hidden row keeps its filters. The
+  a hidden row keeps its filters. A Boolean column's cells are check boxes
+  (`TBoldGridColumnFMX.IsCheckBoxColumn`), drawn as the filter row's check:
+  a check mark for True, an empty box for False, a dash for null. A click on
+  the box or Space toggles the value (`ToggleCell`) when the grid, the
+  column and the cell can be edited, and no text editor opens on such a
+  cell. The
   grid's presentation, `TStyledBoldGridFMX`, is FMX's styled grid with that
   row. At design time it is in the new package `dclBoldFMX` (Delphi 11.3,
   12.3 and 13; it requires `dclBold`): on the Bold Controls page of FMX

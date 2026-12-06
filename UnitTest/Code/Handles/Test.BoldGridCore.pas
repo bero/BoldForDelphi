@@ -110,6 +110,11 @@ type
     procedure TestTheCheckFilterShowsCheckedOrUncheckedRows;
     procedure TestCycleCheckFilterGoesCheckedUncheckedNone;
     procedure TestAnEditedBooleanFiltersAgain;
+    // A grid shows a Boolean cell as a check box, which a click or Space
+    // toggles (Roland, 2026-12-06)
+    procedure TestTheCheckStateOfABooleanCell;
+    procedure TestToggleCellChecksAndUnchecks;
+    procedure TestToggleCellLeavesWhatItCannotChange;
     // A new row while sorted or filtered
     procedure TestANewRowStaysLastAndVisibleUntilLeft;
     procedure TestANewRowSortsIntoPlaceWhenLeft;
@@ -985,6 +990,57 @@ begin
   MadeObject(0).aBoolean := False;
   Display;
   Assert.AreEqual('two', ColumnTexts(0), 'a row no longer checked is gone');
+end;
+
+procedure TTestBoldGridCore.TestTheCheckStateOfABooleanCell;
+begin
+  AddColumn('aString');
+  AddColumn('aBoolean');
+  MadeObject(0).aBoolean := True;
+  MadeObject(1).aBoolean := False;
+  MadeObject(2).M_aBoolean.SetToNull;
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CellCheckState(1, 0) = bcsChecked, 'True: checked');
+  Assert.IsTrue(FCore.CellCheckState(1, 1) = bcsUnchecked, 'False: unchecked');
+  Assert.IsTrue(FCore.CellCheckState(1, 2) = bcsNull, 'null: neither');
+  Assert.IsTrue(FCore.CellCheckState(0, 0) = bcsNull, 'a string is no Boolean');
+  Assert.IsTrue(FCore.CellCheckState(2, 0) = bcsNull, 'nor is a column that is not there');
+  Assert.IsTrue(FCore.CellCheckState(1, 3) = bcsNull, 'nor a row that is not there');
+end;
+
+procedure TTestBoldGridCore.TestToggleCellChecksAndUnchecks;
+begin
+  AddColumn('aString');
+  AddColumn('aBoolean');
+  MadeObject(0).aBoolean := True;
+  MadeObject(1).aBoolean := False;
+  MadeObject(2).M_aBoolean.SetToNull;
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.ToggleCell(1, 0), 'a checked cell is toggled');
+  Assert.IsFalse(MadeObject(0).aBoolean, 'to unchecked');
+  Assert.IsTrue(FCore.ToggleCell(1, 1), 'an unchecked cell');
+  Assert.IsTrue(MadeObject(1).aBoolean, 'to checked');
+  Assert.IsTrue(FCore.ToggleCell(1, 2), 'a null cell');
+  Assert.IsTrue(MadeObject(2).aBoolean, 'to checked as well');
+  Display;
+  Assert.IsTrue(FCore.CellCheckState(1, 0) = bcsUnchecked, 'the cell shows the new value');
+end;
+
+procedure TTestBoldGridCore.TestToggleCellLeavesWhatItCannotChange;
+begin
+  AddColumn('aString');
+  AddColumn('aInteger = 2');
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(FCore.CellCheckState(1, 1) = bcsChecked, 'a derived Boolean has a state');
+  Assert.IsFalse(FCore.ToggleCell(1, 1), 'but is not toggled');
+  Assert.IsTrue(FCore.CellCheckState(1, 1) = bcsChecked, 'and keeps its state');
+  Assert.IsFalse(FCore.ToggleCell(0, 0), 'a string cell is not toggled');
+  Assert.AreEqual('one', FCore.CellText(0, 0), 'and keeps its text');
+  Assert.IsFalse(FCore.ToggleCell(2, 0), 'nor a column that is not there');
+  Assert.IsFalse(FCore.ToggleCell(1, 3), 'nor a row that is not there');
 end;
 
 procedure TTestBoldGridCore.TestANewRowStaysLastAndVisibleUntilLeft;

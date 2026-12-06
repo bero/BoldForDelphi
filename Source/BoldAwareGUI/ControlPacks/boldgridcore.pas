@@ -41,6 +41,9 @@
     or only those whose value is False; a grid shows it as a check with
     three states in its filter row. A row must pass every column's filters
     and the designer's filter.
+  - A grid draws a Boolean cell as a check box (CellCheckState) and a click
+    or Space toggles it (ToggleCell), as the VCL TBoldGrid's check box
+    columns do: the value is written to the Boolean attribute at once.
   - The comparer and the filter subscribe to what they read, so an edited
     value sorts and filters again.
   - A row added by Append while the grid sorts or filters stays last and
@@ -74,6 +77,10 @@ type
     bcfChecked the rows whose value is True, bcfUnchecked those whose value
     is False }
   TBoldGridCheckFilter = (bcfNone, bcfChecked, bcfUnchecked);
+
+  { The value of a Boolean cell, as a grid draws its check box: bcsNull for
+    a null, and for a value that is not a Boolean }
+  TBoldGridCheckState = (bcsNull, bcsChecked, bcsUnchecked);
 
   { A column: the OCL expression of its cells is in BoldProperties. A column
     of the framework's grid owns one and frees it with itself. It exists
@@ -229,6 +236,13 @@ type
     { EditCell and then ApplyCell, unless the column's ApplyPolicy is
       bapDemand: for a grid that hands over the finished text, as FMX does }
     procedure SetCellText(ACol, ARow: Integer; const AText: string);
+    { The value of a cell whose column IsBoolean, for its check box; bcsNull
+      outside the rows and the columns }
+    function CellCheckState(ACol, ARow: Integer): TBoldGridCheckState;
+    { Checks an unchecked or null Boolean cell and unchecks a checked one,
+      written to the attribute at once. False, and nothing changed, when the
+      cell cannot be edited (CanEditCell) or its value is no Boolean. }
+    function ToggleCell(ACol, ARow: Integer): Boolean;
     { True when a new element can be added to the handle's list }
     function CanAppend: Boolean;
     { Adds a new element to the handle's list (its MutableList) and makes
@@ -1112,6 +1126,58 @@ begin
   Cell := CellFollower(ACol, ARow);
   if Assigned(Cell) and (Cell.Controller.ApplyPolicy <> bapDemand) then
     Cell.Apply;
+end;
+
+{ Through the cell's follower, as the VCL grid's check box renderer reads
+  it: the row is active, so a changed value shows }
+function TBoldGridCore.CellCheckState(ACol, ARow: Integer): TBoldGridCheckState;
+var
+  Cell: TBoldFollower;
+  Holder: TBoldIndirectElement;
+begin
+  Result := bcsNull;
+  if (ACol < 0) or (ACol >= ColumnCount) then
+    Exit;
+  EnsureRowActive(ARow);
+  Cell := CellFollower(ACol, ARow);
+  if not Assigned(Cell) or not Assigned(Cell.Element) then
+    Exit;
+  Holder := TBoldIndirectElement.Create;
+  try
+    EvaluateColumn(Columns[ACol], Cell.Element, nil, Holder);
+    if (Holder.Value is TBABoolean) and not TBABoolean(Holder.Value).IsNull then
+      if TBABoolean(Holder.Value).AsBoolean then
+        Result := bcsChecked
+      else
+        Result := bcsUnchecked;
+  finally
+    Holder.Free;
+  end;
+end;
+
+function TBoldGridCore.ToggleCell(ACol, ARow: Integer): Boolean;
+var
+  Cell: TBoldFollower;
+  Holder: TBoldIndirectElement;
+  Value: TBABoolean;
+begin
+  Result := False;
+  Cell := EditableCell(ACol, ARow);
+  if not Assigned(Cell) or not Cell.MayModify or not Assigned(Cell.Element) then
+    Exit;
+  Holder := TBoldIndirectElement.Create;
+  try
+    EvaluateColumn(Columns[ACol], Cell.Element, nil, Holder);
+    if not (Holder.Value is TBABoolean) then
+      Exit;
+    Value := TBABoolean(Holder.Value);
+    if not Value.CanModify then
+      Exit;
+    Value.AsBoolean := Value.IsNull or not Value.AsBoolean;
+    Result := True;
+  finally
+    Holder.Free;
+  end;
 end;
 
 function TBoldGridCore.CanAppend: Boolean;

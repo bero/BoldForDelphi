@@ -43,7 +43,14 @@ unit BoldGridFMX;
   the row from the grid and from the row itself; a shown row takes the
   focus, in the filter of the selected column. A hidden row keeps its
   filters. TStyledBoldGridFMX, the grid's presentation, is FMX's styled grid
-  with that row. }
+  with that row.
+
+  A Boolean column's cells are check boxes, drawn as the filter row's check:
+  a check mark for True, an empty box for False, a dash for null. A click on
+  the box or Space toggles the value (ToggleCell) when the grid can be
+  edited (Editing in Options, not ReadOnly) and so can the column and the
+  cell; the value is written to the attribute at once, and no text editor
+  opens on such a cell. }
 
 interface
 
@@ -94,8 +101,15 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    { The selected cell of this column can be edited }
+    { The selected cell of this column can be edited in a text editor; never
+      a check box, which ToggleCell changes }
     function CanEdit: Boolean; override;
+    { The cells are check boxes: the expression gives a Boolean for the
+      elements of the grid's handle }
+    function IsCheckBoxColumn: Boolean;
+    { A check box for a Boolean column, the text for any other }
+    procedure DefaultDrawCell(const Canvas: TCanvas; const Bounds: TRectF; const Row: Integer; const Value: TValue;
+      const State: TGridDrawStates); override;
     property CoreColumn: TBoldGridCoreColumn read fCoreColumn;
     { The direction the grid sorts by this column in, bsdNone when it does
       not sort by it }
@@ -204,6 +218,11 @@ type
     procedure SortBy(AColumn: TBoldGridColumnFMX; ADirection: TBoldGridSortDirection);
     { Empties the FilterText of every column, and takes its CheckFilter away }
     procedure ClearFilters;
+    { What a click on a check box or Space does: toggles the Boolean value
+      of the cell when the grid (Editing in Options, not ReadOnly), the
+      column (not ReadOnly) and the cell (TBoldGridCore.CanEditCell) can be
+      edited. False when it did not. }
+    function ToggleCell(AColumn: TBoldGridColumnFMX; ARow: Integer): Boolean;
     { Shows or hides the filter row, as FilterRowShortCut does: a shown row
       takes the focus, in the filter of the selected column; a hidden one
       gives it back to the grid when it had it }
@@ -310,7 +329,13 @@ type
     fFilterChecks: TList<TBoldGridFilterCheckFMX>;
     // Text set from the column, not typed
     fSettingFilterText: Boolean;
+    // The check box a mouse button went down on; the cell click that follows
+    // toggles it
+    fPressedCheckColumn: TColumn;
+    fPressedCheckRow: Integer;
     function BoldGrid: TBoldGridFMX;
+    function CheckBoxAt(const APoint: TPointF; out AColumn: TBoldGridColumnFMX; out ARow: Integer): Boolean;
+    function ToggleSelectedCell: Boolean;
     function FilterRowShown: Boolean;
     function NewFilterEdit: TEdit;
     function NewFilterCheck: TBoldGridFilterCheckFMX;
@@ -328,6 +353,8 @@ type
     procedure FreeStyle; override;
     procedure PaintChildren; override;
     procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
+    procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single); override;
+    procedure CellClick(const Column: TColumn; const Row: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -392,6 +419,59 @@ begin
   Result := Assigned(AControl) and AControl.Visible and AControl.Enabled;
 end;
 
+type
+  // What a check box shows: a dash for neither, a check mark, or nothing
+  TCheckMark = (cmDash, cmCheck, cmNone);
+
+const
+  cFilterMarks: array[TBoldGridCheckFilter] of TCheckMark = (cmDash, cmCheck, cmNone);
+  cCellMarks: array[TBoldGridCheckState] of TCheckMark = (cmDash, cmCheck, cmNone);
+
+{ A check box in the middle of ABounds, on whole pixels; a thicker frame
+  when AThick (a focused filter check) }
+procedure DrawCheckBox(const ACanvas: TCanvas; const ABounds: TRectF; AMark: TCheckMark; AColor: TAlphaColor;
+  AOpacity: Single; AThick: Boolean);
+var
+  Left, Top: Single;
+  Box: TRectF;
+  Center: TPointF;
+  State: TCanvasSaveState;
+begin
+  Left := Round(ABounds.Left + (ABounds.Width - cFilterCheckBox) / 2);
+  Top := Round(ABounds.Top + (ABounds.Height - cFilterCheckBox) / 2);
+  Box := TRectF.Create(Left + 0.5, Top + 0.5, Left + cFilterCheckBox - 0.5, Top + cFilterCheckBox - 0.5);
+  Center := Box.CenterPoint;
+  State := ACanvas.SaveState;
+  try
+    ACanvas.Stroke.Kind := TBrushKind.Solid;
+    ACanvas.Stroke.Color := AColor;
+    if AThick then
+      ACanvas.Stroke.Thickness := 2
+    else
+      ACanvas.Stroke.Thickness := 1;
+    ACanvas.DrawRect(Box, 2, 2, AllCorners, AOpacity);
+    case AMark of
+      cmDash:
+        begin
+          ACanvas.Fill.Kind := TBrushKind.Solid;
+          ACanvas.Fill.Color := AColor;
+          ACanvas.FillRect(TRectF.Create(Center.X - 4, Center.Y - 1, Center.X + 4, Center.Y + 1), 0, 0, AllCorners,
+            AOpacity);
+        end;
+      cmCheck:
+        begin
+          ACanvas.Stroke.Thickness := 2;
+          ACanvas.DrawLine(TPointF.Create(Box.Left + 3, Center.Y), TPointF.Create(Center.X - 1, Box.Bottom - 3.5),
+            AOpacity);
+          ACanvas.DrawLine(TPointF.Create(Center.X - 1, Box.Bottom - 3.5), TPointF.Create(Box.Right - 3, Box.Top + 3),
+            AOpacity);
+        end;
+    end;
+  finally
+    ACanvas.RestoreState(State);
+  end;
+end;
+
 { TBoldGridColumnFMX }
 
 constructor TBoldGridColumnFMX.Create(AOwner: TComponent);
@@ -410,9 +490,26 @@ end;
 
 function TBoldGridColumnFMX.CanEdit: Boolean;
 begin
-  Result := inherited CanEdit;
+  Result := inherited CanEdit and not IsCheckBoxColumn;
   if Result and Assigned(fCoreColumn) and Assigned(fCoreColumn.Core) and Assigned(Model) then
     Result := fCoreColumn.Core.CanEditCell(fCoreColumn.Index, Model.Row);
+end;
+
+function TBoldGridColumnFMX.IsCheckBoxColumn: Boolean;
+begin
+  Result := Assigned(fCoreColumn) and Assigned(fCoreColumn.Core) and fCoreColumn.IsBoolean;
+end;
+
+{ The value comes from the core, not from Value: the text of a Boolean is
+  not its state }
+procedure TBoldGridColumnFMX.DefaultDrawCell(const Canvas: TCanvas; const Bounds: TRectF; const Row: Integer;
+  const Value: TValue; const State: TGridDrawStates);
+begin
+  if IsCheckBoxColumn then
+    DrawCheckBox(Canvas, Bounds, cCellMarks[fCoreColumn.Core.CellCheckState(fCoreColumn.Index, Row)],
+      DefaultTextSettings.FontColor, 1, False)
+  else
+    inherited;
 end;
 
 function TBoldGridColumnFMX.IsColumnOf(ACore: TBoldGridCore): Boolean;
@@ -590,47 +687,10 @@ begin
   end;
 end;
 
-{ The box in the middle, on whole pixels; a thicker frame while focused }
+{ A thicker frame while focused }
 procedure TBoldGridFilterCheckFMX.Paint;
-var
-  Left, Top: Single;
-  Box: TRectF;
-  Center: TPointF;
-  State: TCanvasSaveState;
 begin
-  Left := Round((Width - cFilterCheckBox) / 2);
-  Top := Round((Height - cFilterCheckBox) / 2);
-  Box := TRectF.Create(Left + 0.5, Top + 0.5, Left + cFilterCheckBox - 0.5, Top + cFilterCheckBox - 0.5);
-  Center := Box.CenterPoint;
-  State := Canvas.SaveState;
-  try
-    Canvas.Stroke.Kind := TBrushKind.Solid;
-    Canvas.Stroke.Color := fColor;
-    if IsFocused then
-      Canvas.Stroke.Thickness := 2
-    else
-      Canvas.Stroke.Thickness := 1;
-    Canvas.DrawRect(Box, 2, 2, AllCorners, AbsoluteOpacity);
-    case fCheckFilter of
-      bcfNone:
-        begin
-          Canvas.Fill.Kind := TBrushKind.Solid;
-          Canvas.Fill.Color := fColor;
-          Canvas.FillRect(TRectF.Create(Center.X - 4, Center.Y - 1, Center.X + 4, Center.Y + 1), 0, 0, AllCorners,
-            AbsoluteOpacity);
-        end;
-      bcfChecked:
-        begin
-          Canvas.Stroke.Thickness := 2;
-          Canvas.DrawLine(TPointF.Create(Box.Left + 3, Center.Y), TPointF.Create(Center.X - 1, Box.Bottom - 3.5),
-            AbsoluteOpacity);
-          Canvas.DrawLine(TPointF.Create(Center.X - 1, Box.Bottom - 3.5), TPointF.Create(Box.Right - 3, Box.Top + 3),
-            AbsoluteOpacity);
-        end;
-    end;
-  finally
-    Canvas.RestoreState(State);
-  end;
+  DrawCheckBox(Canvas, LocalRect, cFilterMarks[fCheckFilter], fColor, AbsoluteOpacity, IsFocused);
 end;
 
 { TBoldGridFMX }
@@ -785,6 +845,13 @@ begin
     StyledBoldGrid.ToggleFilterRow
   else
     FilterRow := not FilterRow;
+end;
+
+function TBoldGridFMX.ToggleCell(AColumn: TBoldGridColumnFMX; ARow: Integer): Boolean;
+begin
+  Result := Assigned(AColumn) and AColumn.IsColumnOf(fCore) and AColumn.IsCheckBoxColumn and
+    (TGridOption.Editing in Options) and not ReadOnly and not AColumn.ReadOnly and AColumn.Enabled and
+    fCore.ToggleCell(AColumn.CoreColumn.Index, ARow);
 end;
 
 procedure TBoldGridFMX.SetFilterRow(Value: Boolean);
@@ -1308,11 +1375,92 @@ begin
   FilterRowKey(Key, KeyChar, Shift);
 end;
 
-{ After the grid's OnKeyDown, which a form may take the key in }
+{ After the grid's OnKeyDown, which a form may take the key in. Space on a
+  check box toggles it, as on a check box control. }
 procedure TStyledBoldGridFMX.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
 begin
-  if not FilterRowKey(Key, KeyChar, Shift) then
-    inherited;
+  if FilterRowKey(Key, KeyChar, Shift) then
+    Exit;
+  if (KeyChar = ' ') and (Shift * [ssCtrl, ssAlt, ssCommand] = []) and ToggleSelectedCell then
+  begin
+    Key := 0;
+    KeyChar := #0;
+    Exit;
+  end;
+  inherited;
+end;
+
+{ The check box of the selected cell, when it is one that can be toggled }
+function TStyledBoldGridFMX.ToggleSelectedCell: Boolean;
+var
+  Grid: TBoldGridFMX;
+begin
+  Grid := BoldGrid;
+  Result := (Grid <> nil) and (Grid.ColumnIndex >= 0) and (Grid.ColumnIndex < Grid.ColumnCount) and
+    (Grid.Columns[Grid.ColumnIndex] is TBoldGridColumnFMX) and
+    Grid.ToggleCell(TBoldGridColumnFMX(Grid.Columns[Grid.ColumnIndex]), Grid.Row);
+end;
+
+{ The check box cell under a point in absolute coordinates, when the point
+  is on its box: in the middle of the column, under its header item }
+function TStyledBoldGridFMX.CheckBoxAt(const APoint: TPointF; out AColumn: TBoldGridColumnFMX;
+  out ARow: Integer): Boolean;
+var
+  Grid: TBoldGridFMX;
+  Local: TPointF;
+  Col, i: Integer;
+  Item: THeaderItem;
+  Middle: Single;
+begin
+  Result := False;
+  AColumn := nil;
+  ARow := -1;
+  Grid := BoldGrid;
+  if (Grid = nil) or (fHeader = nil) then
+    Exit;
+  Local := Grid.AbsoluteToLocal(APoint);
+  if not Grid.CellByPoint(Local.X, Local.Y, Col, ARow) or (Col < 0) or (Col >= Grid.ColumnCount) or
+     not (Grid.Columns[Col] is TBoldGridColumnFMX) then
+    Exit;
+  AColumn := TBoldGridColumnFMX(Grid.Columns[Col]);
+  if not AColumn.IsCheckBoxColumn then
+    Exit;
+  for i := 0 to fHeader.Count - 1 do
+  begin
+    Item := fHeader.Items[i];
+    if (Item is TGridHeaderItem) and (TGridHeaderItem(Item).Column = AColumn) then
+    begin
+      Middle := Item.LocalToAbsolute(TPointF.Create(Item.Width / 2, 0)).X;
+      Exit(Abs(APoint.X - Middle) <= cFilterCheckBox / 2 + cFilterEditMargin);
+    end;
+  end;
+end;
+
+{ A press on a check box; the cell click that follows toggles it, after the
+  grid has selected the cell. A double click toggles once. }
+procedure TStyledBoldGridFMX.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single);
+var
+  Column: TBoldGridColumnFMX;
+  Row: Integer;
+begin
+  fPressedCheckColumn := nil;
+  if (Button = TMouseButton.mbLeft) and CheckBoxAt(LocalToAbsolute(TPointF.Create(X, Y)), Column, Row) then
+  begin
+    fPressedCheckColumn := Column;
+    fPressedCheckRow := Row;
+  end;
+  inherited;
+end;
+
+{ Before the form's OnCellClick }
+procedure TStyledBoldGridFMX.CellClick(const Column: TColumn; const Row: Integer);
+begin
+  if (Column <> nil) and (Column = fPressedCheckColumn) and (Row = fPressedCheckRow) and (BoldGrid <> nil) then
+  begin
+    fPressedCheckColumn := nil;
+    BoldGrid.ToggleCell(TBoldGridColumnFMX(Column), Row);
+  end;
+  inherited;
 end;
 
 initialization

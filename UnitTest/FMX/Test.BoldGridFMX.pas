@@ -4,7 +4,8 @@
   model: the values of the cells, the number of rows, the selected row and
   the handle's current element both ways, editing, header clicks that sort
   and column filters, the filter row with its checks for Boolean columns,
-  and the key that shows and hides it. The grid is never shown; Bold's
+  the key that shows and hides it, and the check boxes of Boolean cells.
+  The grid is never shown; Bold's
   display queue is run as an application's idle loop would run it. The
   framework-neutral part, TBoldGridCore, has its own tests in both suites
   (Test.BoldGridCore). }
@@ -93,6 +94,12 @@ type
     procedure TestTheShortCutHidesAndShowsTheFilterRow;
     procedure TestTheShortCutInTheFilterRowHidesIt;
     procedure TestTheShortCutCanBeChanged;
+    // A Boolean cell is a check box, toggled by a click on it or by Space
+    // when the grid can be edited (Roland, 2026-12-06)
+    procedure TestABooleanCellIsACheckBoxNotAnEditor;
+    procedure TestACheckedAndAnUncheckedCellLookDifferent;
+    procedure TestSpaceTogglesTheSelectedCheckBox;
+    procedure TestAReadOnlyGridDoesNotToggle;
     // A form file (#140 step 6): the columns are child objects, which the
     // reader finds by their class name
     procedure TestTheColumnsSurviveAFormFile;
@@ -103,7 +110,10 @@ implementation
 uses
   System.SysUtils,
   System.UITypes,
+  System.Types,
+  System.Rtti,
   FMX.Types,
+  FMX.Graphics,
   FMX.Edit,
   FMX.Grid.Style,
   BoldQueue;
@@ -545,6 +555,112 @@ begin
   FGrid.FilterRowShortCut := scNone;
   PressKey(FGrid, vkG, [ssCtrl]);
   Assert.IsFalse(FGrid.FilterRow, 'no shortcut: no key shows the row');
+end;
+
+procedure TTestBoldGridFMX.TestABooleanCellIsACheckBoxNotAnEditor;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(GridColumn(2).IsCheckBoxColumn, 'the Boolean column has check boxes');
+  Assert.IsFalse(GridColumn(0).IsCheckBoxColumn, 'a string column has none');
+  FGrid.Row := 0;
+  Assert.IsFalse(GridColumn(2).CanEdit, 'no text editor opens on a check box');
+  Assert.IsTrue(GridColumn(0).CanEdit, 'one does on a string');
+  Assert.IsTrue(FGrid.ToggleCell(GridColumn(2), 0), 'a click toggles the box');
+  Assert.IsFalse(ListObject(0).aBoolean, 'the value is written at once');
+  Assert.IsFalse(FGrid.ToggleCell(GridColumn(0), 0), 'a string cell is no check box');
+end;
+
+{ The two rows' cells drawn on bitmaps: the check mark makes them differ }
+procedure TTestBoldGridFMX.TestACheckedAndAnUncheckedCellLookDifferent;
+
+  function CellBitmap(ARow: Integer): TBitmap;
+  begin
+    Result := TBitmap.Create(40, 24);
+    Result.Clear(TAlphaColors.White);
+    if Result.Canvas.BeginScene then
+    try
+      GridColumn(2).DefaultDrawCell(Result.Canvas, TRectF.Create(0, 0, 40, 24), ARow, TValue.Empty, []);
+    finally
+      Result.Canvas.EndScene;
+    end;
+  end;
+
+  function SamePixels(A, B: TBitmap): Boolean;
+  var
+    DataA, DataB: TBitmapData;
+    X, Y: Integer;
+  begin
+    Result := True;
+    if A.Map(TMapAccess.Read, DataA) then
+    try
+      if B.Map(TMapAccess.Read, DataB) then
+      try
+        for Y := 0 to A.Height - 1 do
+          for X := 0 to A.Width - 1 do
+            if DataA.GetPixel(X, Y) <> DataB.GetPixel(X, Y) then
+              Exit(False);
+      finally
+        B.Unmap(DataB);
+      end;
+    finally
+      A.Unmap(DataA);
+    end;
+  end;
+
+var
+  Checked, Unchecked, Again: TBitmap;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  Checked := CellBitmap(0);
+  Unchecked := CellBitmap(1);
+  Again := CellBitmap(0);
+  try
+    Assert.IsFalse(SamePixels(Checked, Unchecked), 'a checked cell does not look like an unchecked one');
+    Assert.IsTrue(SamePixels(Checked, Again), 'and a cell looks the same each time it is drawn');
+  finally
+    Checked.Free;
+    Unchecked.Free;
+    Again.Free;
+  end;
+end;
+
+procedure TTestBoldGridFMX.TestSpaceTogglesTheSelectedCheckBox;
+var
+  Key: Word;
+  KeyChar: WideChar;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  FGrid.Row := 1;
+  FGrid.ColumnIndex := 2;
+  Key := 0;
+  KeyChar := ' ';
+  (FGrid as IControl).KeyDown(Key, KeyChar, []);
+  Assert.IsTrue(ListObject(1).aBoolean, 'Space checks the box of the selected cell');
+  Assert.IsTrue(KeyChar = #0, 'and takes the key');
+end;
+
+procedure TTestBoldGridFMX.TestAReadOnlyGridDoesNotToggle;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  FGrid.ReadOnly := True;
+  Assert.IsFalse(FGrid.ToggleCell(GridColumn(2), 0), 'not in a read-only grid');
+  FGrid.ReadOnly := False;
+  FGrid.Options := FGrid.Options - [TGridOption.Editing];
+  Assert.IsFalse(FGrid.ToggleCell(GridColumn(2), 0), 'nor in a grid without Editing');
+  FGrid.Options := FGrid.Options + [TGridOption.Editing];
+  GridColumn(2).ReadOnly := True;
+  Assert.IsFalse(FGrid.ToggleCell(GridColumn(2), 0), 'nor in a read-only column');
+  Assert.IsTrue(ListObject(0).aBoolean, 'the value is still True');
 end;
 
 procedure TTestBoldGridFMX.TestTheColumnsSurviveAFormFile;
