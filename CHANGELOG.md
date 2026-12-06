@@ -449,6 +449,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- `TBoldListHandleFollower` (the list follower of `TBoldGrid`, `TBoldListBox`,
+  `TBoldComboBox`, `TBoldNavigator`, `TBoldDataSet` and `TBoldGridFMX`) kept
+  listening for the destruction of a handle it no longer had, when its handle
+  changed while it was not current: after a sort in `TBoldGridFMX`, or after
+  two handle changes before the display queue ran. Freeing the old handle
+  then failed the assertion in `TBoldListHandleFollower.Receive`; BoldDraftFMX
+  hit it on closing after a sort. Every change of the handle now cancels the
+  subscriptions to the old one.
 - A new row on a `TBoldListHandle` with a `BoldComparer` or a `BoldFilter`
   (#142). The handle's `List` is then a sorted or filtered copy, which cannot
   be added to.

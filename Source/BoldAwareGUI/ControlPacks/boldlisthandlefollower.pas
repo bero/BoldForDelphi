@@ -80,6 +80,9 @@ procedure TBoldListHandleFollower.SetBoldHandle(
 begin
   if (value <> BoldHandle) then
   begin
+    // A follower that is not current still listens for the old handle's
+    // beDestroying (SubscribeToHandleReference)
+    Subscriber.CancelAllSubscriptions;
     fBoldHandle := Value;
     FollowerValueCurrent := false;
   end;

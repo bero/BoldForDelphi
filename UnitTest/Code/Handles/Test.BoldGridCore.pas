@@ -34,6 +34,8 @@ type
     FCurrentRowChanged: Integer;
     FCellsChanged: string;
     FSortChanged: Integer;
+    // A handle of the test's own, freed while the data module lives
+    FOwnHandle: TBoldListHandle;
     function Handle: TBoldListHandle;
     function AddColumn(const AExpression: string): TBoldGridCoreColumn;
     procedure FreeColumn(AColumn: TBoldGridCoreColumn);
@@ -47,6 +49,7 @@ type
     procedure NoteCellChanged(Sender: TBoldGridCore; ACol, ARow: Integer);
     procedure CountSortChanged(Sender: TObject);
     procedure EditARowThatIsNotThere;
+    procedure FreeOwnHandle;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -109,6 +112,11 @@ type
     procedure TestNoSortWithoutAListHandle;
     procedure TestFreeingTheCoreGivesTheHandleBackItsComparer;
     procedure TestAFreedHandleWhileSorted;
+    // A closing form takes the handle from its grid, then frees the handle
+    procedure TestAHandleTakenFromASortingGridCanBeFreed;
+    // A form gives its grid one handle and then another before the display
+    // queue runs, then frees the first one
+    procedure TestAHandleReplacedBeforeTheGridShowsItCanBeFreed;
   end;
 
 implementation
@@ -203,6 +211,7 @@ begin
     FreeColumn(TBoldGridCoreColumn(FColumns[0]));
   FreeAndNil(FColumns);
   FreeAndNil(FCore);
+  FreeAndNil(FOwnHandle);
   FreeAndNil(FDataModule);
   // A freed follower leaves an empty place in the display queue; displaying
   // clears them, so that the next test starts with an empty queue
@@ -1055,6 +1064,47 @@ begin
   Column.FilterText := '';
   FCore.SortBy(nil, bsdNone);
   Assert.AreEqual(0, FCore.RowCount, 'no rows, and nothing broke');
+end;
+
+procedure TTestBoldGridCore.FreeOwnHandle;
+begin
+  FreeAndNil(FOwnHandle);
+end;
+
+procedure TTestBoldGridCore.TestAHandleTakenFromASortingGridCanBeFreed;
+var
+  Column: TBoldGridCoreColumn;
+begin
+  FOwnHandle := TBoldListHandle.Create(nil);
+  FOwnHandle.RootHandle := FDataModule.BoldSystemHandle1;
+  FOwnHandle.Expression := 'ClassA.allInstances';
+  Column := AddColumn('aString');
+  FCore.BoldHandle := FOwnHandle;
+  Display;
+  FCore.SortBy(Column, bsdAscending);
+  Display;
+  Assert.IsTrue(FCore.SortsOrFiltersTheHandle, 'the grid sorts through the handle');
+  // Taking the handle away gives it its own order back, which changes its
+  // value: the grid must not go on listening to a handle it no longer has
+  FCore.BoldHandle := nil;
+  Assert.WillNotRaiseAny(FreeOwnHandle, 'freeing a handle the grid no longer has');
+  Display;
+  Assert.AreEqual(0, FCore.RowCount, 'and the grid has no rows');
+end;
+
+procedure TTestBoldGridCore.TestAHandleReplacedBeforeTheGridShowsItCanBeFreed;
+begin
+  FOwnHandle := TBoldListHandle.Create(nil);
+  FOwnHandle.RootHandle := FDataModule.BoldSystemHandle1;
+  FOwnHandle.Expression := 'ClassA.allInstances';
+  AddColumn('aString');
+  // No sort and no display in between: the follower is not current when
+  // the second handle comes
+  FCore.BoldHandle := FOwnHandle;
+  FCore.BoldHandle := Handle;
+  Assert.WillNotRaiseAny(FreeOwnHandle, 'freeing a handle the grid no longer has');
+  Display;
+  Assert.AreEqual(3, FCore.RowCount, 'the grid shows the handle it has');
 end;
 
 initialization
