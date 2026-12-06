@@ -424,6 +424,15 @@ the commands to clone it at the tested commit, or says to build without it (`STA
 that a provider writes before the raising routine (its capture routines and the RTL's raise routines) are
 left out of the report.
 
+Free Pascal's frames have one known gap, seen with Free Pascal 3.2.2 on Linux x86-64: a call through a bad
+code pointer (a nil or garbage procedure variable, method pointer or event, or a virtual call through a
+damaged VMT) loses the routine that made the call. The CPU faults at the target, before the called routine
+has a frame, and the RTL walks the frames from the frame pointer of the routine that made the call, which
+leads to that routine's caller. The stack then starts with the bad address (nothing when it was nil) and
+then the line that called the routine with the bad call: that routine is where to look, only the line in it
+is not known. The usual access violation, a read or write through nil or through a freed object, has the
+whole stack, and either way the exception is caught and logged like any other.
+
 ## Thread Safety
 
 - **Simple**: each log file is protected by a `TCriticalSection`.
