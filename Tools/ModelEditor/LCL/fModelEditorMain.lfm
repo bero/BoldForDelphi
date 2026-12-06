@@ -61,7 +61,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         ParentFont = False
       end
       object btnAddClass: TButton
-        Left = 120
+        Left = 132
         Height = 28
         Top = 4
         Width = 120
@@ -69,7 +69,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 0
       end
       object btnEditClass: TButton
-        Left = 246
+        Left = 256
         Height = 28
         Top = 4
         Width = 120
@@ -77,7 +77,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 2
       end
       object btnDeleteClass: TButton
-        Left = 372
+        Left = 380
         Height = 28
         Top = 4
         Width = 120
@@ -85,7 +85,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 1
       end
       object chkShowInherited: TCheckBox
-        Left = 512
+        Left = 516
         Height = 23
         Top = 7
         Width = 140
@@ -102,10 +102,27 @@ object frmModelEditorMain: TfrmModelEditorMain
       Width = 960
       Align = alClient
       Color = clWindow
-      Columns = <>
+      Columns = <
+        item
+          FieldName = 'Name'
+          Width = 260
+        end
+        item
+          FieldName = 'Superclass'
+          Width = 220
+        end
+        item
+          FieldName = 'Abstract'
+          Width = 100
+        end
+        item
+          FieldName = 'Persistent'
+          Width = 100
+        end>
       DataSource = dsClasses
       Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
       ReadOnly = True
+      OnPrepareCanvas = GridPrepareCanvas
       TabOrder = 1
       OnDblClick = grdClassesDblClick
     end
@@ -162,7 +179,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             ParentFont = False
           end
           object btnAddAttribute: TButton
-            Left = 220
+            Left = 272
             Height = 28
             Top = 4
             Width = 120
@@ -170,7 +187,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             TabOrder = 0
           end
           object btnEditAttribute: TButton
-            Left = 346
+            Left = 396
             Height = 28
             Top = 4
             Width = 120
@@ -178,7 +195,7 @@ object frmModelEditorMain: TfrmModelEditorMain
             TabOrder = 2
           end
           object btnDeleteAttribute: TButton
-            Left = 472
+            Left = 520
             Height = 28
             Top = 4
             Width = 120
@@ -193,10 +210,35 @@ object frmModelEditorMain: TfrmModelEditorMain
           Width = 600
           Align = alClient
           Color = clWindow
-          Columns = <>
+          Columns = <
+            item
+              FieldName = 'Name'
+              Width = 260
+            end
+            item
+              FieldName = 'Type'
+              Width = 160
+            end
+            item
+              FieldName = 'Persistent'
+              Width = 100
+            end
+            item
+              FieldName = 'Derived'
+              Width = 100
+            end
+            item
+              FieldName = 'ReverseDerived'
+              Width = 110
+            end
+            item
+              FieldName = 'Owner'
+              Width = 140
+            end>
           DataSource = dsAttributes
           Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
           ReadOnly = True
+          OnPrepareCanvas = GridPrepareCanvas
           TabOrder = 1
           OnDblClick = grdAttributesDblClick
         end
@@ -236,26 +278,26 @@ object frmModelEditorMain: TfrmModelEditorMain
             ParentFont = False
           end
           object btnAddAssociation: TButton
-            Left = 200
+            Left = 192
             Height = 28
             Top = 4
-            Width = 126
+            Width = 130
             Action = actAddAssociation
             TabOrder = 0
           end
           object btnEditRole: TButton
-            Left = 332
+            Left = 326
             Height = 28
             Top = 4
-            Width = 126
+            Width = 130
             Action = actEditRole
             TabOrder = 1
           end
           object btnDeleteAssociation: TButton
-            Left = 464
+            Left = 460
             Height = 28
             Top = 4
-            Width = 126
+            Width = 130
             Action = actDeleteAssociation
             TabOrder = 2
           end
@@ -267,10 +309,43 @@ object frmModelEditorMain: TfrmModelEditorMain
           Width = 594
           Align = alClient
           Color = clWindow
-          Columns = <>
+          Columns = <
+            item
+              FieldName = 'Role'
+              Width = 140
+            end
+            item
+              FieldName = 'Class'
+              Width = 130
+            end
+            item
+              FieldName = 'Multiplicity'
+              Width = 80
+            end
+            item
+              FieldName = 'Navigable'
+              Width = 70
+            end
+            item
+              FieldName = 'Aggregation'
+              Width = 80
+            end
+            item
+              FieldName = 'Association'
+              Width = 150
+            end
+            item
+              FieldName = 'Derived'
+              Width = 70
+            end
+            item
+              FieldName = 'Owner'
+              Width = 130
+            end>
           DataSource = dsRoles
           Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
           ReadOnly = True
+          OnPrepareCanvas = GridPrepareCanvas
           TabOrder = 1
           OnDblClick = grdRolesDblClick
         end
@@ -317,10 +392,35 @@ object frmModelEditorMain: TfrmModelEditorMain
           Width = 952
           Align = alClient
           Color = clWindow
-          Columns = <>
+          Columns = <
+            item
+              FieldName = 'Name'
+              Width = 200
+            end
+            item
+              FieldName = 'Parameters'
+              Width = 320
+            end
+            item
+              FieldName = 'ReturnType'
+              Width = 140
+            end
+            item
+              FieldName = 'ClassMethod'
+              Width = 100
+            end
+            item
+              FieldName = 'Kind'
+              Width = 100
+            end
+            item
+              FieldName = 'Owner'
+              Width = 140
+            end>
           DataSource = dsMethods
           Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
           ReadOnly = True
+          OnPrepareCanvas = GridPrepareCanvas
           TabOrder = 1
         end
       end
@@ -364,7 +464,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 0
       end
       object lblFindings: TLabel
-        Left = 180
+        Left = 176
         Height = 17
         Top = 10
         Width = 130
@@ -380,10 +480,23 @@ object frmModelEditorMain: TfrmModelEditorMain
       Width = 960
       Align = alClient
       Color = clWindow
-      Columns = <>
+      Columns = <
+        item
+          FieldName = 'Severity'
+          Width = 90
+        end
+        item
+          FieldName = 'Description'
+          Width = 640
+        end
+        item
+          FieldName = 'Element'
+          Width = 220
+        end>
       DataSource = dsFindings
       Options = [dgTitles, dgIndicator, dgColumnResize, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgRowSelect, dgDisableDelete, dgDisableInsert]
       ReadOnly = True
+      OnPrepareCanvas = GridPrepareCanvas
       TabOrder = 1
       OnDblClick = grdFindingsDblClick
     end

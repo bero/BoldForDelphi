@@ -36,6 +36,7 @@ uses
   ActnList,
   Dialogs,
   DB,
+  Grids,
   DBGrids,
   BoldUMLModel,
   BoldModelEditorData;
@@ -160,6 +161,8 @@ type
     procedure grdFindingsDblClick(Sender: TObject);
     procedure alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
     procedure chkShowInheritedChange(Sender: TObject);
+    procedure GridPrepareCanvas(Sender: TObject; DataCol: Integer; Column: TColumn;
+      AState: TGridDrawState);
   private
     FData: TdmModelEditor;
     FSelfTest: Boolean;
@@ -336,6 +339,15 @@ begin
   dsRoles.DataSet := FData.bdsRoles;
   dsMethods.DataSet := FData.bdsOperations;
   dsFindings.DataSet := FData.bdsViolations;
+  // As the FMX grids: a horizontal scroll bar only when the columns do not
+  // fit. TDBGrid sets ssBoth itself, and a form file cannot keep ssAutoBoth,
+  // the declared default, which the IDE leaves out when it saves the form.
+  // TDBGrid shows its vertical scroll bar in either case
+  grdClasses.ScrollBars := ssAutoBoth;
+  grdAttributes.ScrollBars := ssAutoBoth;
+  grdRoles.ScrollBars := ssAutoBoth;
+  grdMethods.ScrollBars := ssAutoBoth;
+  grdFindings.ScrollBars := ssAutoBoth;
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
   dlgSave.Filter := dlgOpen.Filter;
   dlgTypeNames.Filter := sFormFilter;
@@ -687,6 +699,19 @@ procedure TfrmModelEditorMain.grdFindingsDblClick(Sender: TObject);
 begin
   if FData.SelectViolationElement then
     ShowTabFor(FData.ViolationElementKind);
+end;
+
+procedure TfrmModelEditorMain.GridPrepareCanvas(Sender: TObject; DataCol: Integer;
+  Column: TColumn; AState: TGridDrawState);
+var
+  Grid: TDBGrid;
+begin
+  // A TDBGrid shows one empty row for an empty dataset, selected; the FMX
+  // grids show no row then
+  Grid := Sender as TDBGrid;
+  if not (gdFixed in AState) and Assigned(Grid.DataSource.DataSet) and
+    Grid.DataSource.DataSet.IsEmpty then
+    Grid.Canvas.Brush.Color := Grid.Color;
 end;
 
 procedure TfrmModelEditorMain.ShowTabFor(AKind: TModelEditorElementKind);
