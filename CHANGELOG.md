@@ -20,7 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   grid (#141); no VCL, FMX or LCL unit, tested in both suites without a form.
   On a `TBoldListHandle` it sorts by a column (`SortBy`, `ToggleSort`:
   ascending, descending, off) and filters on each column's `FilterText`
-  (contains, case-insensitive). Both go through the handle: while the grid
+  (contains, case-insensitive). A column whose expression gives a Boolean
+  (`IsBoolean`, found as the VCL `TBoldGrid` finds its check box columns) can
+  filter on its value instead: `CheckFilter` shows every row (`bcfNone`),
+  only those whose value is True (`bcfChecked`) or only those whose value is
+  False (`bcfUnchecked`); a null is neither. `CycleCheckFilter` goes through
+  the three, as a click on a filter row's check does. Both go through the handle: while the grid
   sorts or filters, its own `TBoldComparer` and `TBoldFilter` are on the
   handle and call the ones that were there before, which come back when the
   grid stops. Ties keep that comparer's order, then the list's; numbers and
@@ -40,7 +45,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   selects the whole row, which stays visible when the grid has no focus
   (`RowSelect` and `AlwaysShowSelection` in the default `Options`). The
   filter row (`FilterRow`) is an edit per column under the header: what is
-  typed in it is the column's `FilterText`, filtered as it is typed. The
+  typed in it is the column's `FilterText`, filtered as it is typed. A
+  Boolean column gets a check there instead (`TBoldGridFilterCheckFMX`, the
+  column's `CheckFilter`): a dash for every row, a check mark for only the
+  checked rows, an empty box for only the unchecked rows; a click or Space
+  goes to the next, and its hint says what a click gives. `FilterRowShortCut`
+  (Ctrl+F unless the form says otherwise, `scNone` for no key) shows and
+  hides the filter row, in the grid and in the row itself (`ToggleFilterRow`
+  in code); a shown row takes the focus in the selected column's filter, and
+  a hidden row keeps its filters. The
   grid's presentation, `TStyledBoldGridFMX`, is FMX's styled grid with that
   row. At design time it is in the new package `dclBoldFMX` (Delphi 11.3,
   12.3 and 13; it requires `dclBold`): on the Bold Controls page of FMX

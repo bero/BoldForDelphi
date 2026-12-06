@@ -29,13 +29,21 @@ unit BoldGridFMX;
   sorts by it ascending, a second click descending, a third takes the sort
   away (TGridOption.HeaderClick turns header clicks off). An arrow in the
   header shows the sort column and its direction. A column's FilterText
-  shows only the rows whose text in that column contains it. The core does
-  both through the handle; see BoldGridCore.
+  shows only the rows whose text in that column contains it; a Boolean
+  column's CheckFilter only its checked or only its unchecked rows. The core
+  does both through the handle; see BoldGridCore.
 
-  The filter row (FilterRow) is an edit per column under the header, inside
-  the header: what is typed in it is the column's FilterText, filtered as it
-  is typed. TStyledBoldGridFMX, the grid's presentation, is FMX's styled
-  grid with that row. }
+  The filter row (FilterRow) is a filter per column under the header, inside
+  the header. For most columns it is an edit: what is typed in it is the
+  column's FilterText, filtered as it is typed. A column whose expression
+  gives a Boolean gets a check instead, TBoldGridFilterCheckFMX, with three
+  states: a dash for no filter, a check mark for only the checked rows, an
+  empty box for only the unchecked rows; a click or Space goes to the next.
+  FilterRowShortCut, Ctrl+F unless a form says otherwise, shows and hides
+  the row from the grid and from the row itself; a shown row takes the
+  focus, in the filter of the selected column. A hidden row keeps its
+  filters. TStyledBoldGridFMX, the grid's presentation, is FMX's styled grid
+  with that row. }
 
 interface
 
@@ -61,6 +69,10 @@ uses
   BoldAbstractListHandle,
   BoldGridCore;
 
+const
+  { TBoldGridFMX.FilterRowShortCut unless a form gives another: Ctrl+F }
+  cBoldGridFilterRowShortCut = scCtrl or Ord('F');
+
 type
   TBoldGridFMX = class;
   TStyledBoldGridFMX = class;
@@ -76,6 +88,8 @@ type
     procedure SetBoldProperties(Value: TBoldStringFollowerController);
     function GetFilterText: string;
     procedure SetFilterText(const Value: string);
+    function GetCheckFilter: TBoldGridCheckFilter;
+    procedure SetCheckFilter(Value: TBoldGridCheckFilter);
     function GetSortDirection: TBoldGridSortDirection;
   public
     constructor Create(AOwner: TComponent); override;
@@ -91,6 +105,10 @@ type
     { Only rows whose text in this column contains it are shown,
       case-insensitive; '' shows every row }
     property FilterText: string read GetFilterText write SetFilterText;
+    { Only rows whose value in this column is True (bcfChecked) or False
+      (bcfUnchecked) are shown; the filter row shows it as a check when the
+      column's expression gives a Boolean }
+    property CheckFilter: TBoldGridCheckFilter read GetCheckFilter write SetCheckFilter default bcfNone;
   end;
 
   { The model of TBoldGridFMX: the cells' values come from the grid's core,
@@ -107,6 +125,34 @@ type
     procedure DoColumnRemoved(const Column: TColumn); override;
   end;
 
+  { The filter of a Boolean column in TBoldGridFMX's filter row: a box with
+    the three states of the column's CheckFilter. A dash in it is no filter,
+    a check mark only the checked rows, an empty box only the unchecked rows,
+    as a filter row's check has it in other grids. A click or Space asks for
+    the next state through OnCycle; the grid sets CheckFilter from the
+    column. Its hint says what it shows and what a click gives. }
+  TBoldGridFilterCheckFMX = class(TControl)
+  private
+    fCheckFilter: TBoldGridCheckFilter;
+    fColor: TAlphaColor;
+    fOnCycle: TNotifyEvent;
+    procedure SetCheckFilter(Value: TBoldGridCheckFilter);
+    procedure SetColor(Value: TAlphaColor);
+    procedure UpdateHint;
+  protected
+    procedure Paint; override;
+    procedure Click; override;
+    procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    { What a click does: asks OnCycle for the next state }
+    procedure Cycle;
+    property CheckFilter: TBoldGridCheckFilter read fCheckFilter write SetCheckFilter;
+    { The colour of the box and what is in it: the header's text colour }
+    property Color: TAlphaColor read fColor write SetColor;
+    property OnCycle: TNotifyEvent read fOnCycle write fOnCycle;
+  end;
+
   {$IFNDEF FPC}[ComponentPlatforms(pidWin32 or pidWin64 or pidLinux64)]{$ENDIF}
   TBoldGridFMX = class(TCustomGrid)
   private
@@ -114,6 +160,7 @@ type
     // The grid is moving its selection to the core's current row
     fFollowingCore: Boolean;
     fFilterRow: Boolean;
+    fFilterRowShortCut: TShortCut;
     fOnHeaderClick: THeaderClick;
     fOnDrawColumnHeader: TDrawColumnHeaderEvent;
     function GetBoldHandle: TBoldAbstractListHandle;
@@ -155,8 +202,15 @@ type
     procedure DeleteRow(ARow: Integer);
     { Sorts the rows by the column; bsdNone takes the sort away }
     procedure SortBy(AColumn: TBoldGridColumnFMX; ADirection: TBoldGridSortDirection);
-    { Empties the FilterText of every column }
+    { Empties the FilterText of every column, and takes its CheckFilter away }
     procedure ClearFilters;
+    { Shows or hides the filter row, as FilterRowShortCut does: a shown row
+      takes the focus, in the filter of the selected column; a hidden one
+      gives it back to the grid when it had it }
+    procedure ToggleFilterRow;
+    { The check of a Boolean column in the filter row; nil when the row is
+      not shown or the column's filter is an edit }
+    function FilterCheck(AColumn: TBoldGridColumnFMX): TBoldGridFilterCheckFMX;
     { The edit of the column in the filter row; nil when the row is not
       shown, or the grid has no style yet }
     function FilterEdit(AColumn: TBoldGridColumnFMX): TEdit;
@@ -168,6 +222,10 @@ type
       edits are disabled when the rows cannot be filtered (no
       TBoldListHandle, or design time). }
     property FilterRow: Boolean read fFilterRow write SetFilterRow default True;
+    { The key that shows and hides the filter row (ToggleFilterRow), in the
+      grid and in the row; scNone for no key }
+    property FilterRowShortCut: TShortCut read fFilterRowShortCut write fFilterRowShortCut
+      default cBoldGridFilterRowShortCut;
 
     property Anchors;
     property Align;
@@ -249,28 +307,44 @@ type
     fHeaderPaddingBottom: Single;
     fFilterBand: TLayout;
     fFilterEdits: TList<TEdit>;
+    fFilterChecks: TList<TBoldGridFilterCheckFMX>;
     // Text set from the column, not typed
     fSettingFilterText: Boolean;
     function BoldGrid: TBoldGridFMX;
     function FilterRowShown: Boolean;
     function NewFilterEdit: TEdit;
+    function NewFilterCheck: TBoldGridFilterCheckFMX;
     procedure FreeFilterBand;
-    function ColumnOfEdit(AEdit: TEdit): TBoldGridColumnFMX;
+    function ColumnOfControl(AControl: TControl): TBoldGridColumnFMX;
+    function FilterControl(AColumn: TColumn): TControl;
+    function FilterRowHasFocus: Boolean;
+    procedure FocusFilterRow;
+    function FilterRowKey(var Key: Word; var KeyChar: WideChar; Shift: TShiftState): Boolean;
     procedure FilterEditChangeTracking(Sender: TObject);
+    procedure FilterCheckCycle(Sender: TObject);
+    procedure FilterControlKeyDown(Sender: TObject; var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
   protected
     procedure ApplyStyle; override;
     procedure FreeStyle; override;
     procedure PaintChildren; override;
+    procedure KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     { Shows or hides the filter row as the grid's FilterRow says }
     procedure UpdateFilterRow;
-    { Places the edits under the header items, and shows each column's
-      FilterText in its edit unless the edit is being typed in }
+    { Places the edits and checks under the header items, and shows each
+      column's FilterText in its edit unless the edit is being typed in, or
+      its CheckFilter in its check }
     procedure LayoutFilterRow;
-    { The edit of the column, nil when the filter row is not shown }
+    { TBoldGridFMX.ToggleFilterRow }
+    procedure ToggleFilterRow;
+    { The edit of the column, nil when the filter row is not shown or the
+      column has a check }
     function FilterEdit(AColumn: TColumn): TEdit;
+    { The check of the column, nil when the filter row is not shown or the
+      column has an edit }
+    function FilterCheck(AColumn: TColumn): TBoldGridFilterCheckFMX;
   end;
 
 implementation
@@ -286,6 +360,37 @@ const
   // An edit of the filter row, and the space around it
   cFilterEditHeight = 22;
   cFilterEditMargin = 2;
+  // The box of a check in the filter row
+  cFilterCheckBox = 14;
+
+resourcestring
+  sFilterCheckNone = 'Every row. Click for only the checked rows';
+  sFilterCheckChecked = 'Only the checked rows. Click for only the unchecked rows';
+  sFilterCheckUnchecked = 'Only the unchecked rows. Click for every row';
+
+{ The shortcut of a key with its Shift, Ctrl, Alt and Command, as TShortCut
+  holds it }
+function KeyShortCut(AKey: Word; AShift: TShiftState): TShortCut;
+var
+  Value: Integer;
+begin
+  Value := AKey;
+  if ssShift in AShift then
+    Value := Value or scShift;
+  if ssCtrl in AShift then
+    Value := Value or scCtrl;
+  if ssAlt in AShift then
+    Value := Value or scAlt;
+  if ssCommand in AShift then
+    Value := Value or scCommand;
+  Result := Value;
+end;
+
+{ A control of the filter row that can take the focus }
+function CanFocusFilter(AControl: TControl): Boolean;
+begin
+  Result := Assigned(AControl) and AControl.Visible and AControl.Enabled;
+end;
 
 { TBoldGridColumnFMX }
 
@@ -333,6 +438,16 @@ end;
 procedure TBoldGridColumnFMX.SetFilterText(const Value: string);
 begin
   fCoreColumn.FilterText := Value;
+end;
+
+function TBoldGridColumnFMX.GetCheckFilter: TBoldGridCheckFilter;
+begin
+  Result := fCoreColumn.CheckFilter;
+end;
+
+procedure TBoldGridColumnFMX.SetCheckFilter(Value: TBoldGridCheckFilter);
+begin
+  fCoreColumn.CheckFilter := Value;
 end;
 
 function TBoldGridColumnFMX.GetSortDirection: TBoldGridSortDirection;
@@ -412,6 +527,112 @@ begin
   inherited;
 end;
 
+{ TBoldGridFilterCheckFMX }
+
+constructor TBoldGridFilterCheckFMX.Create(AOwner: TComponent);
+begin
+  inherited;
+  CanFocus := True;
+  Width := cFilterEditHeight;
+  Height := cFilterEditHeight;
+  fColor := TAlphaColors.Black;
+  ShowHint := True;
+  UpdateHint;
+end;
+
+procedure TBoldGridFilterCheckFMX.SetCheckFilter(Value: TBoldGridCheckFilter);
+begin
+  if Value = fCheckFilter then
+    Exit;
+  fCheckFilter := Value;
+  UpdateHint;
+  Repaint;
+end;
+
+procedure TBoldGridFilterCheckFMX.SetColor(Value: TAlphaColor);
+begin
+  if Value = fColor then
+    Exit;
+  fColor := Value;
+  Repaint;
+end;
+
+procedure TBoldGridFilterCheckFMX.UpdateHint;
+begin
+  case fCheckFilter of
+    bcfChecked: Hint := sFilterCheckChecked;
+    bcfUnchecked: Hint := sFilterCheckUnchecked;
+  else
+    Hint := sFilterCheckNone;
+  end;
+end;
+
+procedure TBoldGridFilterCheckFMX.Cycle;
+begin
+  if Assigned(fOnCycle) then
+    fOnCycle(Self);
+end;
+
+procedure TBoldGridFilterCheckFMX.Click;
+begin
+  inherited;
+  Cycle;
+end;
+
+{ Space, as FMX's TCheckBox takes it }
+procedure TBoldGridFilterCheckFMX.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+begin
+  inherited;
+  if KeyChar = ' ' then
+  begin
+    Cycle;
+    KeyChar := #0;
+  end;
+end;
+
+{ The box in the middle, on whole pixels; a thicker frame while focused }
+procedure TBoldGridFilterCheckFMX.Paint;
+var
+  Left, Top: Single;
+  Box: TRectF;
+  Center: TPointF;
+  State: TCanvasSaveState;
+begin
+  Left := Round((Width - cFilterCheckBox) / 2);
+  Top := Round((Height - cFilterCheckBox) / 2);
+  Box := TRectF.Create(Left + 0.5, Top + 0.5, Left + cFilterCheckBox - 0.5, Top + cFilterCheckBox - 0.5);
+  Center := Box.CenterPoint;
+  State := Canvas.SaveState;
+  try
+    Canvas.Stroke.Kind := TBrushKind.Solid;
+    Canvas.Stroke.Color := fColor;
+    if IsFocused then
+      Canvas.Stroke.Thickness := 2
+    else
+      Canvas.Stroke.Thickness := 1;
+    Canvas.DrawRect(Box, 2, 2, AllCorners, AbsoluteOpacity);
+    case fCheckFilter of
+      bcfNone:
+        begin
+          Canvas.Fill.Kind := TBrushKind.Solid;
+          Canvas.Fill.Color := fColor;
+          Canvas.FillRect(TRectF.Create(Center.X - 4, Center.Y - 1, Center.X + 4, Center.Y + 1), 0, 0, AllCorners,
+            AbsoluteOpacity);
+        end;
+      bcfChecked:
+        begin
+          Canvas.Stroke.Thickness := 2;
+          Canvas.DrawLine(TPointF.Create(Box.Left + 3, Center.Y), TPointF.Create(Center.X - 1, Box.Bottom - 3.5),
+            AbsoluteOpacity);
+          Canvas.DrawLine(TPointF.Create(Center.X - 1, Box.Bottom - 3.5), TPointF.Create(Box.Right - 3, Box.Top + 3),
+            AbsoluteOpacity);
+        end;
+    end;
+  finally
+    Canvas.RestoreState(State);
+  end;
+end;
+
 { TBoldGridFMX }
 
 constructor TBoldGridFMX.Create(AOwner: TComponent);
@@ -424,6 +645,7 @@ begin
   fCore.OnSortChanged := CoreSortChanged;
   fCore.OnFilterChanged := CoreFilterChanged;
   fFilterRow := True;
+  fFilterRowShortCut := cBoldGridFilterRowShortCut;
   // The grid's own handlers; the published events are called from them
   Model.OnHeaderClick := ModelHeaderClick;
   Model.OnDrawColumnHeader := ModelDrawColumnHeader;
@@ -547,6 +769,22 @@ begin
     Result := StyledBoldGrid.FilterEdit(AColumn)
   else
     Result := nil;
+end;
+
+function TBoldGridFMX.FilterCheck(AColumn: TBoldGridColumnFMX): TBoldGridFilterCheckFMX;
+begin
+  if StyledBoldGrid <> nil then
+    Result := StyledBoldGrid.FilterCheck(AColumn)
+  else
+    Result := nil;
+end;
+
+procedure TBoldGridFMX.ToggleFilterRow;
+begin
+  if StyledBoldGrid <> nil then
+    StyledBoldGrid.ToggleFilterRow
+  else
+    FilterRow := not FilterRow;
 end;
 
 procedure TBoldGridFMX.SetFilterRow(Value: Boolean);
@@ -698,12 +936,14 @@ constructor TStyledBoldGridFMX.Create(AOwner: TComponent);
 begin
   inherited;
   fFilterEdits := TList<TEdit>.Create;
+  fFilterChecks := TList<TBoldGridFilterCheckFMX>.Create;
 end;
 
 destructor TStyledBoldGridFMX.Destroy;
 begin
   FreeFilterBand;
   FreeAndNil(fFilterEdits);
+  FreeAndNil(fFilterChecks);
   inherited;
 end;
 
@@ -745,7 +985,9 @@ procedure TStyledBoldGridFMX.FreeFilterBand;
 begin
   if Assigned(fFilterEdits) then
     fFilterEdits.Clear;
-  // Its edits go with it
+  if Assigned(fFilterChecks) then
+    fFilterChecks.Clear;
+  // Its edits and checks go with it
   FreeAndNil(fFilterBand);
 end;
 
@@ -765,6 +1007,7 @@ begin
       fFilterBand.HitTest := False;
       fFilterBand.Parent := fHeader;
     end;
+    fFilterBand.Visible := True;
     BandHeight := cFilterEditHeight + 2 * cFilterEditMargin;
     fHeader.Padding.Bottom := fHeaderPaddingBottom + BandHeight;
     fHeader.Height := fHeaderHeight + BandHeight;
@@ -772,7 +1015,12 @@ begin
   end
   else
   begin
-    FreeFilterBand;
+    // Hidden, not freed: the key that hides the row may be one of its
+    // controls' (ToggleFilterRow). The focus goes back to the grid.
+    if FilterRowHasFocus and (BoldGrid <> nil) then
+      BoldGrid.SetFocus;
+    if fFilterBand <> nil then
+      fFilterBand.Visible := False;
     fHeader.Padding.Bottom := fHeaderPaddingBottom;
     fHeader.Height := fHeaderHeight;
   end;
@@ -785,22 +1033,36 @@ begin
   Result.Stored := False;
   Result.Locked := True;
   Result.OnChangeTracking := FilterEditChangeTracking;
+  Result.OnKeyDown := FilterControlKeyDown;
+  Result.Parent := fFilterBand;
+end;
+
+function TStyledBoldGridFMX.NewFilterCheck: TBoldGridFilterCheckFMX;
+begin
+  // Freed with the band, its parent
+  Result := TBoldGridFilterCheckFMX.Create(nil);
+  Result.Stored := False;
+  Result.Locked := True;
+  Result.OnCycle := FilterCheckCycle;
+  Result.OnKeyDown := FilterControlKeyDown;
   Result.Parent := fFilterBand;
 end;
 
 procedure TStyledBoldGridFMX.LayoutFilterRow;
 var
-  i, Used: Integer;
+  i, UsedEdits, UsedChecks: Integer;
   Grid: TBoldGridFMX;
   Item: THeaderItem;
   Column: TBoldGridColumnFMX;
   Edit: TEdit;
+  Check: TBoldGridFilterCheckFMX;
   CanFilter: Boolean;
   Bounds: TRectF;
+  Middle: Single;
 begin
   Grid := BoldGrid;
   // The grid frees its core before its presentation
-  if (fFilterBand = nil) or (fHeader = nil) or (Grid = nil) or (Grid.Core = nil) then
+  if (fFilterBand = nil) or (fHeader = nil) or (Grid = nil) or (Grid.Core = nil) or not Grid.FilterRow then
     Exit;
   // Under the header items, above the style's own bottom padding
   Bounds := TRectF.Create(0, fHeaderHeight - fHeaderPaddingBottom, fHeader.Width,
@@ -808,7 +1070,8 @@ begin
   if fFilterBand.BoundsRect <> Bounds then
     fFilterBand.BoundsRect := Bounds;
   CanFilter := Grid.Core.CanSortAndFilter;
-  Used := 0;
+  UsedEdits := 0;
+  UsedChecks := 0;
   for i := 0 to fHeader.Count - 1 do
   begin
     Item := fHeader.Items[i];
@@ -818,10 +1081,29 @@ begin
     Column := TBoldGridColumnFMX(TGridHeaderItem(Item).Column);
     if not Column.IsColumnOf(Grid.Core) then
       Continue;
-    if Used = fFilterEdits.Count then
+    if Column.CoreColumn.IsBoolean then
+    begin
+      if UsedChecks = fFilterChecks.Count then
+        fFilterChecks.Add(NewFilterCheck);
+      Check := fFilterChecks[UsedChecks];
+      Inc(UsedChecks);
+      Check.TagObject := Column;
+      // A square in the middle of the column
+      Middle := Item.Position.X + Item.Width / 2;
+      Bounds := TRectF.Create(Middle - cFilterEditHeight / 2, cFilterEditMargin, Middle + cFilterEditHeight / 2,
+        cFilterEditMargin + cFilterEditHeight);
+      if Check.BoundsRect <> Bounds then
+        Check.BoundsRect := Bounds;
+      Check.Visible := Item.Visible and (Item.Width > cFilterEditHeight);
+      Check.Enabled := CanFilter;
+      Check.Color := Grid.HeaderTextColor(Column);
+      Check.CheckFilter := Column.CheckFilter;
+      Continue;
+    end;
+    if UsedEdits = fFilterEdits.Count then
       fFilterEdits.Add(NewFilterEdit);
-    Edit := fFilterEdits[Used];
-    Inc(Used);
+    Edit := fFilterEdits[UsedEdits];
+    Inc(UsedEdits);
     Edit.TagObject := Column;
     Bounds := TRectF.Create(Item.Position.X + cFilterEditMargin, cFilterEditMargin,
       Item.Position.X + Max(Item.Width - cFilterEditMargin, cFilterEditMargin), cFilterEditMargin + cFilterEditHeight);
@@ -839,10 +1121,15 @@ begin
       end;
     end;
   end;
-  for i := Used to fFilterEdits.Count - 1 do
+  for i := UsedEdits to fFilterEdits.Count - 1 do
   begin
     fFilterEdits[i].Visible := False;
     fFilterEdits[i].TagObject := nil;
+  end;
+  for i := UsedChecks to fFilterChecks.Count - 1 do
+  begin
+    fFilterChecks[i].Visible := False;
+    fFilterChecks[i].TagObject := nil;
   end;
 end;
 
@@ -853,19 +1140,19 @@ begin
   inherited;
 end;
 
-{ The column of an edit, nil when the column has gone since the edit was
-  laid out }
-function TStyledBoldGridFMX.ColumnOfEdit(AEdit: TEdit): TBoldGridColumnFMX;
+{ The column of an edit or a check, nil when the column has gone since the
+  control was laid out }
+function TStyledBoldGridFMX.ColumnOfControl(AControl: TControl): TBoldGridColumnFMX;
 var
   i: Integer;
   Grid: TBoldGridFMX;
 begin
   Result := nil;
   Grid := BoldGrid;
-  if (Grid = nil) or (Grid.Core = nil) or (AEdit.TagObject = nil) then
+  if (Grid = nil) or (Grid.Core = nil) or (AControl.TagObject = nil) then
     Exit;
   for i := 0 to ColumnCount - 1 do
-    if (TObject(Columns[i]) = AEdit.TagObject) and (Columns[i] is TBoldGridColumnFMX) and
+    if (TObject(Columns[i]) = AControl.TagObject) and (Columns[i] is TBoldGridColumnFMX) and
        TBoldGridColumnFMX(Columns[i]).IsColumnOf(Grid.Core) then
       Exit(TBoldGridColumnFMX(Columns[i]));
 end;
@@ -876,22 +1163,156 @@ var
 begin
   if fSettingFilterText or not (Sender is TEdit) then
     Exit;
-  Column := ColumnOfEdit(TEdit(Sender));
+  Column := ColumnOfControl(TEdit(Sender));
   if Column <> nil then
     Column.FilterText := TEdit(Sender).Text;
 end;
 
-function TStyledBoldGridFMX.FilterEdit(AColumn: TColumn): TEdit;
+{ The column's CheckFilter goes to its next state; the core tells the grid,
+  which lays the row out with it }
+procedure TStyledBoldGridFMX.FilterCheckCycle(Sender: TObject);
+var
+  Column: TBoldGridColumnFMX;
+begin
+  if not (Sender is TBoldGridFilterCheckFMX) then
+    Exit;
+  Column := ColumnOfControl(TBoldGridFilterCheckFMX(Sender));
+  if Column <> nil then
+    Column.CoreColumn.CycleCheckFilter;
+end;
+
+{ The edit or check of the column, as last laid out }
+function TStyledBoldGridFMX.FilterControl(AColumn: TColumn): TControl;
 var
   Edit: TEdit;
+  Check: TBoldGridFilterCheckFMX;
 begin
   Result := nil;
   if AColumn = nil then
     Exit;
-  LayoutFilterRow;
   for Edit in fFilterEdits do
     if Edit.TagObject = AColumn then
       Exit(Edit);
+  for Check in fFilterChecks do
+    if Check.TagObject = AColumn then
+      Exit(Check);
+end;
+
+function TStyledBoldGridFMX.FilterEdit(AColumn: TColumn): TEdit;
+var
+  Control: TControl;
+begin
+  Result := nil;
+  if not FilterRowShown then
+    Exit;
+  LayoutFilterRow;
+  Control := FilterControl(AColumn);
+  if Control is TEdit then
+    Result := TEdit(Control);
+end;
+
+function TStyledBoldGridFMX.FilterCheck(AColumn: TColumn): TBoldGridFilterCheckFMX;
+var
+  Control: TControl;
+begin
+  Result := nil;
+  if not FilterRowShown then
+    Exit;
+  LayoutFilterRow;
+  Control := FilterControl(AColumn);
+  if Control is TBoldGridFilterCheckFMX then
+    Result := TBoldGridFilterCheckFMX(Control);
+end;
+
+function TStyledBoldGridFMX.FilterRowHasFocus: Boolean;
+var
+  Edit: TEdit;
+  Check: TBoldGridFilterCheckFMX;
+begin
+  for Edit in fFilterEdits do
+    if Edit.IsFocused then
+      Exit(True);
+  for Check in fFilterChecks do
+    if Check.IsFocused then
+      Exit(True);
+  Result := False;
+end;
+
+{ The filter of the selected column takes the focus; when it cannot, the
+  first filter from the left that can }
+procedure TStyledBoldGridFMX.FocusFilterRow;
+var
+  i: Integer;
+  Grid: TBoldGridFMX;
+  Target: TControl;
+  Item: THeaderItem;
+begin
+  Grid := BoldGrid;
+  if not FilterRowShown then
+    Exit;
+  LayoutFilterRow;
+  Target := nil;
+  if (Grid.ColumnIndex >= 0) and (Grid.ColumnIndex < Grid.ColumnCount) then
+    Target := FilterControl(Grid.Columns[Grid.ColumnIndex]);
+  if not CanFocusFilter(Target) then
+  begin
+    Target := nil;
+    for i := 0 to fHeader.Count - 1 do
+    begin
+      Item := fHeader.Items[i];
+      if (Item is TGridHeaderItem) and CanFocusFilter(FilterControl(TGridHeaderItem(Item).Column)) then
+      begin
+        Target := FilterControl(TGridHeaderItem(Item).Column);
+        Break;
+      end;
+    end;
+  end;
+  if Target <> nil then
+    Target.SetFocus;
+end;
+
+procedure TStyledBoldGridFMX.ToggleFilterRow;
+var
+  Grid: TBoldGridFMX;
+begin
+  Grid := BoldGrid;
+  if Grid = nil then
+    Exit;
+  Grid.FilterRow := not Grid.FilterRow;
+  if Grid.FilterRow then
+    FocusFilterRow;
+end;
+
+{ The grid's FilterRowShortCut shows or hides the row; True when it was that
+  key, which is then taken }
+function TStyledBoldGridFMX.FilterRowKey(var Key: Word; var KeyChar: WideChar; Shift: TShiftState): Boolean;
+var
+  Grid: TBoldGridFMX;
+begin
+  Grid := BoldGrid;
+  Result := (Grid <> nil) and (Key <> 0) and (Grid.FilterRowShortCut <> scNone) and
+    (KeyShortCut(Key, Shift) = Grid.FilterRowShortCut);
+  if Result then
+  begin
+    Key := 0;
+    KeyChar := #0;
+    ToggleFilterRow;
+  end;
+end;
+
+{ A key in an edit or check of the filter row; FMX gives it to the focused
+  control only }
+procedure TStyledBoldGridFMX.FilterControlKeyDown(Sender: TObject; var Key: Word; var KeyChar: WideChar;
+  Shift: TShiftState);
+begin
+  FilterRowKey(Key, KeyChar, Shift);
+end;
+
+{ After the grid's OnKeyDown, which a form may take the key in }
+procedure TStyledBoldGridFMX.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
+begin
+  if not FilterRowKey(Key, KeyChar, Shift) then
+    inherited;
 end;
 
 initialization

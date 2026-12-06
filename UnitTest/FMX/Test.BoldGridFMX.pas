@@ -3,7 +3,8 @@
 { DUnitX tests for TBoldGridFMX, the Bold-aware FMX grid (#140), through its
   model: the values of the cells, the number of rows, the selected row and
   the handle's current element both ways, editing, header clicks that sort
-  and column filters. The grid is never shown; Bold's
+  and column filters, the filter row with its checks for Boolean columns,
+  and the key that shows and hides it. The grid is never shown; Bold's
   display queue is run as an application's idle loop would run it. The
   framework-neutral part, TBoldGridCore, has its own tests in both suites
   (Test.BoldGridCore). }
@@ -12,6 +13,7 @@ interface
 
 uses
   System.Classes,
+  FMX.Controls,
   FMX.Forms,
   FMX.Grid,
   BoldTestFramework,
@@ -41,6 +43,12 @@ type
     procedure Display;
     procedure NoteHeaderClick(Column: TColumn);
     function GridColumn(AIndex: Integer): TBoldGridColumnFMX;
+    // A column for aBoolean, the third; the first ClassA is True, the second
+    // False and the third null
+    function AddBooleanColumn: TBoldGridColumnFMX;
+    // Gives the key to the control as the form gives it to the focused one,
+    // and returns what is left of it
+    function PressKey(AControl: TControl; AKey: Word; AShift: TShiftState): Word;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -75,6 +83,16 @@ type
     procedure TestAFilterTextSetInCodeShowsInTheRow;
     procedure TestTheFilterRowIsDisabledWithoutAListHandle;
     procedure TestNoFilterRowWhenItIsOff;
+    // A Boolean column's filter is a check with three states: no filter, only
+    // checked rows, only unchecked rows (Roland, 2026-12-06)
+    procedure TestABooleanColumnHasACheckInTheFilterRow;
+    procedure TestTheCheckCyclesTheColumnsCheckFilter;
+    procedure TestACheckFilterSetInCodeShowsInTheCheck;
+    // A key shows and hides the filter row, Ctrl+F unless FilterRowShortCut
+    // says otherwise (Roland, 2026-12-06)
+    procedure TestTheShortCutHidesAndShowsTheFilterRow;
+    procedure TestTheShortCutInTheFilterRowHidesIt;
+    procedure TestTheShortCutCanBeChanged;
     // A form file (#140 step 6): the columns are child objects, which the
     // reader finds by their class name
     procedure TestTheColumnsSurviveAFormFile;
@@ -84,6 +102,8 @@ implementation
 
 uses
   System.SysUtils,
+  System.UITypes,
+  FMX.Types,
   FMX.Edit,
   FMX.Grid.Style,
   BoldQueue;
@@ -176,6 +196,23 @@ end;
 function TTestBoldGridFMX.GridColumn(AIndex: Integer): TBoldGridColumnFMX;
 begin
   Result := FGrid.Columns[AIndex] as TBoldGridColumnFMX;
+end;
+
+function TTestBoldGridFMX.AddBooleanColumn: TBoldGridColumnFMX;
+begin
+  ListObject(0).aBoolean := True;
+  ListObject(1).aBoolean := False;
+  ListObject(2).M_aBoolean.SetToNull;
+  Result := FGrid.AddColumn('aBoolean', 'Boolean');
+end;
+
+function TTestBoldGridFMX.PressKey(AControl: TControl; AKey: Word; AShift: TShiftState): Word;
+var
+  KeyChar: WideChar;
+begin
+  Result := AKey;
+  KeyChar := #0;
+  (AControl as IControl).KeyDown(Result, KeyChar, AShift);
 end;
 
 procedure TTestBoldGridFMX.TestTheGridHasTheStyledGridPresentation;
@@ -407,12 +444,117 @@ begin
   Assert.IsNotNull(FGrid.FilterEdit(GridColumn(0)), 'back again');
 end;
 
+procedure TTestBoldGridFMX.TestABooleanColumnHasACheckInTheFilterRow;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  Assert.IsNotNull(FGrid.FilterCheck(GridColumn(2)), 'a check for the Boolean column');
+  Assert.IsNull(FGrid.FilterEdit(GridColumn(2)), 'and no edit');
+  Assert.IsNull(FGrid.FilterCheck(GridColumn(0)), 'no check for a string column');
+  Assert.IsNotNull(FGrid.FilterEdit(GridColumn(0)), 'which has its edit');
+end;
+
+procedure TTestBoldGridFMX.TestTheCheckCyclesTheColumnsCheckFilter;
+var
+  Box: TBoldGridFilterCheckFMX;
+  Key: Word;
+  KeyChar: WideChar;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  Box := FGrid.FilterCheck(GridColumn(2));
+  Assert.IsTrue(Box.CheckFilter = bcfNone, 'no filter at first');
+  Box.Cycle;
+  Assert.IsTrue(GridColumn(2).CheckFilter = bcfChecked, 'a click: only checked rows');
+  Assert.IsTrue(FGrid.FilterCheck(GridColumn(2)).CheckFilter = bcfChecked, 'the check shows it');
+  Display;
+  Assert.AreEqual('one', ColumnTexts(0), 'the row whose aBoolean is True');
+  Key := 0;
+  KeyChar := ' ';
+  (Box as IControl).KeyDown(Key, KeyChar, []);
+  Assert.IsTrue(GridColumn(2).CheckFilter = bcfUnchecked, 'Space, as a check box takes it: only unchecked rows');
+  Display;
+  Assert.AreEqual('two', ColumnTexts(0), 'the False row; a null is neither');
+  Box.Cycle;
+  Display;
+  Assert.IsTrue(GridColumn(2).CheckFilter = bcfNone, 'a third time: no filter');
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'every row again');
+end;
+
+procedure TTestBoldGridFMX.TestACheckFilterSetInCodeShowsInTheCheck;
+begin
+  AddBooleanColumn;
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  GridColumn(2).CheckFilter := bcfUnchecked;
+  Assert.IsTrue(FGrid.FilterCheck(GridColumn(2)).CheckFilter = bcfUnchecked, 'the check shows it');
+  FGrid.ClearFilters;
+  Assert.IsTrue(FGrid.FilterCheck(GridColumn(2)).CheckFilter = bcfNone, 'and that it is gone');
+end;
+
+procedure TTestBoldGridFMX.TestTheShortCutHidesAndShowsTheFilterRow;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  Assert.AreEqual(Integer(scCtrl or Ord('F')), Integer(FGrid.FilterRowShortCut), 'Ctrl+F by default');
+  Assert.AreEqual(0, Integer(PressKey(FGrid, vkF, [ssCtrl])), 'the grid takes Ctrl+F');
+  Assert.IsFalse(FGrid.FilterRow, 'and hides the filter row');
+  Assert.IsNull(FGrid.FilterEdit(GridColumn(0)), 'with its edits');
+  FGrid.ColumnIndex := 1;
+  PressKey(FGrid, vkF, [ssCtrl]);
+  Assert.IsTrue(FGrid.FilterRow, 'Ctrl+F again shows it');
+  Assert.IsTrue(FGrid.FilterEdit(GridColumn(1)).IsFocused, 'and the filter of the selected column takes the focus');
+end;
+
+{ The edit whose key hides the row is the focused control: it gives the focus
+  back to the grid, and lives on in the hidden row }
+procedure TTestBoldGridFMX.TestTheShortCutInTheFilterRowHidesIt;
+var
+  Edit: TEdit;
+begin
+  FGrid.BoldHandle := Handle;
+  Display;
+  StyleTheGrid;
+  Edit := FGrid.FilterEdit(GridColumn(0));
+  Edit.SetFocus;
+  Assert.IsTrue(Edit.IsFocused, 'the edit has the focus');
+  Assert.AreEqual(0, Integer(PressKey(Edit, vkF, [ssCtrl])), 'Ctrl+F in an edit of the row');
+  Assert.IsFalse(FGrid.FilterRow, 'hides the row');
+  Assert.IsFalse(Edit.IsFocused, 'the edit has given up the focus');
+  Assert.IsTrue(FGrid.IsFocused, 'to the grid');
+  PressKey(FGrid, vkF, [ssCtrl]);
+  Assert.IsTrue(FGrid.FilterEdit(GridColumn(0)) = Edit, 'the row comes back with the same edits');
+end;
+
+procedure TTestBoldGridFMX.TestTheShortCutCanBeChanged;
+begin
+  StyleTheGrid;
+  FGrid.FilterRowShortCut := scCtrl or Ord('G');
+  PressKey(FGrid, vkF, [ssCtrl]);
+  Assert.IsTrue(FGrid.FilterRow, 'Ctrl+F is no longer the grid''s');
+  PressKey(FGrid, vkG, [ssCtrl]);
+  Assert.IsFalse(FGrid.FilterRow, 'the grid''s new key hides the row');
+  PressKey(FGrid, vkG, []);
+  Assert.IsFalse(FGrid.FilterRow, 'without Ctrl it is another key');
+  FGrid.FilterRowShortCut := scNone;
+  PressKey(FGrid, vkG, [ssCtrl]);
+  Assert.IsFalse(FGrid.FilterRow, 'no shortcut: no key shows the row');
+end;
+
 procedure TTestBoldGridFMX.TestTheColumnsSurviveAFormFile;
 var
   Stream: TMemoryStream;
   ReadGrid: TBoldGridFMX;
 begin
   GridColumn(1).FilterText := '3';
+  GridColumn(0).CheckFilter := bcfUnchecked;
+  FGrid.FilterRowShortCut := scCtrl or Ord('G');
   Stream := TMemoryStream.Create;
   try
     Stream.WriteComponent(FGrid);
@@ -425,6 +567,9 @@ begin
       Assert.AreEqual('aInteger', TBoldGridColumnFMX(ReadGrid.Columns[1]).BoldProperties.Expression,
         'with their expressions');
       Assert.AreEqual('3', TBoldGridColumnFMX(ReadGrid.Columns[1]).FilterText, 'and their filters');
+      Assert.IsTrue(TBoldGridColumnFMX(ReadGrid.Columns[0]).CheckFilter = bcfUnchecked, 'and their check filters');
+      Assert.AreEqual(Integer(scCtrl or Ord('G')), Integer(ReadGrid.FilterRowShortCut),
+        'and the grid''s key for the filter row');
       Assert.AreEqual(2, ReadGrid.Core.ColumnCount, 'and in the grid''s core');
     finally
       ReadGrid.Free;

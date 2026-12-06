@@ -103,6 +103,13 @@ type
     procedure TestFiltersOfTwoColumns;
     procedure TestFilterAndTheDesignerFilter;
     procedure TestAnEditedValueFiltersAgain;
+    // A Boolean column filters on its value, with a check in a grid's filter
+    // row: no filter, only checked rows, only unchecked rows (Roland,
+    // 2026-12-06)
+    procedure TestABooleanColumnIsKnownByItsType;
+    procedure TestTheCheckFilterShowsCheckedOrUncheckedRows;
+    procedure TestCycleCheckFilterGoesCheckedUncheckedNone;
+    procedure TestAnEditedBooleanFiltersAgain;
     // A new row while sorted or filtered
     procedure TestANewRowStaysLastAndVisibleUntilLeft;
     procedure TestANewRowSortsIntoPlaceWhenLeft;
@@ -897,6 +904,87 @@ begin
   Two.aString := 'zwei';
   Display;
   Assert.AreEqual('ten,three', ColumnTexts(0), 'an object that no longer passes is gone');
+end;
+
+procedure TTestBoldGridCore.TestABooleanColumnIsKnownByItsType;
+var
+  Flag, Text, Comparison: TBoldGridCoreColumn;
+begin
+  Flag := AddColumn('aBoolean');
+  Text := AddColumn('aString');
+  Comparison := AddColumn('aInteger = 2');
+  Assert.IsFalse(Flag.IsBoolean, 'without a handle the type is not known');
+  FCore.BoldHandle := Handle;
+  Assert.IsTrue(Flag.IsBoolean, 'a Boolean attribute');
+  Assert.IsFalse(Text.IsBoolean, 'a String attribute');
+  Assert.IsTrue(Comparison.IsBoolean, 'an OCL comparison');
+  Text.BoldProperties.Expression := 'aString = ''two''';
+  Assert.IsTrue(Text.IsBoolean, 'a changed expression is looked at again');
+end;
+
+procedure TTestBoldGridCore.TestTheCheckFilterShowsCheckedOrUncheckedRows;
+var
+  Flag: TBoldGridCoreColumn;
+begin
+  AddColumn('aString');
+  Flag := AddColumn('aBoolean');
+  MadeObject(0).aBoolean := True;
+  MadeObject(1).aBoolean := False;
+  // Neither checked nor unchecked
+  MadeObject(2).M_aBoolean.SetToNull;
+  FCore.BoldHandle := Handle;
+  Display;
+  Assert.IsTrue(Flag.CheckFilter = bcfNone, 'no filter at first');
+  Flag.CheckFilter := bcfChecked;
+  Display;
+  Assert.AreEqual('one', ColumnTexts(0), 'only the checked row');
+  Flag.CheckFilter := bcfUnchecked;
+  Display;
+  Assert.AreEqual('two', ColumnTexts(0), 'only the unchecked row; null is neither');
+  Flag.CheckFilter := bcfNone;
+  Display;
+  Assert.AreEqual('one,two,three', ColumnTexts(0), 'every row again');
+  Assert.IsTrue(Handle.BoldFilter = nil, 'and the handle has no filter again');
+  Flag.CheckFilter := bcfChecked;
+  FCore.ClearFilters;
+  Display;
+  Assert.IsTrue(Flag.CheckFilter = bcfNone, 'ClearFilters takes it away too');
+  Assert.AreEqual(3, FCore.RowCount, 'and shows every row');
+end;
+
+procedure TTestBoldGridCore.TestCycleCheckFilterGoesCheckedUncheckedNone;
+var
+  Flag: TBoldGridCoreColumn;
+begin
+  Flag := AddColumn('aBoolean');
+  Flag.CycleCheckFilter;
+  Assert.IsTrue(Flag.CheckFilter = bcfChecked, 'no filter, then checked');
+  Flag.CycleCheckFilter;
+  Assert.IsTrue(Flag.CheckFilter = bcfUnchecked, 'then unchecked');
+  Flag.CycleCheckFilter;
+  Assert.IsTrue(Flag.CheckFilter = bcfNone, 'then no filter again');
+end;
+
+procedure TTestBoldGridCore.TestAnEditedBooleanFiltersAgain;
+var
+  Flag: TBoldGridCoreColumn;
+begin
+  AddColumn('aString');
+  Flag := AddColumn('aBoolean');
+  MadeObject(0).aBoolean := True;
+  MadeObject(1).aBoolean := False;
+  MadeObject(2).aBoolean := False;
+  FCore.BoldHandle := Handle;
+  Display;
+  Flag.CheckFilter := bcfChecked;
+  Display;
+  Assert.AreEqual('one', ColumnTexts(0), 'checked');
+  MadeObject(1).aBoolean := True;
+  Display;
+  Assert.AreEqual('one,two', ColumnTexts(0), 'a row checked now shows');
+  MadeObject(0).aBoolean := False;
+  Display;
+  Assert.AreEqual('two', ColumnTexts(0), 'a row no longer checked is gone');
 end;
 
 procedure TTestBoldGridCore.TestANewRowStaysLastAndVisibleUntilLeft;

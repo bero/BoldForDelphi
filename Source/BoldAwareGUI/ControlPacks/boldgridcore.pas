@@ -36,8 +36,11 @@
     Bold compares them (numbers as numbers, nulls first), anything else by
     its text.
   - A column's FilterText shows only the rows whose text in that column
-    contains it, case-insensitive; a row must pass every column's filter and
-    the designer's filter.
+    contains it, case-insensitive. A Boolean column (IsBoolean) can filter on
+    its value instead: CheckFilter shows only the rows whose value is True,
+    or only those whose value is False; a grid shows it as a check with
+    three states in its filter row. A row must pass every column's filters
+    and the designer's filter.
   - The comparer and the filter subscribe to what they read, so an edited
     value sorts and filters again.
   - A row added by Append while the grid sorts or filters stays last and
@@ -67,6 +70,11 @@ type
 
   TBoldGridSortDirection = (bsdNone, bsdAscending, bsdDescending);
 
+  { The filter on the value of a Boolean column: bcfNone shows every row,
+    bcfChecked the rows whose value is True, bcfUnchecked those whose value
+    is False }
+  TBoldGridCheckFilter = (bcfNone, bcfChecked, bcfUnchecked);
+
   { A column: the OCL expression of its cells is in BoldProperties. A column
     of the framework's grid owns one and frees it with itself. It exists
     before it is added to a core and after it is removed from one, with its
@@ -80,10 +88,21 @@ type
     fFilterText: string;
     // FilterText in lower case, which the filter looks for
     fFilterKey: string;
+    fCheckFilter: TBoldGridCheckFilter;
+    // IsBoolean's answer, for the expression and the element type it was
+    // found for
+    fBooleanKnown: Boolean;
+    fIsBoolean: Boolean;
+    fBooleanExpression: string;
+    fBooleanContext: TBoldElementTypeInfo;
     function GetIndex: Integer;
     function GetSortDirection: TBoldGridSortDirection;
+    function GetIsBoolean: Boolean;
     procedure SetBoldProperties(Value: TBoldStringFollowerController);
     procedure SetFilterText(const Value: string);
+    procedure SetCheckFilter(Value: TBoldGridCheckFilter);
+    // FilterText or CheckFilter filters the rows
+    function HasFilter: Boolean;
   public
     { AOwningComponent: the column of the framework's grid, or the grid }
     constructor Create(AOwningComponent: TComponent);
@@ -94,12 +113,23 @@ type
     { The direction the core sorts its rows by this column in, bsdNone when
       it sorts by another column or not at all }
     property SortDirection: TBoldGridSortDirection read GetSortDirection;
+    { True when the column's expression gives a Boolean for the elements of
+      the grid's handle: a grid shows a check in its filter row then. False
+      while the column has no grid or the grid no handle. }
+    property IsBoolean: Boolean read GetIsBoolean;
+    { The next CheckFilter, as a click on the check in a filter row gives it:
+      no filter, only checked rows, only unchecked rows, no filter }
+    procedure CycleCheckFilter;
   published
     property BoldProperties: TBoldStringFollowerController read fBoldProperties write SetBoldProperties;
     property Title: string read fTitle write fTitle;
     { Only rows whose text in this column contains it are shown,
       case-insensitive; '' shows every row }
     property FilterText: string read fFilterText write SetFilterText;
+    { Only rows whose value in this column is True (bcfChecked) or False
+      (bcfUnchecked) are shown. A null value, or one that is not a Boolean,
+      is neither: its row shows only with bcfNone. }
+    property CheckFilter: TBoldGridCheckFilter read fCheckFilter write SetCheckFilter default bcfNone;
   end;
 
   TBoldGridCoreCellEvent = procedure(Sender: TBoldGridCore; ACol, ARow: Integer) of object;
@@ -151,7 +181,7 @@ type
     // Sorting and filtering
     function ListHandle: TBoldListHandle;
     function IsDesigning: Boolean;
-    function HasFilterText: Boolean;
+    function HasColumnFilter: Boolean;
     function NeedsHandle: Boolean;
     procedure UpdateHandle(AResort, ARefilter: Boolean);
     procedure Install(AHandle: TBoldListHandle);
@@ -226,7 +256,7 @@ type
       ascending, the sort column turns from ascending to descending and from
       descending to no sort }
     procedure ToggleSort(AColumn: TBoldGridCoreColumn);
-    { Empties the FilterText of every column }
+    { Empties the FilterText of every column, and takes its CheckFilter away }
     procedure ClearFilters;
     { The grid's own comparer and filter are on the handle }
     function SortsOrFiltersTheHandle: Boolean;
@@ -253,7 +283,8 @@ type
     property OnCurrentRowChanged: TNotifyEvent read fOnCurrentRowChanged write fOnCurrentRowChanged;
     { The sort column or its direction changed: a grid shows it in the header }
     property OnSortChanged: TNotifyEvent read fOnSortChanged write fOnSortChanged;
-    { A column's FilterText changed: a grid shows it in its filter row }
+    { A column's FilterText or CheckFilter changed: a grid shows it in its
+      filter row }
     property OnFilterChanged: TNotifyEvent read fOnFilterChanged write fOnFilterChanged;
   end;
 
@@ -268,6 +299,7 @@ uses
   BoldHashIndexes,
   BoldControlPackDefs,
   BoldSystem,
+  BoldSystemRT,
   BoldAttributes;
 
 type
@@ -360,6 +392,38 @@ begin
     Result := AColumn.BoldProperties.NilStringRepresentation
   else
     Result := AValue.StringRepresentation[AColumn.BoldProperties.Representation];
+end;
+
+{ A row's value passes a column's CheckFilter: a Boolean that is True for
+  bcfChecked, False for bcfUnchecked }
+function PassesCheckFilter(AFilter: TBoldGridCheckFilter; AValue: TBoldElement): Boolean;
+begin
+  if AFilter = bcfNone then
+    Result := True
+  else if not (AValue is TBABoolean) or TBABoolean(AValue).IsNull then
+    Result := False
+  else
+    Result := TBABoolean(AValue).AsBoolean = (AFilter = bcfChecked);
+end;
+
+{ The column's expression gives a Boolean for elements of AContext, as
+  TBoldGrid finds the columns it draws a check box in }
+function ExpressionGivesBoolean(AColumn: TBoldGridCoreColumn; AContext: TBoldElementTypeInfo): Boolean;
+var
+  SystemTypeInfo: TBoldSystemTypeInfo;
+  BooleanType: TBoldAttributeTypeInfo;
+  ResultType: TBoldElementTypeInfo;
+begin
+  Result := False;
+  if not (AContext.SystemTypeInfo is TBoldSystemTypeInfo) then
+    Exit;
+  SystemTypeInfo := TBoldSystemTypeInfo(AContext.SystemTypeInfo);
+  BooleanType := SystemTypeInfo.AttributeTypeInfoByExpressionName['Boolean'];
+  if not Assigned(BooleanType) then
+    Exit;
+  ResultType := SystemTypeInfo.Evaluator.ExpressionType(AColumn.BoldProperties.Expression, AContext, False,
+    AColumn.BoldProperties.VariableList);
+  Result := Assigned(ResultType) and ResultType.ConformsTo(BooleanType);
 end;
 
 { Nulls first; attributes of one kind as Bold compares them; anything else
@@ -578,7 +642,7 @@ begin
   if Assigned(fCore.fDesignerFilter) then
     fCore.fDesignerFilter.Subscribe(boldElement, Subscriber);
   for i := 0 to fCore.ColumnCount - 1 do
-    if fCore.Columns[i].FilterText <> '' then
+    if fCore.Columns[i].HasFilter then
       fCore.SubscribeToColumn(fCore.Columns[i], boldElement, Subscriber);
 end;
 
@@ -613,6 +677,7 @@ begin
     BoldProperties := TBoldGridCoreColumn(Source).BoldProperties;
     Title := TBoldGridCoreColumn(Source).Title;
     FilterText := TBoldGridCoreColumn(Source).FilterText;
+    CheckFilter := TBoldGridCoreColumn(Source).CheckFilter;
   end
   else
     inherited;
@@ -647,6 +712,51 @@ begin
   fFilterKey := AnsiLowerCase(Value);
   if Assigned(fCore) then
     fCore.ColumnFilterChanged(Self);
+end;
+
+procedure TBoldGridCoreColumn.SetCheckFilter(Value: TBoldGridCheckFilter);
+begin
+  if Value = fCheckFilter then
+    Exit;
+  fCheckFilter := Value;
+  if Assigned(fCore) then
+    fCore.ColumnFilterChanged(Self);
+end;
+
+procedure TBoldGridCoreColumn.CycleCheckFilter;
+begin
+  case fCheckFilter of
+    bcfNone: CheckFilter := bcfChecked;
+    bcfChecked: CheckFilter := bcfUnchecked;
+  else
+    CheckFilter := bcfNone;
+  end;
+end;
+
+function TBoldGridCoreColumn.HasFilter: Boolean;
+begin
+  Result := (fFilterText <> '') or (fCheckFilter <> bcfNone);
+end;
+
+{ Found again when the expression or the handle's element type changed: a
+  grid asks each time it lays out its filter row }
+function TBoldGridCoreColumn.GetIsBoolean: Boolean;
+var
+  Context: TBoldElementTypeInfo;
+begin
+  Context := nil;
+  if Assigned(fCore) and Assigned(fCore.BoldHandle) then
+    Context := fCore.BoldHandle.ListElementType;
+  if not Assigned(Context) then
+    Exit(False);
+  if not fBooleanKnown or (Context <> fBooleanContext) or (BoldProperties.Expression <> fBooleanExpression) then
+  begin
+    fBooleanContext := Context;
+    fBooleanExpression := BoldProperties.Expression;
+    fIsBoolean := ExpressionGivesBoolean(Self, Context);
+    fBooleanKnown := True;
+  end;
+  Result := fIsBoolean;
 end;
 
 { TBoldGridCore }
@@ -705,7 +815,7 @@ begin
   AColumn.BoldProperties.OnGetContextType := GetContextType;
   fColumns.Add(AColumn);
   fColumnControllers.Add(AColumn.BoldProperties);
-  if AColumn.FilterText <> '' then
+  if AColumn.HasFilter then
     ColumnFilterChanged(AColumn);
 end;
 
@@ -729,7 +839,7 @@ begin
   end;
   if AColumn = fSortColumn then
     SortBy(nil, bsdNone);
-  if AColumn.FilterText <> '' then
+  if AColumn.HasFilter then
     ColumnFilterChanged(AColumn);
 end;
 
@@ -1067,19 +1177,19 @@ begin
   Result := (ListHandle <> nil) and not IsDesigning;
 end;
 
-function TBoldGridCore.HasFilterText: Boolean;
+function TBoldGridCore.HasColumnFilter: Boolean;
 var
   i: Integer;
 begin
   for i := 0 to ColumnCount - 1 do
-    if Columns[i].FilterText <> '' then
+    if Columns[i].HasFilter then
       Exit(True);
   Result := False;
 end;
 
 function TBoldGridCore.NeedsHandle: Boolean;
 begin
-  Result := Assigned(fSortColumn) or HasFilterText or Assigned(fPinned);
+  Result := Assigned(fSortColumn) or HasColumnFilter or Assigned(fPinned);
 end;
 
 function TBoldGridCore.SortsOrFiltersTheHandle: Boolean;
@@ -1253,7 +1363,10 @@ var
   i: Integer;
 begin
   for i := 0 to ColumnCount - 1 do
+  begin
     Columns[i].FilterText := '';
+    Columns[i].CheckFilter := bcfNone;
+  end;
 end;
 
 function TBoldGridCore.PassesColumnFilters(AElement: TBoldElement): Boolean;
@@ -1268,12 +1381,15 @@ begin
     for i := 0 to ColumnCount - 1 do
     begin
       Column := Columns[i];
-      if Column.fFilterKey = '' then
+      if not Column.HasFilter then
         Continue;
       if not Assigned(Holder) then
         Holder := TBoldIndirectElement.Create;
       EvaluateColumn(Column, AElement, nil, Holder);
-      if Pos(Column.fFilterKey, AnsiLowerCase(ValueText(Column, Holder.Value))) = 0 then
+      if (Column.fFilterKey <> '') and
+         (Pos(Column.fFilterKey, AnsiLowerCase(ValueText(Column, Holder.Value))) = 0) then
+        Exit(False);
+      if not PassesCheckFilter(Column.fCheckFilter, Holder.Value) then
         Exit(False);
     end;
   finally
