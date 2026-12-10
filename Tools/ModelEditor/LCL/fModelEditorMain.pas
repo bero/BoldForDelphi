@@ -193,6 +193,8 @@ type
     FSelfTestDialogOK: Boolean;
     FSelfTestName: string;
     FSelfTestSuperclass: string;
+    // The question a delete asked the self-test last
+    FSelfTestQuestion: string;
     // What the self-test's OCL editor answers, when not empty, and the class
     // it was last asked in
     FSelfTestOcl: string;
@@ -211,6 +213,9 @@ type
     { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    { The data module's OnConfirmDelete: Yes or No to its question before a
+      class, an attribute or an association is deleted }
+    function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     { Opens FStartModel, queued by FormCreate (Application.QueueAsyncCall):
@@ -368,6 +373,7 @@ begin
     BoldExceptionLogSink.Enabled := False;
   end;
   FData.OnAskSave := AskSave;
+  FData.OnConfirmDelete := ConfirmDelete;
   FData.OnChooseSaveFile := ChooseSaveFile;
   dsClasses.DataSet := FData.bdsClasses;
   dsAttributes.DataSet := FData.bdsAttributes;
@@ -427,6 +433,16 @@ begin
   else
     Result := saCancel;
   end;
+end;
+
+function TfrmModelEditorMain.ConfirmDelete(const AQuestion: string): Boolean;
+begin
+  if FSelfTest then
+  begin
+    FSelfTestQuestion := AQuestion;
+    Exit(FSelfTestDialogOK);
+  end;
+  Result := MessageDlg(AQuestion, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
 end;
 
 function TfrmModelEditorMain.ChooseSaveFile(var AFileName: string): Boolean;
@@ -1020,9 +1036,23 @@ begin
     Settle;
     Check('Add attribute adds a row', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
     Check('Delete attribute is enabled', actDeleteAttribute.Enabled, '');
+    // A delete asks first, naming what goes: No keeps it, Yes deletes it
+    FSelfTestDialogOK := False;
+    actDeleteAttribute.Execute;
+    FSelfTestDialogOK := True;
+    Settle;
+    Check('Delete attribute asks first', FSelfTestQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
+      FSelfTestQuestion);
+    Check('and No keeps the attribute', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
     actDeleteAttribute.Execute;
     Settle;
     Check('Delete attribute removes the row', FData.bdsAttributes.RecordCount = 0, IntToStr(FData.bdsAttributes.RecordCount));
+    FSelfTestDialogOK := False;
+    actDeleteClass.Execute;
+    FSelfTestDialogOK := True;
+    Settle;
+    Check('Delete class asks first', FSelfTestQuestion = 'Delete the class NewClass?', FSelfTestQuestion);
+    Check('and No keeps the class', FData.bdsClasses.RecordCount = ClassCount + 1, IntToStr(FData.bdsClasses.RecordCount));
     actDeleteClass.Execute;
     Settle;
     Check('Delete class removes the row', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
@@ -1231,6 +1261,14 @@ begin
       FData.bdsRoles.FieldByName('Role').AsString);
     Check('and the grid shows the new name', FData.bdsRoles.FieldByName('Role').AsString = 'Notices',
       FData.bdsRoles.FieldByName('Role').AsString);
+    FSelfTestDialogOK := False;
+    actDeleteAssociation.Execute;
+    FSelfTestDialogOK := True;
+    Settle;
+    Check('Delete association asks first', (Pos('Delete the association ', FSelfTestQuestion) = 1) and
+      (Pos(' between Invoice and ', FSelfTestQuestion) > 0), FSelfTestQuestion);
+    Check('and No keeps the association', FData.bdsRoles.RecordCount = RoleCount + 1,
+      IntToStr(FData.bdsRoles.RecordCount));
     actDeleteAssociation.Execute;
     Settle;
     Check('Delete association removes the row', FData.bdsRoles.RecordCount = RoleCount,

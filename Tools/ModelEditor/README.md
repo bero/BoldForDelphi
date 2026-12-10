@@ -172,6 +172,12 @@ in `Source/UMLModel/Editor`. It holds:
   Bold's model editor; a deleted class hands its subclasses to its
   superclass; the root class of a boldified model is not deleted. Adding,
   changing and deleting go through these commands, not through the grids;
+- the question before a delete: `DeleteClass`, `DeleteAttribute` and
+  `DeleteAssociation` ask through `OnConfirmDelete` with a question that
+  names what goes, for an inherited attribute the class that declares it
+  ("Delete the attribute Email of the class Customer?"); No deletes
+  nothing, and without the event they delete without asking. BoldDraft has
+  no undo. Both clients answer it with a Yes/No dialog;
 - the question about unsaved changes: `CloseModel`, which a client calls
   before New, Open and closing, asks through `OnAskSave` (save, discard or
   cancel), and `SaveModel` asks for a file through `OnChooseSaveFile` when
@@ -247,7 +253,8 @@ of the CustomAttributes example's form: it shows no window, checks that the
 type names are the form's and that the grids show the classes
 and the attributes of the selected class, that the grids are read-only, that
 the commands add, edit (with the dialogs' answers given by the self-test, OK
-or Cancel), delete, save and generate (into a temporary folder; the model
+or Cancel), delete (No to the question keeps it, Yes deletes), save and
+generate (into a temporary folder; the model
 file is not changed), that the two dialogs, created but not shown, show the
 values and give them back,
 and that the check lists a class renamed to the name of another, whose
@@ -285,7 +292,8 @@ The self-test is the LCL client's, on the grids: it selects a class with
 attribute grid follows, that a grid sorted by a column keeps the selected
 class, that a filter which hides the selected class leaves the selection on a
 row that is shown, that the commands add,
-delete, save and generate (into a temporary folder), that the title and the
+delete (No to the question keeps it, Yes deletes), save and generate (into a
+temporary folder), that the title and the
 status follow, and that the check finds a duplicate class name whose double
 click selects the class; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in

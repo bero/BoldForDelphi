@@ -25,7 +25,12 @@ type
     FAnswer: TModelEditorSaveAnswer;
     FAsked: Integer;
     FChosenFile: string;
+    // What the client's question before a delete answers, and what it asked
+    FConfirm: Boolean;
+    FQuestion: string;
+    FQuestions: Integer;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseFile(var AFileName: string): Boolean;
     procedure OpenInvoicing;
     // Invoicing.bld saved to the temporary folder, opened from there
@@ -125,6 +130,11 @@ type
     procedure TestAddAssociationWithTheValuesOfADialog;
     procedure TestApplyAssociationValuesChangesBothEnds;
     procedure TestDeleteAssociationRemovesTheRoleFromBothClasses;
+    // A delete asks OnConfirmDelete first, with a question that names what
+    // goes: No keeps it, yes deletes it
+    procedure TestDeleteClassAsksFirst;
+    procedure TestDeleteAttributeAsksFirstAndNamesItsClass;
+    procedure TestDeleteAssociationAsksFirst;
     procedure TestAnAssociationNeedsRoleNamesAndAnOtherClass;
     procedure TestAnAddedAssociationIsSavedAndGenerated;
     procedure TestSelectViolationElementSelectsTheRole;
@@ -283,6 +293,9 @@ begin
   FAnswer := saCancel;
   FAsked := 0;
   FChosenFile := '';
+  FConfirm := False;
+  FQuestion := '';
+  FQuestions := 0;
 end;
 
 procedure TTestBoldModelEditorData.TearDown;
@@ -296,6 +309,13 @@ function TTestBoldModelEditorData.AskSave(const ADocumentName: string): TModelEd
 begin
   Inc(FAsked);
   Result := FAnswer;
+end;
+
+function TTestBoldModelEditorData.ConfirmDelete(const AQuestion: string): Boolean;
+begin
+  Inc(FQuestions);
+  FQuestion := AQuestion;
+  Result := FConfirm;
 end;
 
 function TTestBoldModelEditorData.ChooseFile(var AFileName: string): Boolean;
@@ -1674,6 +1694,65 @@ begin
   Assert.AreEqual('VatNumber,BusinessId', RowNames(FData.bdsAttributes), 'off: Company''s own again');
   Assert.AreEqual('Contacts', RowNames(FData.bdsRoles, 'Role'), 'and its own role');
   Assert.AreEqual('', RowNames(FData.bdsOperations), 'and no methods');
+end;
+
+procedure TTestBoldModelEditorData.TestDeleteClassAsksFirst;
+var
+  Count: Integer;
+begin
+  OpenInvoicing;
+  FData.OnConfirmDelete := ConfirmDelete;
+  SelectClassNamed('InvoicingRoot');
+  Assert.WillRaise(DeleteTheSelectedClass, EBoldModelEditor, 'deleting the root class');
+  Assert.AreEqual(0, FQuestions, 'no question for the root class');
+  Count := FData.bdsClasses.RecordCount;
+  FData.AddClass;
+  FConfirm := False;
+  FData.DeleteClass;
+  Assert.AreEqual('Delete the class NewClass?', FQuestion, 'the question');
+  Assert.IsNotNull(ClassNamed(FData.Document.UMLModel, 'NewClass'), 'No keeps the class');
+  Assert.AreEqual(Count + 1, FData.bdsClasses.RecordCount, 'and its row');
+  FConfirm := True;
+  FData.DeleteClass;
+  Assert.AreEqual(2, FQuestions, 'asked again');
+  Assert.IsNull(ClassNamed(FData.Document.UMLModel, 'NewClass'), 'yes deletes it');
+  Assert.AreEqual(Count, FData.bdsClasses.RecordCount, 'and its row');
+end;
+
+procedure TTestBoldModelEditorData.TestDeleteAttributeAsksFirstAndNamesItsClass;
+begin
+  OpenInvoicing;
+  FData.OnConfirmDelete := ConfirmDelete;
+  // Email of Customer, inherited by Company
+  SelectClassNamed('Company');
+  FData.ShowInherited := True;
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'Email'), 'Email');
+  FData.DeleteAttribute;
+  Assert.AreEqual('Delete the attribute Email of the class Customer?', FQuestion,
+    'the question names the class that declares it');
+  Assert.IsTrue(MoveToName(FData.bdsAttributes, 'Email'), 'No keeps it');
+  Assert.IsFalse(FData.Modified, 'no change');
+  FConfirm := True;
+  FData.DeleteAttribute;
+  Assert.IsFalse(MoveToName(FData.bdsAttributes, 'Email'), 'yes deletes it');
+  FData.ShowInherited := False;
+  SelectClassNamed('Customer');
+  Assert.IsFalse(MoveToName(FData.bdsAttributes, 'Email'), 'from Customer');
+end;
+
+procedure TTestBoldModelEditorData.TestDeleteAssociationAsksFirst;
+begin
+  OpenInvoicing;
+  FData.OnConfirmDelete := ConfirmDelete;
+  SelectClassNamed('Invoice');
+  SelectRoleNamed('Payments');
+  FData.DeleteAssociation;
+  Assert.AreEqual('Delete the association InvoicePayments between Invoice and Payment?', FQuestion, 'the question');
+  Assert.AreEqual('BillingAddress,Customer,Lines,Payments', SortedNames(FData.bdsRoles, 'Role'), 'No keeps it');
+  Assert.IsFalse(FData.Modified, 'no change');
+  FConfirm := True;
+  FData.DeleteAssociation;
+  Assert.AreEqual('BillingAddress,Customer,Lines', SortedNames(FData.bdsRoles, 'Role'), 'yes deletes it');
 end;
 
 procedure TTestBoldModelEditorData.TestTheOwnerColumnIsVisibleOnlyWithShowInherited;

@@ -83,6 +83,8 @@ type
   { A save dialog: True with the chosen file in AFileName, False when the
     user cancels }
   TModelEditorChooseFileEvent = function(var AFileName: string): Boolean of object;
+  { A question to the user that is answered yes or no: True for yes }
+  TModelEditorConfirmEvent = function(const AQuestion: string): Boolean of object;
   { Bold's OCL editor on AExpression, evaluated in the class AClassName
     (OclContext): True with the edited expression when the user presses OK.
     A client's dialogs call it for a derivation. }
@@ -157,7 +159,10 @@ type
     FValidated: Boolean;
     FOnAskSave: TModelEditorAskSaveEvent;
     FOnChooseSaveFile: TModelEditorChooseFileEvent;
+    FOnConfirmDelete: TModelEditorConfirmEvent;
     FShowInherited: Boolean;
+    // OnConfirmDelete's answer to AQuestion; yes without OnConfirmDelete
+    function ConfirmDelete(const AQuestion: string): Boolean;
     procedure SetShowInherited(AValue: Boolean);
     procedure ShowOwnerColumns;
     procedure Connect;
@@ -245,7 +250,9 @@ type
       bdsClasses. Without values: NewClassValues. }
     function AddClass(const AValues: TModelEditorClassValues): TUMLClass; overload;
     function AddClass: TUMLClass; overload;
-    { Deletes the selected class; its subclasses get its superclass }
+    { Deletes the selected class, when OnConfirmDelete says yes; its
+      subclasses get its superclass. Raises for no class or the root class
+      without asking. }
     procedure DeleteClass;
     { The values of an attribute for a client's dialog }
     function AttributeValues(AAttribute: TUMLAttribute): TModelEditorAttributeValues;
@@ -260,6 +267,9 @@ type
       dialog, selected in bdsAttributes. Without values: NewAttributeValues. }
     function AddAttribute(const AValues: TModelEditorAttributeValues): TUMLAttribute; overload;
     function AddAttribute: TUMLAttribute; overload;
+    { Deletes the selected attribute, when OnConfirmDelete says yes. With
+      ShowInherited it can be one of a superclass: the question names the
+      class that declares it. }
     procedure DeleteAttribute;
     { The attribute types a client's attribute dialog offers: the model
       names of the type names the document uses (Bold's own, or a form's),
@@ -294,7 +304,8 @@ type
       NewAssociationValues. }
     function AddAssociation(const AValues: TModelEditorAssociationValues): TUMLAssociationEnd; overload;
     function AddAssociation: TUMLAssociationEnd; overload;
-    { Deletes the association of the selected role, with both its ends }
+    { Deletes the association of the selected role, with both its ends,
+      when OnConfirmDelete says yes }
     procedure DeleteAssociation;
     { The context in which Bold's OCL editor checks a derivation or a
       constraint of the class AClassName, or of one of its members: the class
@@ -365,6 +376,11 @@ type
     { Set by the client: its question and its save dialog }
     property OnAskSave: TModelEditorAskSaveEvent read FOnAskSave write FOnAskSave;
     property OnChooseSaveFile: TModelEditorChooseFileEvent read FOnChooseSaveFile write FOnChooseSaveFile;
+    { Set by the client: its yes or no question before a class, an attribute
+      or an association is deleted, which names what is deleted (BoldDraft
+      has no undo). No deletes nothing. Without it they are deleted without
+      a question. }
+    property OnConfirmDelete: TModelEditorConfirmEvent read FOnConfirmDelete write FOnConfirmDelete;
   end;
 
 const
@@ -421,6 +437,9 @@ resourcestring
   sClassMethod = 'Class method';
   sReverseDerived = 'Reverse derived';
   sCannotOpenAtStart = 'The model %s could not be opened: %s';
+  sDeleteClass = 'Delete the class %s?';
+  sDeleteAttribute = 'Delete the attribute %s of the class %s?';
+  sDeleteAssociation = 'Delete the association %s between %s and %s?';
 
 const
   cNewClassName = 'NewClass';
@@ -1106,6 +1125,11 @@ begin
   Result := CurrentRole <> nil;
 end;
 
+function TdmModelEditor.ConfirmDelete(const AQuestion: string): Boolean;
+begin
+  Result := not Assigned(FOnConfirmDelete) or FOnConfirmDelete(AQuestion);
+end;
+
 procedure TdmModelEditor.DeleteClass;
 var
   AClass: TUMLClass;
@@ -1115,6 +1139,8 @@ begin
     raise EBoldModelEditor.Create(sNoClassSelected);
   if IsRootClass(AClass) then
     raise EBoldModelEditor.CreateFmt(sTheRootClass, [AClass.name]);
+  if not ConfirmDelete(Format(sDeleteClass, [AClass.name])) then
+    Exit;
   CancelEdits;
   TBoldUMLSupport.RelinkSpecializations(AClass);
   AClass.Delete;
@@ -1217,6 +1243,8 @@ var
 begin
   Attribute := CurrentAttribute;
   if not Assigned(Attribute) then
+    Exit;
+  if not ConfirmDelete(Format(sDeleteAttribute, [Attribute.name, OwnerName(Attribute)])) then
     Exit;
   CancelEdits;
   Attribute.Delete;
@@ -1380,10 +1408,17 @@ procedure TdmModelEditor.DeleteAssociation;
 var
   Role: TUMLAssociationEnd;
   Association: TUMLAssociation;
+  OtherClass: string;
   i: Integer;
 begin
   Role := CurrentRole;
   if not Assigned(Role) then
+    Exit;
+  if Assigned(Role.type_) then
+    OtherClass := Role.type_.name
+  else
+    OtherClass := '';
+  if not ConfirmDelete(Format(sDeleteAssociation, [Role.association.name, OwnerName(Role), OtherClass])) then
     Exit;
   CancelEdits;
   Association := Role.association;

@@ -223,6 +223,8 @@ type
     FSelfTestDialogOK: Boolean;
     FSelfTestName: string;
     FSelfTestSuperclass: string;
+    // The question a delete asked the self-test last
+    FSelfTestQuestion: string;
     // What the self-test's OCL editor answers, when not empty, and the class
     // it was last asked in
     FSelfTestOcl: string;
@@ -245,6 +247,9 @@ type
     { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    { The data module's OnConfirmDelete: Yes or No to its question before a
+      class, an attribute or an association is deleted }
+    function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     { Opens FStartModel, queued by FormCreate (TThread.ForceQueue).
@@ -367,6 +372,7 @@ begin
     BoldExceptionLogSink.Enabled := False;
   end;
   FData.OnAskSave := AskSave;
+  FData.OnConfirmDelete := ConfirmDelete;
   FData.OnChooseSaveFile := ChooseSaveFile;
   // The grids show the list handles of the data module
   grdClasses.BoldHandle := FData.lhClasses;
@@ -432,6 +438,17 @@ begin
   else
     Result := saCancel;
   end;
+end;
+
+function TfrmModelEditorMain.ConfirmDelete(const AQuestion: string): Boolean;
+begin
+  if FSelfTest then
+  begin
+    FSelfTestQuestion := AQuestion;
+    Exit(FSelfTestDialogOK);
+  end;
+  Result := TDialogServiceSync.MessageDialog(AQuestion, TMsgDlgType.mtConfirmation,
+    [TMsgDlgBtn.mbYes, TMsgDlgBtn.mbNo], TMsgDlgBtn.mbYes, 0) = mrYes;
 end;
 
 function TfrmModelEditorMain.ChooseSaveFile(var AFileName: string): Boolean;
@@ -1113,9 +1130,23 @@ begin
       Check('the new attribute has the type String', SelectedCell(grdAttributes, 'Type') = 'String',
         SelectedCell(grdAttributes, 'Type'));
       Check('Delete attribute is enabled', actDeleteAttribute.Enabled, '');
+      // A delete asks first, naming what goes: No keeps it, Yes deletes it
+      FSelfTestDialogOK := False;
+      actDeleteAttribute.Execute;
+      FSelfTestDialogOK := True;
+      Settle;
+      Check('Delete attribute asks first', FSelfTestQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
+        FSelfTestQuestion);
+      Check('and No keeps the attribute', grdAttributes.RowCount = 1, IntToStr(grdAttributes.RowCount));
       actDeleteAttribute.Execute;
       Settle;
       Check('Delete attribute removes the row', grdAttributes.RowCount = 0, IntToStr(grdAttributes.RowCount));
+      FSelfTestDialogOK := False;
+      actDeleteClass.Execute;
+      FSelfTestDialogOK := True;
+      Settle;
+      Check('Delete class asks first', FSelfTestQuestion = 'Delete the class NewClass?', FSelfTestQuestion);
+      Check('and No keeps the class', grdClasses.RowCount = ClassCount + 1, IntToStr(grdClasses.RowCount));
       actDeleteClass.Execute;
       Settle;
       Check('Delete class removes the row', grdClasses.RowCount = ClassCount, IntToStr(grdClasses.RowCount));
@@ -1319,6 +1350,13 @@ begin
         (FData.CurrentRole().name = 'Notices'), SelectedCell(grdRoles, 'Role'));
       Check('and the grid shows the new name', RowWith(grdRoles, 'Role', 'Notices') >= 0,
         IntToStr(RowWith(grdRoles, 'Role', 'Notices')));
+      FSelfTestDialogOK := False;
+      actDeleteAssociation.Execute;
+      FSelfTestDialogOK := True;
+      Settle;
+      Check('Delete association asks first', (Pos('Delete the association ', FSelfTestQuestion) = 1) and
+        (Pos(' between Invoice and ', FSelfTestQuestion) > 0), FSelfTestQuestion);
+      Check('and No keeps the association', grdRoles.RowCount = RoleCount + 1, IntToStr(grdRoles.RowCount));
       actDeleteAssociation.Execute;
       Settle;
       Check('Delete association removes the row', grdRoles.RowCount = RoleCount, IntToStr(grdRoles.RowCount));
