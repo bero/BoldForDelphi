@@ -88,12 +88,15 @@ jobs:
           & C:\lazarus\lazbuild.exe --version
 
       # Outside the workspace, so the builds do not find them as source. Zeos
-      # loads sqlite3.dll from the PATH.
+      # loads sqlite3.dll from the PATH. Unpacked with Windows' own tar (bsdtar,
+      # which reads .zip) by its full path: the tar of Git Bash is GNU tar,
+      # which does not, and Git Bash on the runner image 20261207 has no unzip.
       - name: Unpack Zeos and SQLite
         run: |
           TEMP_DIR=$(cygpath -u "$RUNNER_TEMP")
-          unzip -q .ci-cache/zeosdbo-8.0.0-stable.zip -d "$TEMP_DIR/zeosdbo-8.0.0"
-          unzip -q .ci-cache/sqlite-dll-win-x64.zip -d "$TEMP_DIR/sqlite"
+          mkdir -p "$TEMP_DIR/zeosdbo-8.0.0" "$TEMP_DIR/sqlite"
+          /c/Windows/System32/tar.exe -xf .ci-cache/zeosdbo-8.0.0-stable.zip -C "$(cygpath -m "$TEMP_DIR/zeosdbo-8.0.0")"
+          /c/Windows/System32/tar.exe -xf .ci-cache/sqlite-dll-win-x64.zip -C "$(cygpath -m "$TEMP_DIR/sqlite")"
           echo "ZEOS=$(cygpath -m "$TEMP_DIR/zeosdbo-8.0.0")" >> "$GITHUB_ENV"
           echo "LAZBUILD_OPTIONS=--pcp=$(cygpath -m "$TEMP_DIR/lazarus-config")" >> "$GITHUB_ENV"
           cygpath -w "$TEMP_DIR/sqlite" >> "$GITHUB_PATH"
