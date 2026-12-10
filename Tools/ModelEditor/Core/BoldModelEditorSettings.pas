@@ -13,9 +13,12 @@ unit BoldModelEditorSettings;
     Model=C:\Models\Invoicing.bld
     OpenAtStart=1
 
-  The file is UTF-8, so that a path keeps any character. A file that is not
-  there, or a key it does not have, gives the default: no favorite model,
-  not opened at start. }
+  The file is UTF-8, so that a path keeps any character. Under Free Pascal
+  TMemIniFile works on ANSI strings, so that needs the RTL's ANSI strings to
+  be UTF-8, as LazUtils makes them in every LCL program (FPCAdds); a program
+  without the LCL sets it itself (FPC/ModelEditorTests.lpr). A file that is
+  not there, or a key it does not have, gives the default: no favorite
+  model, not opened at start. }
 
 interface
 

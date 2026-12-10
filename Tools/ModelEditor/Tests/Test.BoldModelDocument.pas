@@ -1,4 +1,8 @@
-﻿{$IFDEF FPC}{$mode delphiunicode}{$ENDIF}
+﻿{$IFDEF FPC}{$mode delphiunicode}{$codepage utf8}{$ENDIF}
+// {$mode} in the source drops the code page of the BOM: without {$codepage utf8}
+// FPC on Windows keeps the a-umlaut of the literals below as the Windows-1252
+// byte, which the UTF-8 RTL of FPC/ModelEditorTests.lpr does not read as that
+// character (FPC on Linux reads the source as UTF-8 and gets it right)
 unit Test.BoldModelDocument;
 
 { Tests of the standalone model editor's part without user interface (#128),

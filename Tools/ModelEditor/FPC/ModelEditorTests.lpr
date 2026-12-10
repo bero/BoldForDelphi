@@ -17,6 +17,13 @@ uses
 var
   App: TTestRunner;
 begin
+  // The RTL's ANSI strings as UTF-8, as in BoldDraftLCL, which has it from
+  // LazUtils (FPCAdds) as every LCL program has. Without it they are in the
+  // ANSI code page on Windows, and TMemIniFile, which works on them, loses
+  // any character that code page does not have (Test.BoldModelEditorSettings
+  // saves a path with a Greek omega)
+  SetMultiByteConversionCodePage(CP_UTF8);
+  SetMultiByteRTLFileSystemCodePage(CP_UTF8);
   DefaultRunAllTests := True;
   DefaultFormat := fPlain;
   App := TTestRunner.Create(nil);
