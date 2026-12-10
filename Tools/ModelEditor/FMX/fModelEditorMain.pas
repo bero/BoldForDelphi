@@ -11,7 +11,13 @@
   the commands, and the question about unsaved changes. The form adds what
   is FireMonkey's: the grids (a TBoldGridFMX on each list handle of the data
   module, with a column per OCL expression), an action per command with its
-  menu item and button, and the dialogs. The grids get their handles in
+  menu item and button, and the dialogs. File > Settings edits the settings
+  the clients share (../Core/BoldModelEditorSettings.pas, kept in
+  BoldDraft.ini next to the program) in fModelEditorSettings: a favorite
+  model, opened at start when it is to be and the command line names no
+  model. The model to open at start is opened once the event loop runs
+  (OpenStartModel), so that an error in it goes to the global exception
+  handler with the window up and BoldDraft goes on without it. The grids get their handles in
   FormCreate, as the data module is made there. A click on a header sorts
   by the column, and the class grid has a filter row. The grids show and
   select: a selected row is the handle's current element, which is what the
@@ -49,7 +55,8 @@ uses
   FMX.Dialogs,
   BoldGridFMX,
   BoldUMLModel,
-  BoldModelEditorData;
+  BoldModelEditorData,
+  BoldModelEditorSettings;
 
 type
   TfrmModelEditorMain = class(TForm)
@@ -63,6 +70,8 @@ type
     mniGenerate: TMenuItem;
     mniTypeNames: TMenuItem;
     mniFileSep2: TMenuItem;
+    mniSettings: TMenuItem;
+    mniFileSep3: TMenuItem;
     mniExit: TMenuItem;
     mnuModel: TMenuItem;
     mniAddClass: TMenuItem;
@@ -85,6 +94,7 @@ type
     actSaveAs: TAction;
     actGenerate: TAction;
     actTypeNames: TAction;
+    actSettings: TAction;
     actExit: TAction;
     actAddClass: TAction;
     actEditClass: TAction;
@@ -176,6 +186,7 @@ type
     procedure actSaveAsExecute(Sender: TObject);
     procedure actGenerateExecute(Sender: TObject);
     procedure actTypeNamesExecute(Sender: TObject);
+    procedure actSettingsExecute(Sender: TObject);
     procedure actExitExecute(Sender: TObject);
     procedure actAddClassExecute(Sender: TObject);
     procedure actEditClassExecute(Sender: TObject);
@@ -195,11 +206,16 @@ type
     procedure chkShowInheritedChange(Sender: TObject);
   private
     FData: TdmModelEditor;
+    // BoldDraft.ini next to the program; the self-test's are its own
+    FSettings: TModelEditorSettings;
+    // The model FormCreate found to open at start, for OpenStartModel
+    FStartModel: string;
     FSelfTest: Boolean;
     FSelfTestException: Boolean;
     // The self-test's own exception in the event loop (#130)
     FExceptionExpected: Boolean;
     FExpectedExceptionSeen: Boolean;
+    FExpectedExceptionMessage: string;
     // Where the self-test saves and generates, instead of asking
     FSelfTestFolder: string;
     // What the self-test's dialogs answer: OK or Cancel, and a name and a
@@ -215,6 +231,9 @@ type
     FSelfTestDialogClass: string;
     FStatus: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
+    { The settings dialog: True with the changed settings in FSettings after
+      OK }
+    function EditSettings: Boolean;
     { The attribute and the association dialog, for a member of the class
       AClassName: the selected class for a new one, the class it belongs to
       (TdmModelEditor.OwnerName) for an inherited one }
@@ -228,6 +247,13 @@ type
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
+    { Opens FStartModel, queued by FormCreate (TThread.ForceQueue).
+      CheckSynchronize gives an exception from a queued call to
+      Application.HandleException (FMX sets System.Classes.
+      ApplicationHandleException to it), on Windows and on FMXLinux, so the
+      global handler logs it with its call stack and shows it, and BoldDraft
+      goes on with no model }
+    procedure OpenStartModel;
     procedure ShowState;
     { Shows the tab of what a finding is about: Attributes, Links or Methods }
     procedure ShowTabFor(AKind: TModelEditorElementKind);
@@ -267,7 +293,8 @@ uses
   BoldOclExpressionDialogFMX,
   fModelEditorClass,
   fModelEditorAttribute,
-  fModelEditorAssociation;
+  fModelEditorAssociation,
+  fModelEditorSettings;
 
 resourcestring
   sSaveChanges = 'Save the changes of %s?';
@@ -289,6 +316,7 @@ resourcestring
   sTypeNamesFrom = 'type names: %s';
   sFormFilter = 'Forms (*.dfm;*.lfm;*.fmx)|*.dfm;*.lfm;*.fmx|All files|*';
   sGenerateInto = 'Generate the business classes into';
+  sFavoriteMissing = 'The favorite model %s is not there';
 
 var
   SelfTestLog: string = '';
@@ -315,11 +343,20 @@ end;
 
 procedure TfrmModelEditorMain.FormCreate(Sender: TObject);
 var
-  ModelFile, TypeNamesFile: string;
+  MissingFavorite, TypeNamesFile: string;
 begin
   FSelfTest := IsSelfTestRun;
   FSelfTestDialogOK := True;
   FData := TdmModelEditor.Create(Self);
+  if FSelfTest then
+    // The self-test neither reads nor writes the user's settings: it gives
+    // FSettings a file in its temporary folder when it checks them
+    FSettings := TModelEditorSettings.Create('')
+  else
+  begin
+    FSettings := TModelEditorSettings.Create(ModelEditorSettingsFile);
+    FSettings.Load;
+  end;
   // Exceptions go to BoldDraftFMX.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogFMX, named in the .dpr (#130)
   if FSelfTest then
@@ -354,9 +391,14 @@ begin
   TypeNamesFile := TypeNamesFileFromCommandLine;
   if TypeNamesFile <> '' then
     FData.LoadTypeNames(TypeNamesFile);
-  ModelFile := ModelFileFromCommandLine;
-  if ModelFile <> '' then
-    FData.Open(ModelFile);
+  // The model of the command line, else the favorite model when it is to
+  // be opened at start: opened once the event loop runs, not here. FMX has
+  // no handler around FormCreate: an exception here ends the program
+  FStartModel := FSettings.ModelAtStart(ModelFileFromCommandLine, MissingFavorite);
+  if FStartModel <> '' then
+    TThread.ForceQueue(nil, OpenStartModel);
+  if MissingFavorite <> '' then
+    FStatus := Format(sFavoriteMissing, [MissingFavorite]);
   Application.OnIdle := AppIdle;
   ShowState;
   SelfTestTrace('form created');
@@ -364,6 +406,7 @@ end;
 
 procedure TfrmModelEditorMain.FormDestroy(Sender: TObject);
 begin
+  TThread.RemoveQueuedEvents(nil, OpenStartModel);
   Application.OnIdle := nil;
   // The grids let go of the handles before the data module frees them
   grdFindings.BoldHandle := nil;
@@ -372,6 +415,7 @@ begin
   grdAttributes.BoldHandle := nil;
   grdClasses.BoldHandle := nil;
   FreeAndNil(FData);
+  FreeAndNil(FSettings);
 end;
 
 procedure TfrmModelEditorMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -405,6 +449,11 @@ begin
   Result := dlgSave.Execute;
   if Result then
     AFileName := dlgSave.FileName;
+end;
+
+procedure TfrmModelEditorMain.OpenStartModel;
+begin
+  FData.OpenAtStart(FStartModel);
 end;
 
 procedure TfrmModelEditorMain.AppIdle(Sender: TObject; var Done: Boolean);
@@ -540,6 +589,28 @@ begin
     FData.LoadTypeNames(dlgTypeNames.FileName);
     FStatus := '';
   end;
+end;
+
+procedure TfrmModelEditorMain.actSettingsExecute(Sender: TObject);
+begin
+  if EditSettings then
+    FSettings.Save;
+end;
+
+function TfrmModelEditorMain.EditSettings: Boolean;
+begin
+  if FSelfTest then
+  begin
+    // No window: OK gives FSelfTestName as the favorite model, opened at
+    // start
+    if FSelfTestDialogOK then
+    begin
+      FSettings.FavoriteModel := FSelfTestName;
+      FSettings.OpenFavoriteAtStart := True;
+    end;
+    Exit(FSelfTestDialogOK);
+  end;
+  Result := EditModelEditorSettings(FSettings, FData.Document.FileName);
 end;
 
 procedure TfrmModelEditorMain.actExitExecute(Sender: TObject);
@@ -742,6 +813,7 @@ begin
   if FExceptionExpected then
   begin
     FExpectedExceptionSeen := True;
+    FExpectedExceptionMessage := E.Message;
     Exit;
   end;
   // No Halt: the dpr frees the form before Bold's units are finalized
@@ -883,6 +955,9 @@ var
   AssociationValues: TModelEditorAssociationValues;
   ClassNames: TStringList;
   OclDialog: TBoldOclExpressionDialogFMX;
+  SettingsDialog: TfrmModelEditorSettings;
+  Settings: TModelEditorSettings;
+  BrokenModel, ModelBefore: string;
   Found: Boolean;
   i: Integer;
 begin
@@ -918,6 +993,44 @@ begin
         (TGridOption.HeaderClick in grdMethods.Options) and (TGridOption.HeaderClick in grdFindings.Options), '');
       Check('only the class grid has the filter row', grdClasses.FilterRow and not grdAttributes.FilterRow and
         not grdRoles.FilterRow and not grdMethods.FilterRow and not grdFindings.FilterRow, '');
+
+      // File > Settings: OK writes the favorite model and whether it is
+      // opened at start to the settings file, Cancel writes nothing. The
+      // self-test's settings file is in its temporary folder
+      Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Text);
+      FreeAndNil(FSettings);
+      FSettings := TModelEditorSettings.Create(TPath.Combine(FSelfTestFolder, 'BoldDraft.ini'));
+      FSelfTestName := FData.Document.FileName;
+      FSelfTestDialogOK := False;
+      actSettings.Execute;
+      Check('Settings, then Cancel, writes nothing', not TFile.Exists(FSettings.FileName), FSettings.FileName);
+      FSelfTestDialogOK := True;
+      actSettings.Execute;
+      FSelfTestName := '';
+      Settings := TModelEditorSettings.Create(FSettings.FileName);
+      try
+        Settings.Load;
+        Check('Settings, then OK, writes the favorite model, opened at start',
+          (Settings.FavoriteModel = FData.Document.FileName) and Settings.OpenFavoriteAtStart, Settings.FavoriteModel);
+      finally
+        Settings.Free;
+      end;
+      // The settings dialog shows the settings and gives them back; created,
+      // not shown
+      SettingsDialog := TfrmModelEditorSettings.Create(nil);
+      try
+        SettingsDialog.LoadSettings(FSettings, FData.Document.FileName);
+        Check('the settings dialog shows the favorite model', SettingsDialog.edtFavorite.Text = FSettings.FavoriteModel,
+          SettingsDialog.edtFavorite.Text);
+        Check('and that it is opened at start', SettingsDialog.chkOpenAtStart.IsChecked, '');
+        SettingsDialog.edtFavorite.Text := '';
+        SettingsDialog.chkOpenAtStart.IsChecked := False;
+        SettingsDialog.SaveSettings(FSettings);
+        Check('the settings dialog gives them back', (FSettings.FavoriteModel = '') and
+          not FSettings.OpenFavoriteAtStart, FSettings.FavoriteModel);
+      finally
+        SettingsDialog.Free;
+      end;
 
       // A class selected in the grid as a click selects it: SelectRow moves
       // the handle, whose current element the data module acts on
@@ -1410,6 +1523,34 @@ begin
       {$ENDIF}
       MemoryRef := nil;
       Check('and then to the program''s own handler', FExpectedExceptionSeen, BoolToStr(FExpectedExceptionSeen, True));
+
+      // A model that cannot be opened at start, the command line's or the
+      // favorite, goes to the exception handler with the file in its
+      // message, and BoldDraft goes on with the model it had (at start
+      // none), so that File > Settings can change the favorite
+      BrokenModel := TPath.Combine(FSelfTestFolder, 'Broken.bld');
+      TFile.WriteAllText(BrokenModel, 'not a model');
+      ModelBefore := FData.Document.FileName;
+      FStartModel := BrokenModel;
+      FExceptionExpected := True;
+      FExpectedExceptionSeen := False;
+      FExpectedExceptionMessage := '';
+      try
+        try
+          OpenStartModel;
+        except
+          // What CheckSynchronize does with an exception from a queued call
+          Application.HandleException(Self);
+        end;
+      finally
+        FExceptionExpected := False;
+      end;
+      Check('a model that cannot be opened at start goes to the exception handler', FExpectedExceptionSeen,
+        BoolToStr(FExpectedExceptionSeen, True));
+      Check('with the file in its message', Pos('Broken.bld', FExpectedExceptionMessage) > 0,
+        FExpectedExceptionMessage);
+      Check('and BoldDraft goes on with the model it had', (FData.Document.FileName = ModelBefore) and
+        FData.bdsClasses.Active, FData.Document.FileName);
 
       Check('no exception in the event loop', not FSelfTestException, BoolToStr(FSelfTestException, True));
     except

@@ -1,0 +1,74 @@
+object frmModelEditorSettings: TfrmModelEditorSettings
+  Left = 300
+  Height = 156
+  Top = 200
+  Width = 560
+  BorderStyle = bsDialog
+  Caption = 'Settings'
+  ClientHeight = 156
+  ClientWidth = 560
+  Position = poOwnerFormCenter
+  object lblFavorite: TLabel
+    Left = 12
+    Height = 17
+    Top = 14
+    Width = 100
+    Caption = '&Favorite model'
+    FocusControl = edtFavorite
+  end
+  object edtFavorite: TEdit
+    Left = 12
+    Height = 28
+    Top = 36
+    Width = 494
+    TabOrder = 0
+  end
+  object btnBrowse: TButton
+    Left = 512
+    Height = 28
+    Hint = 'Choose the model file'
+    Top = 36
+    Width = 36
+    Caption = '...'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 1
+    OnClick = btnBrowseClick
+  end
+  object chkOpenAtStart: TCheckBox
+    Left = 12
+    Height = 21
+    Top = 74
+    Width = 300
+    Caption = '&Open this model when BoldDraft starts'
+    TabOrder = 2
+  end
+  object btnOK: TButton
+    Left = 378
+    Height = 30
+    Top = 116
+    Width = 82
+    Caption = 'OK'
+    Default = True
+    ModalResult = 1
+    TabOrder = 3
+  end
+  object btnCancel: TButton
+    Left = 466
+    Height = 30
+    Top = 116
+    Width = 82
+    Cancel = True
+    Caption = 'Cancel'
+    ModalResult = 2
+    TabOrder = 4
+  end
+  object dlgFavorite: TOpenDialog
+    Title = 'Favorite model'
+    DefaultExt = '.bld'
+    Filter = 'Bold models (*.bld)|*.bld|All files|*'
+    Options = [ofFileMustExist, ofEnableSizing, ofViewDetail]
+    Left = 200
+    Top = 112
+  end
+end

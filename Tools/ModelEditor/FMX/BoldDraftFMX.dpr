@@ -6,9 +6,10 @@
   are built on the data module in ../Core. See ../README.md.
 
   Usage: BoldDraftFMX [--typenames=form] [model.bld]
-  Opens the model file when one is named. --typenames: generate code with
-  the type names of the TBoldTypeNameHandle on that form (.dfm, .lfm, .fmx),
-  as File > Type names from form does.
+  Opens the model file when one is named; without one, the favorite model
+  of File > Settings when it is to be opened at start. --typenames: generate
+  code with the type names of the TBoldTypeNameHandle on that form (.dfm,
+  .lfm, .fmx), as File > Type names from form does.
 
   Usage: BoldDraftFMX --selftest --typenames=form model.bld
   The self-test expects the form of the CustomAttributes example
@@ -31,10 +32,12 @@ uses
   FMX.Forms,
   BoldModelDocument in '..\Core\BoldModelDocument.pas',
   BoldModelEditorData in '..\Core\BoldModelEditorData.pas' {dmModelEditor: TDataModule},
+  BoldModelEditorSettings in '..\Core\BoldModelEditorSettings.pas',
   fModelEditorMain in 'fModelEditorMain.pas' {frmModelEditorMain},
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},
-  fModelEditorAssociation in 'fModelEditorAssociation.pas' {frmModelEditorAssociation};
+  fModelEditorAssociation in 'fModelEditorAssociation.pas' {frmModelEditorAssociation},
+  fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds
 // the manifest, whose dependency on the common controls version 6 the hints

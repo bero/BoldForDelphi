@@ -6,9 +6,10 @@ program BoldDraftLCL;
   business classes. See ../README.md.
 
   Usage: BoldDraftLCL [--typenames=form] [model.bld]
-  Opens the model file when one is named. --typenames: generate code with
-  the type names of the TBoldTypeNameHandle on that form (.dfm, .lfm, .fmx),
-  as File > Type names from form does.
+  Opens the model file when one is named; without one, the favorite model
+  of File > Settings when it is to be opened at start. --typenames: generate
+  code with the type names of the TBoldTypeNameHandle on that form (.dfm,
+  .lfm, .fmx), as File > Type names from form does.
 
   Usage: BoldDraftLCL --selftest [--typenames=form] model.bld
   Shows no window. Opens the model, checks that the grids show the classes

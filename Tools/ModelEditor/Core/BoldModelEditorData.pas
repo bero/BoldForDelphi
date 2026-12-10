@@ -191,6 +191,14 @@ type
       about unsaved changes first (Modified). }
     procedure NewModel;
     procedure Open(const AFileName: string);
+    { Open for the model a client opens when it starts, the command line's
+      or the favorite model (TModelEditorSettings.ModelAtStart). A client
+      calls it once its event loop runs, so that an exception goes to the
+      global handler with the window up, as the error of a command does;
+      the message of the exception names the file. The model before stays,
+      at start none, so the client goes on and its settings can change the
+      favorite. }
+    procedure OpenAtStart(const AFileName: string);
     procedure Save;
     procedure SaveAs(const AFileName: string);
     { Generates the business classes into AFolder; DefaultCodeFolder is the
@@ -412,6 +420,7 @@ resourcestring
   sReturnType = 'Return type';
   sClassMethod = 'Class method';
   sReverseDerived = 'Reverse derived';
+  sCannotOpenAtStart = 'The model %s could not be opened: %s';
 
 const
   cNewClassName = 'NewClass';
@@ -697,6 +706,21 @@ begin
     // The model before is gone when the file could not be read; the
     // document has an empty one then
     Connect;
+  end;
+end;
+
+procedure TdmModelEditor.OpenAtStart(const AFileName: string);
+begin
+  try
+    Open(AFileName);
+  except
+    on E: Exception do
+    begin
+      // For the global handler, which logs it with its call stack and shows
+      // it: the message says which model it was
+      E.Message := Format(sCannotOpenAtStart, [AFileName, E.Message]);
+      raise;
+    end;
   end;
 end;
 

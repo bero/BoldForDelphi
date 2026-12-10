@@ -609,6 +609,12 @@ object frmModelEditorMain: TfrmModelEditorMain
       object mniFileSep2: TMenuItem
         Text = '-'
       end
+      object mniSettings: TMenuItem
+        Action = actSettings
+      end
+      object mniFileSep3: TMenuItem
+        Text = '-'
+      end
       object mniExit: TMenuItem
         Action = actExit
       end
@@ -696,6 +702,11 @@ object frmModelEditorMain: TfrmModelEditorMain
         'Generate code with the attribute types of the TBoldTypeNameHandle' +
         ' on a form (.dfm, .lfm)'
       OnExecute = actTypeNamesExecute
+    end
+    object actSettings: TAction
+      Text = 'Sett&ings...'
+      Hint = 'A favorite model, and whether BoldDraft opens it when it starts'
+      OnExecute = actSettingsExecute
     end
     object actExit: TAction
       Text = 'E&xit'

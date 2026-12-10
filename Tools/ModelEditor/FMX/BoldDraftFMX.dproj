@@ -76,6 +76,7 @@
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
         <DCCReference Include="..\Core\BoldModelDocument.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorSettings.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>
@@ -95,6 +96,10 @@
         </DCCReference>
         <DCCReference Include="fModelEditorAssociation.pas">
             <Form>frmModelEditorAssociation</Form>
+            <FormType>fmx</FormType>
+        </DCCReference>
+        <DCCReference Include="fModelEditorSettings.pas">
+            <Form>frmModelEditorSettings</Form>
             <FormType>fmx</FormType>
         </DCCReference>
         <BuildConfiguration Include="Base">

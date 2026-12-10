@@ -54,6 +54,10 @@ type
     procedure TestOpenShowsTheClasses;
     procedure TestSelectingAClassShowsItsAttributes;
     procedure TestOpenIsNoChange;
+    // The model a client opens at start: a file that cannot be read raises
+    // with the file in the message, and the model before stays
+    procedure TestOpenAtStartNamesAFileThatCannotBeRead;
+    procedure TestOpenAtStartOpensAModel;
     procedure TestAddClassSelectsTheNewClass;
     procedure TestDeleteClassRemovesItsRow;
     procedure TestTheRootClassIsNotDeleted;
@@ -458,6 +462,40 @@ begin
   SortedNames(FData.bdsAttributes);
   FData.Refresh;
   Assert.IsFalse(FData.Modified, 'opening and looking is no change');
+end;
+
+procedure TTestBoldModelEditorData.TestOpenAtStartNamesAFileThatCannotBeRead;
+var
+  Broken, Message: string;
+  Lines: TStringList;
+begin
+  Broken := IncludeTrailingPathDelimiter(FTempFolder) + 'Broken.bld';
+  Lines := TStringList.Create;
+  try
+    Lines.Add('not a model');
+    Lines.SaveToFile(Broken);
+  finally
+    Lines.Free;
+  end;
+  Message := '';
+  try
+    FData.OpenAtStart(Broken);
+  except
+    on E: Exception do
+      Message := E.Message;
+  end;
+  Assert.IsNotEmpty(Message, 'raised');
+  Assert.Contains(Message, Broken, 'the message names the file');
+  Assert.AreEqual('', FData.Document.FileName, 'no model file, as before');
+  Assert.IsTrue(FData.bdsClasses.Active, 'the data module goes on');
+  Assert.AreEqual('Untitled - BoldDraft', FData.Title);
+end;
+
+procedure TTestBoldModelEditorData.TestOpenAtStartOpensAModel;
+begin
+  FData.OpenAtStart(RepositoryFile(cInvoicing));
+  Assert.AreEqual('Invoicing.bld', ExtractFileName(FData.Document.FileName));
+  Assert.AreEqual(FData.Document.UMLModel.Classes.Count, FData.bdsClasses.RecordCount, 'a row per class');
 end;
 
 procedure TTestBoldModelEditorData.TestAddClassSelectsTheNewClass;

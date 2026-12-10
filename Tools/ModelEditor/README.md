@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes) and `BoldModelEditorData.pas` (the handles, the datasets and the commands of the editor) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and the commands of the editor) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh` |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64) |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -184,6 +184,40 @@ A client adds only its controls: the grids bound to the datasets, a menu
 item or button per command, and the dialogs: its class and attribute
 dialogs, the question about unsaved changes and the file dialogs.
 
+## Settings
+
+File > Settings opens the settings dialog (`fModelEditorSettings` in each
+client): the favorite model, a `.bld` file by its full path, typed or chosen
+with the `...` button next to it, and a check box, Open this model when
+BoldDraft starts. The button's file dialog starts in the folder the box
+names, so a folder pasted there saves clicking through the folders; while
+the box is empty it starts at the model that is open. On a GNOME desktop the
+clients show GTK's file dialog, which takes a pasted path too: Ctrl+L, or
+typing `/`, opens its location box. OK saves them to `BoldDraft.ini` in the folder of the
+program, so two clients built into one folder share them; Cancel changes
+nothing. The file is UTF-8:
+
+```ini
+[Favorite]
+Model=/home/me/models/Invoicing.bld
+OpenAtStart=1
+```
+
+When a client starts, a model named on the command line comes first; without
+one it opens the favorite model when the box is checked. A favorite model
+that is not there is not opened: the status bar says so. The model is opened
+once the window is up (`TdmModelEditor.OpenAtStart`, queued by the form's
+`OnCreate`), so a model that cannot be read, the favorite or the one on the
+command line, does not stop the program: its error goes to the exception
+handler as the error of a command does, logged with its call stack in
+`BoldDraftLCL.log` or `BoldDraftFMX.log` and shown with the name of the file,
+and BoldDraft starts with no model, so File > Settings can change the
+favorite. The shared part is
+`TModelEditorSettings` (`Core/BoldModelEditorSettings.pas`): `Load`, `Save`
+and `ModelAtStart`, which decides what a client opens. The self-tests never
+read or write the `BoldDraft.ini` next to the program: they check the
+dialog and the command with a settings file in their temporary folder.
+
 ## The LCL client
 
 `LCL/BoldDraftLCL.lpi`: the classes in a `TDBGrid` at the top, the
@@ -301,7 +335,9 @@ The test units are the same source for Delphi (DUnitX) and Free Pascal
 its datasets, its commands, the values of the class and attribute dialogs,
 the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what
-they are about). The models are the Invoicing example's and the Master-Detail
+they are about) and `Test.BoldModelEditorSettings` (the settings: saved and
+read back, the defaults without a file, and which model a client opens at
+start). The models are the Invoicing example's and the Master-Detail
 demos', found by walking up from the test program to the repository.
 
 ```sh

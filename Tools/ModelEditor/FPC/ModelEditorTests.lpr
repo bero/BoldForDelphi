@@ -11,7 +11,8 @@ uses
   Classes,
   consoletestrunner,
   Test.BoldModelDocument,
-  Test.BoldModelEditorData;
+  Test.BoldModelEditorData,
+  Test.BoldModelEditorSettings;
 
 var
   App: TTestRunner;

@@ -87,6 +87,8 @@ examples/Compound/Invoicing/FMX/InvoicingFMX
 examples/Simple/ObjectSpace/MasterDetail/FMX/MasterDetailFMX
 Tools/ModelEditor/FMX/BoldDraftFMX
 *.selftest.txt
+# BoldDraft's settings (File > Settings), written next to the program
+BoldDraft.ini
 
 # Project resource files: the build makes the .res of a .dproj (or .lpi) from
 # the project (main icon, version info, manifest) and rewrites it on every

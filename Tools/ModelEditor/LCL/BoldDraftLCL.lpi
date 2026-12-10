@@ -70,11 +70,22 @@
         <ResourceBaseClass Value="Form"/>
       </Unit>
       <Unit>
+        <Filename Value="fModelEditorSettings.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmModelEditorSettings"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit>
+      <Unit>
         <Filename Value="../Core/BoldModelEditorData.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
         <Filename Value="../Core/BoldModelDocument.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="../Core/BoldModelEditorSettings.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
     </Units>

@@ -9,6 +9,7 @@ program ModelEditorTests;
 
   Usage: ModelEditorTests [--run:Test.BoldModelDocument.TTestBoldModelDocument.<Test>]
                           [--run:Test.BoldModelEditorData.]
+                          [--run:Test.BoldModelEditorSettings.]
                           [--consolemode:Quiet|Verbose] [--exit:Pause] }
 
 {$APPTYPE CONSOLE}
@@ -24,10 +25,12 @@ uses
   DUnitX.TestFramework,
   BoldModelDocument in '..\Core\BoldModelDocument.pas',
   BoldModelEditorData in '..\Core\BoldModelEditorData.pas' {dmModelEditor: TDataModule},
+  BoldModelEditorSettings in '..\Core\BoldModelEditorSettings.pas',
   BoldTestFramework in '..\..\..\UnitTest\Code\Common\BoldTestFramework.pas',
   ModelEditorTestSupport in 'ModelEditorTestSupport.pas',
   Test.BoldModelDocument in 'Test.BoldModelDocument.pas',
-  Test.BoldModelEditorData in 'Test.BoldModelEditorData.pas';
+  Test.BoldModelEditorData in 'Test.BoldModelEditorData.pas',
+  Test.BoldModelEditorSettings in 'Test.BoldModelEditorSettings.pas';
 
 var
   Runner: ITestRunner;

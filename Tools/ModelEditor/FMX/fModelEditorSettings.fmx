@@ -1,0 +1,80 @@
+object frmModelEditorSettings: TfrmModelEditorSettings
+  Left = 0
+  Top = 0
+  BorderStyle = Single
+  Caption = 'Settings'
+  ClientHeight = 164
+  ClientWidth = 560
+  Position = OwnerFormCenter
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  DesignerMasterStyle = 0
+  object lblFavorite: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 12.000000000000000000
+    Size.Width = 200.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Favorite model'
+  end
+  object edtFavorite: TEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 0
+    Position.X = 12.000000000000000000
+    Position.Y = 36.000000000000000000
+    Size.Width = 494.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+  end
+  object btnBrowse: TButton
+    Position.X = 512.000000000000000000
+    Position.Y = 35.000000000000000000
+    Size.Width = 36.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    Text = '...'
+    Hint = 'Choose the model file'
+    ShowHint = True
+    OnClick = btnBrowseClick
+  end
+  object chkOpenAtStart: TCheckBox
+    Position.X = 12.000000000000000000
+    Position.Y = 76.000000000000000000
+    Size.Width = 320.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 2
+    Text = 'Open this model when BoldDraft starts'
+  end
+  object btnOK: TButton
+    Default = True
+    ModalResult = 1
+    Position.X = 374.000000000000000000
+    Position.Y = 124.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+    Text = 'OK'
+  end
+  object btnCancel: TButton
+    Cancel = True
+    ModalResult = 2
+    Position.X = 466.000000000000000000
+    Position.Y = 124.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    Text = 'Cancel'
+  end
+  object dlgFavorite: TOpenDialog
+    DefaultExt = 'bld'
+    Filter = 'Bold models (*.bld)|*.bld|All files|*'
+    Title = 'Favorite model'
+    Left = 200
+    Top = 112
+  end
+end
