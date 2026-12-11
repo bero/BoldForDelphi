@@ -635,42 +635,42 @@ object frmModelEditorMain: TfrmModelEditorMain
     object actNew: TAction
       Caption = '&New'
       Hint = 'A new, empty model'
-      OnExecute = actNewExecute
+      OnExecute = CommandExecute
       ShortCut = 16462
     end
     object actOpen: TAction
       Caption = '&Open...'
       Hint = 'Open a model file (.bld)'
-      OnExecute = actOpenExecute
+      OnExecute = CommandExecute
       ShortCut = 16463
     end
     object actSave: TAction
       Caption = '&Save'
       Hint = 'Save the model to its file'
-      OnExecute = actSaveExecute
+      OnExecute = CommandExecute
       ShortCut = 16467
     end
     object actSaveAs: TAction
       Caption = 'Save &as...'
       Hint = 'Save the model to another file'
-      OnExecute = actSaveAsExecute
+      OnExecute = CommandExecute
       ShortCut = 24659
     end
     object actGenerate: TAction
       Caption = '&Generate code...'
       Hint = 'Generate the business classes of the model into a folder'
-      OnExecute = actGenerateExecute
+      OnExecute = CommandExecute
       ShortCut = 16455
     end
     object actTypeNames: TAction
       Caption = '&Type names from form...'
       Hint = 'Generate code with the attribute types of the TBoldTypeNameHandle on a form (.dfm, .lfm)'
-      OnExecute = actTypeNamesExecute
+      OnExecute = CommandExecute
     end
     object actSettings: TAction
       Caption = 'Sett&ings...'
       Hint = 'A favorite model, and whether BoldDraft opens it when it starts'
-      OnExecute = actSettingsExecute
+      OnExecute = CommandExecute
     end
     object actExit: TAction
       Caption = 'E&xit'
@@ -680,67 +680,67 @@ object frmModelEditorMain: TfrmModelEditorMain
     object actAddClass: TAction
       Caption = 'Add class...'
       Hint = 'Add a class to the model'
-      OnExecute = actAddClassExecute
+      OnExecute = CommandExecute
     end
     object actEditClass: TAction
       Caption = 'Edit class...'
       Hint = 'Edit the selected class (or double-click it)'
-      OnExecute = actEditClassExecute
+      OnExecute = CommandExecute
     end
     object actDeleteClass: TAction
       Caption = 'Delete class'
       Hint = 'Delete the selected class; its subclasses get its superclass'
-      OnExecute = actDeleteClassExecute
+      OnExecute = CommandExecute
     end
     object actAddAttribute: TAction
       Caption = 'Add attribute...'
       Hint = 'Add an attribute to the selected class'
-      OnExecute = actAddAttributeExecute
+      OnExecute = CommandExecute
     end
     object actEditAttribute: TAction
       Caption = 'Edit attribute...'
       Hint = 'Edit the selected attribute (or double-click it)'
-      OnExecute = actEditAttributeExecute
+      OnExecute = CommandExecute
     end
     object actDeleteAttribute: TAction
       Caption = 'Delete attribute'
       Hint = 'Delete the selected attribute'
-      OnExecute = actDeleteAttributeExecute
+      OnExecute = CommandExecute
     end
     object actAddAssociation: TAction
       Caption = 'Add association...'
       Hint = 'Add an association of the selected class to another class'
-      OnExecute = actAddAssociationExecute
+      OnExecute = CommandExecute
     end
     object actEditRole: TAction
       Caption = 'Edit association...'
       Hint = 'Edit the association of the selected role (or double-click it)'
-      OnExecute = actEditRoleExecute
+      OnExecute = CommandExecute
     end
     object actDeleteAssociation: TAction
       Caption = 'Delete association'
       Hint = 'Delete the association of the selected role, with both its roles'
-      OnExecute = actDeleteAssociationExecute
+      OnExecute = CommandExecute
     end
     object actAddMethod: TAction
       Caption = 'Add method...'
       Hint = 'Add a method to the selected class'
-      OnExecute = actAddMethodExecute
+      OnExecute = CommandExecute
     end
     object actEditMethod: TAction
       Caption = 'Edit method...'
       Hint = 'Edit the selected method (or double-click it)'
-      OnExecute = actEditMethodExecute
+      OnExecute = CommandExecute
     end
     object actDeleteMethod: TAction
       Caption = 'Delete method'
       Hint = 'Delete the selected method'
-      OnExecute = actDeleteMethodExecute
+      OnExecute = CommandExecute
     end
     object actValidate: TAction
       Caption = '&Check consistency'
       Hint = 'Check the model as Bold''s model editor does; double-click a finding to select what it is about'
-      OnExecute = actValidateExecute
+      OnExecute = CommandExecute
     end
   end
   object dsClasses: TDataSource

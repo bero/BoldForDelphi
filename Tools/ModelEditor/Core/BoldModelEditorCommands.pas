@@ -12,6 +12,10 @@ unit BoldModelEditorCommands;
   (Tests/Test.BoldModelEditorCommands.pas). The unit imports no VCL, LCL or
   FMX unit.
 
+  A client maps each of its actions to a TModelEditorCommand: CanExecute
+  says whether the action is enabled, Execute runs it. What its labels and
+  status line show comes from here too (AttributesCaption ... StatusText).
+
   The data module asks its own questions, before a model with changes is
   dropped, before a delete and for the file of Save as; the commands give it
   the dialogs' answers (OnAskSave, OnConfirmDelete, OnChooseSaveFile). }
@@ -30,9 +34,10 @@ type
     False for Cancel. }
   IModelEditorDialogs = interface
     ['{1E848F8E-8A4B-46EE-8DAE-1BD602AB9F7F}']
-    { "Save the changes of ADocumentName?" before a model with changes is
-      dropped (TdmModelEditor.CloseModel) }
-    function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    { Save, discard or cancel: the answer to AQuestion ("Save the changes of
+      <model>?") before a model with changes is dropped
+      (TdmModelEditor.CloseModel) }
+    function AskSave(const AQuestion: string): TModelEditorSaveAnswer;
     { Yes or No to the question the data module asks before it deletes a
       class, an attribute, an association or a method }
     function ConfirmDelete(const AQuestion: string): Boolean;
@@ -70,9 +75,17 @@ type
       var AValues: TModelEditorMethodValues): Boolean;
   end;
 
+  { The commands of the clients' menus and buttons; File > Exit is the
+    client's own }
+  TModelEditorCommand = (mcNewModel, mcOpenModel, mcSaveModel, mcSaveModelAs,
+    mcGenerateCode, mcChooseTypeNames, mcEditSettings, mcAddClass, mcEditClass,
+    mcDeleteClass, mcAddAttribute, mcEditAttribute, mcDeleteAttribute,
+    mcAddAssociation, mcEditRole, mcDeleteAssociation, mcAddMethod,
+    mcEditMethod, mcDeleteMethod, mcValidate);
+
   { The commands of the clients' menus and buttons, by the names of their
-    actions. A command that a client disables (TdmModelEditor.CanEditClass
-    ...) is not to be called then; Edit... does nothing then. }
+    actions. A command that CanExecute disables is not to be called then;
+    Edit... does nothing then. }
   TModelEditorCommands = class
   private
     FData: TdmModelEditor;
@@ -90,6 +103,7 @@ type
       var AValues: TModelEditorAssociationValues): Boolean;
     function MethodDialog(const ACaption, AClassName: string;
       var AValues: TModelEditorMethodValues): Boolean;
+    function MemberCaption(const AOf, ANone: string): string;
   public
     { The commands on AData and ASettings, which the client owns, with the
       dialogs ADialogs. Sets the data module's OnAskSave, OnConfirmDelete
@@ -125,6 +139,25 @@ type
     procedure EditMethod;
     procedure DeleteMethod;
     procedure Validate;
+    { Whether a client enables ACommand: what is selected allows it
+      (TdmModelEditor.CanEditClass ...); the File menu's commands, Add class
+      and Validate always }
+    function CanExecute(ACommand: TModelEditorCommand): Boolean;
+    { Runs ACommand: NewModel for mcNewModel ... }
+    procedure Execute(ACommand: TModelEditorCommand);
+    { The headings of the member grids: 'Attributes of Customer', 'Links of
+      Customer', 'Methods of Customer' for the selected class; 'Attributes',
+      'Links', 'Methods' when none is selected }
+    function AttributesCaption: string;
+    function RolesCaption: string;
+    function MethodsCaption: string;
+    { The heading of the findings: the summary of the last check
+      (TdmModelEditor.ValidationSummary), 'Consistency check' before one }
+    function FindingsCaption: string;
+    { The status line: Status when it is not empty, else the model's file,
+      its number of classes and whose type names it uses; empty while no
+      model is open }
+    function StatusText: string;
     { The settings the commands use; the self-tests give them another file }
     property Settings: TModelEditorSettings read FSettings write FSettings;
     { What a client's status line shows instead of the model's file when it
@@ -153,7 +186,7 @@ type
   public
     constructor Create;
     { IModelEditorDialogs }
-    function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    function AskSave(const AQuestion: string): TModelEditorSaveAnswer;
     function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
     function ChooseModelFile(const AInitialDir: string; out AFileName: string): Boolean;
@@ -195,7 +228,7 @@ type
     property LastCaption: string read FLastCaption write FLastCaption;
     { The class the last attribute, association or method dialog was for }
     property LastDialogClass: string read FLastDialogClass write FLastDialogClass;
-    { The last question before a delete }
+    { The last question: before a delete, or about unsaved changes }
     property LastQuestion: string read FLastQuestion write FLastQuestion;
     { The class the OCL editor was last asked in }
     property LastOclClass: string read FLastOclClass write FLastOclClass;
@@ -212,6 +245,20 @@ resourcestring
   sModelEditorEditMethod = 'Edit method %s';
   sModelEditorGenerated = 'Business classes generated into %s';
   sModelEditorFavoriteMissing = 'The favorite model %s is not there';
+  sModelEditorSaveChanges = 'Save the changes of %s?';
+  sModelEditorAttributesOf = 'Attributes of %s';
+  sModelEditorAttributes = 'Attributes';
+  sModelEditorRolesOf = 'Links of %s';
+  sModelEditorRoles = 'Links';
+  sModelEditorMethodsOf = 'Methods of %s';
+  sModelEditorMethods = 'Methods';
+  sModelEditorConsistencyCheck = 'Consistency check';
+  sModelEditorClassCount = '%d classes';
+  sModelEditorTypeNamesFrom = 'type names: %s';
+  { The filters of the clients' file dialogs: a model, and a form whose type
+    names code generation uses }
+  sModelEditorModelFilter = 'Bold models (*.bld)|*.bld|All files|*';
+  sModelEditorFormFilter = 'Forms (*.dfm;*.lfm;*.fmx)|*.dfm;*.lfm;*.fmx|All files|*';
 
 implementation
 
@@ -234,7 +281,7 @@ end;
 
 function TModelEditorCommands.DoAskSave(const ADocumentName: string): TModelEditorSaveAnswer;
 begin
-  Result := FDialogs.AskSave(ADocumentName);
+  Result := FDialogs.AskSave(Format(sModelEditorSaveChanges, [ADocumentName]));
 end;
 
 function TModelEditorCommands.DoConfirmDelete(const AQuestion: string): Boolean;
@@ -496,6 +543,93 @@ begin
   FData.Validate;
 end;
 
+function TModelEditorCommands.CanExecute(ACommand: TModelEditorCommand): Boolean;
+begin
+  case ACommand of
+    mcEditClass: Result := FData.CanEditClass;
+    mcDeleteClass: Result := FData.CanDeleteClass;
+    mcAddAttribute: Result := FData.CanAddAttribute;
+    mcEditAttribute: Result := FData.CanEditAttribute;
+    mcDeleteAttribute: Result := FData.CanDeleteAttribute;
+    mcAddAssociation: Result := FData.CanAddAssociation;
+    mcEditRole: Result := FData.CanEditRole;
+    mcDeleteAssociation: Result := FData.CanDeleteAssociation;
+    mcAddMethod: Result := FData.CanAddMethod;
+    mcEditMethod: Result := FData.CanEditMethod;
+    mcDeleteMethod: Result := FData.CanDeleteMethod;
+  else
+    Result := True;
+  end;
+end;
+
+procedure TModelEditorCommands.Execute(ACommand: TModelEditorCommand);
+begin
+  case ACommand of
+    mcNewModel: NewModel;
+    mcOpenModel: OpenModel;
+    mcSaveModel: SaveModel;
+    mcSaveModelAs: SaveModelAs;
+    mcGenerateCode: GenerateCode;
+    mcChooseTypeNames: ChooseTypeNames;
+    mcEditSettings: EditSettings;
+    mcAddClass: AddClass;
+    mcEditClass: EditClass;
+    mcDeleteClass: DeleteClass;
+    mcAddAttribute: AddAttribute;
+    mcEditAttribute: EditAttribute;
+    mcDeleteAttribute: DeleteAttribute;
+    mcAddAssociation: AddAssociation;
+    mcEditRole: EditRole;
+    mcDeleteAssociation: DeleteAssociation;
+    mcAddMethod: AddMethod;
+    mcEditMethod: EditMethod;
+    mcDeleteMethod: DeleteMethod;
+    mcValidate: Validate;
+  end;
+end;
+
+function TModelEditorCommands.MemberCaption(const AOf, ANone: string): string;
+begin
+  if FData.CurrentClass <> nil then
+    Result := Format(AOf, [FData.CurrentClass.name])
+  else
+    Result := ANone;
+end;
+
+function TModelEditorCommands.AttributesCaption: string;
+begin
+  Result := MemberCaption(sModelEditorAttributesOf, sModelEditorAttributes);
+end;
+
+function TModelEditorCommands.RolesCaption: string;
+begin
+  Result := MemberCaption(sModelEditorRolesOf, sModelEditorRoles);
+end;
+
+function TModelEditorCommands.MethodsCaption: string;
+begin
+  Result := MemberCaption(sModelEditorMethodsOf, sModelEditorMethods);
+end;
+
+function TModelEditorCommands.FindingsCaption: string;
+begin
+  Result := FData.ValidationSummary;
+  if Result = '' then
+    Result := sModelEditorConsistencyCheck;
+end;
+
+function TModelEditorCommands.StatusText: string;
+begin
+  if FStatus <> '' then
+    Result := FStatus
+  else if FData.bdsClasses.Active then
+    Result := FData.Document.FileName + '  ' +
+      Format(sModelEditorClassCount, [FData.bdsClasses.RecordCount]) + '  ' +
+      Format(sModelEditorTypeNamesFrom, [FData.TypeNamesName])
+  else
+    Result := '';
+end;
+
 { TModelEditorScriptedDialogs }
 
 constructor TModelEditorScriptedDialogs.Create;
@@ -505,8 +639,9 @@ begin
   FSaveAnswer := saCancel;
 end;
 
-function TModelEditorScriptedDialogs.AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+function TModelEditorScriptedDialogs.AskSave(const AQuestion: string): TModelEditorSaveAnswer;
 begin
+  FLastQuestion := AQuestion;
   Result := FSaveAnswer;
 end;
 

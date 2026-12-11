@@ -378,8 +378,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   client for its dialogs through `IModelEditorDialogs`, which each main form
   implements with its own controls. `TModelEditorScriptedDialogs` answers
   without a window, for the clients' self-tests and for
-  `Test.BoldModelEditorCommands` (14 tests, in the Delphi and the Free
-  Pascal test program). The clients look and work as before.
+  `Test.BoldModelEditorCommands` (20 tests, in the Delphi and the Free
+  Pascal test program). Core also says which commands are enabled
+  (`TModelEditorCommand`, `CanExecute`, `Execute`: each client maps its
+  actions to the commands, and every such action runs through one
+  `CommandExecute`) and what the labels, the status line and the question
+  about unsaved changes say. The clients look and work as before.
 - BoldDraftFMX (`Tools/ModelEditor/FMX`, #128) shows the classes, the
   members of the selected class and the findings in Bold's FMX grid,
   `TBoldGridFMX` (#140), on the list handles of the shared data module,

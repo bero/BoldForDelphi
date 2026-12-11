@@ -162,31 +162,13 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
-    procedure actNewExecute(Sender: TObject);
-    procedure actOpenExecute(Sender: TObject);
-    procedure actSaveExecute(Sender: TObject);
-    procedure actSaveAsExecute(Sender: TObject);
-    procedure actGenerateExecute(Sender: TObject);
-    procedure actTypeNamesExecute(Sender: TObject);
-    procedure actSettingsExecute(Sender: TObject);
+    { The OnExecute of the action of each command (FCommandActions) }
+    procedure CommandExecute(Sender: TObject);
     procedure actExitExecute(Sender: TObject);
-    procedure actAddClassExecute(Sender: TObject);
-    procedure actEditClassExecute(Sender: TObject);
-    procedure actDeleteClassExecute(Sender: TObject);
-    procedure actAddAttributeExecute(Sender: TObject);
-    procedure actEditAttributeExecute(Sender: TObject);
-    procedure actDeleteAttributeExecute(Sender: TObject);
     procedure grdClassesDblClick(Sender: TObject);
     procedure grdAttributesDblClick(Sender: TObject);
-    procedure actAddAssociationExecute(Sender: TObject);
-    procedure actEditRoleExecute(Sender: TObject);
-    procedure actDeleteAssociationExecute(Sender: TObject);
     procedure grdRolesDblClick(Sender: TObject);
-    procedure actAddMethodExecute(Sender: TObject);
-    procedure actEditMethodExecute(Sender: TObject);
-    procedure actDeleteMethodExecute(Sender: TObject);
     procedure grdMethodsDblClick(Sender: TObject);
-    procedure actValidateExecute(Sender: TObject);
     procedure grdFindingsDblClick(Sender: TObject);
     procedure alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
     procedure chkShowInheritedChange(Sender: TObject);
@@ -201,6 +183,9 @@ type
     // What the actions do, with the dialogs of this form, or of FScript in
     // the self-test
     FCommands: TModelEditorCommands;
+    // The action of each command: alActionsUpdate enables it from
+    // FCommands.CanExecute, its OnExecute (CommandExecute) runs it
+    FCommandActions: array[TModelEditorCommand] of TAction;
     FSelfTest: Boolean;
     // The self-test's dialogs: they answer without a window
     FScript: TModelEditorScriptedDialogs;
@@ -211,7 +196,7 @@ type
     FExpectedExceptionSeen: Boolean;
     FExpectedExceptionMessage: string;
     { IModelEditorDialogs: the LCL's dialogs }
-    function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+    function AskSave(const AQuestion: string): TModelEditorSaveAnswer;
     function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
     function ChooseModelFile(const AInitialDir: string; out AFileName: string): Boolean;
@@ -275,19 +260,6 @@ uses
   fModelEditorAssociation,
   fModelEditorMethod,
   fModelEditorSettings;
-
-resourcestring
-  sSaveChanges = 'Save the changes of %s?';
-  sAttributesOf = 'Attributes of %s';
-  sAttributes = 'Attributes';
-  sRolesOf = 'Links of %s';
-  sRoles = 'Links';
-  sMethodsOf = 'Methods of %s';
-  sMethods = 'Methods';
-  sConsistencyCheck = 'Consistency check';
-  sClassCount = '%d classes';
-  sTypeNamesFrom = 'type names: %s';
-  sFormFilter = 'Forms (*.dfm;*.lfm;*.fmx)|*.dfm;*.lfm;*.fmx|All files|*';
 
 var
   SelfTestLog: string = '';
@@ -365,6 +337,27 @@ begin
     FSettings := TModelEditorSettings.Create(ModelEditorSettingsFile);
     FSettings.Load;
   end;
+  // The action of each command
+  FCommandActions[mcNewModel] := actNew;
+  FCommandActions[mcOpenModel] := actOpen;
+  FCommandActions[mcSaveModel] := actSave;
+  FCommandActions[mcSaveModelAs] := actSaveAs;
+  FCommandActions[mcGenerateCode] := actGenerate;
+  FCommandActions[mcChooseTypeNames] := actTypeNames;
+  FCommandActions[mcEditSettings] := actSettings;
+  FCommandActions[mcAddClass] := actAddClass;
+  FCommandActions[mcEditClass] := actEditClass;
+  FCommandActions[mcDeleteClass] := actDeleteClass;
+  FCommandActions[mcAddAttribute] := actAddAttribute;
+  FCommandActions[mcEditAttribute] := actEditAttribute;
+  FCommandActions[mcDeleteAttribute] := actDeleteAttribute;
+  FCommandActions[mcAddAssociation] := actAddAssociation;
+  FCommandActions[mcEditRole] := actEditRole;
+  FCommandActions[mcDeleteAssociation] := actDeleteAssociation;
+  FCommandActions[mcAddMethod] := actAddMethod;
+  FCommandActions[mcEditMethod] := actEditMethod;
+  FCommandActions[mcDeleteMethod] := actDeleteMethod;
+  FCommandActions[mcValidate] := actValidate;
   // The commands set the data module's questions (OnAskSave ...)
   if FSelfTest then
   begin
@@ -396,9 +389,9 @@ begin
   grdRoles.ScrollBars := ssAutoBoth;
   grdMethods.ScrollBars := ssAutoBoth;
   grdFindings.ScrollBars := ssAutoBoth;
-  dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
+  dlgOpen.Filter := sModelEditorModelFilter;
   dlgSave.Filter := dlgOpen.Filter;
-  dlgTypeNames.Filter := sFormFilter;
+  dlgTypeNames.Filter := sModelEditorFormFilter;
   // The model of the command line, else the favorite model when it is to
   // be opened at start: opened once the event loop runs, not here
   FStartModel := FCommands.Start(ModelFileFromCommandLine, TypeNamesFileFromCommandLine);
@@ -430,9 +423,9 @@ begin
   CanClose := FData.CloseModel;
 end;
 
-function TfrmModelEditorMain.AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
+function TfrmModelEditorMain.AskSave(const AQuestion: string): TModelEditorSaveAnswer;
 begin
-  case MessageDlg(Format(sSaveChanges, [ADocumentName]), mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+  case MessageDlg(AQuestion, mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
     mrYes: Result := saSave;
     mrNo: Result := saDiscard;
   else
@@ -496,48 +489,24 @@ begin
 end;
 
 procedure TfrmModelEditorMain.ShowState;
-var
-  AClass: TUMLClass;
 begin
   Caption := FData.Title;
-  AClass := FData.CurrentClass;
-  if Assigned(AClass) then
-  begin
-    lblAttributes.Caption := Format(sAttributesOf, [AClass.name]);
-    lblRoles.Caption := Format(sRolesOf, [AClass.name]);
-    lblMethods.Caption := Format(sMethodsOf, [AClass.name]);
-  end
-  else
-  begin
-    lblAttributes.Caption := sAttributes;
-    lblRoles.Caption := sRoles;
-    lblMethods.Caption := sMethods;
-  end;
-  if FData.ValidationSummary <> '' then
-    lblFindings.Caption := FData.ValidationSummary
-  else
-    lblFindings.Caption := sConsistencyCheck;
-  if FCommands.Status <> '' then
-    sbStatus.SimpleText := FCommands.Status
-  else if FData.bdsClasses.Active then
-    sbStatus.SimpleText := FData.Document.FileName + '  ' +
-      Format(sClassCount, [FData.bdsClasses.RecordCount]) + '  ' +
-      Format(sTypeNamesFrom, [FData.TypeNamesName]);
+  lblAttributes.Caption := FCommands.AttributesCaption;
+  lblRoles.Caption := FCommands.RolesCaption;
+  lblMethods.Caption := FCommands.MethodsCaption;
+  lblFindings.Caption := FCommands.FindingsCaption;
+  sbStatus.SimpleText := FCommands.StatusText;
 end;
 
 procedure TfrmModelEditorMain.alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
+var
+  Command: TModelEditorCommand;
 begin
-  actEditClass.Enabled := FData.CanEditClass;
-  actDeleteClass.Enabled := FData.CanDeleteClass;
-  actAddAttribute.Enabled := FData.CanAddAttribute;
-  actEditAttribute.Enabled := FData.CanEditAttribute;
-  actDeleteAttribute.Enabled := FData.CanDeleteAttribute;
-  actAddAssociation.Enabled := FData.CanAddAssociation;
-  actEditRole.Enabled := FData.CanEditRole;
-  actDeleteAssociation.Enabled := FData.CanDeleteAssociation;
-  actAddMethod.Enabled := FData.CanAddMethod;
-  actEditMethod.Enabled := FData.CanEditMethod;
-  actDeleteMethod.Enabled := FData.CanDeleteMethod;
+  if not Assigned(FCommands) then
+    Exit;
+  for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
+    if Assigned(FCommandActions[Command]) then
+      FCommandActions[Command].Enabled := FCommands.CanExecute(Command);
 end;
 
 procedure TfrmModelEditorMain.chkShowInheritedChange(Sender: TObject);
@@ -545,39 +514,13 @@ begin
   FData.ShowInherited := chkShowInherited.Checked;
 end;
 
-procedure TfrmModelEditorMain.actNewExecute(Sender: TObject);
+procedure TfrmModelEditorMain.CommandExecute(Sender: TObject);
+var
+  Command: TModelEditorCommand;
 begin
-  FCommands.NewModel;
-end;
-
-procedure TfrmModelEditorMain.actOpenExecute(Sender: TObject);
-begin
-  FCommands.OpenModel;
-end;
-
-procedure TfrmModelEditorMain.actSaveExecute(Sender: TObject);
-begin
-  FCommands.SaveModel;
-end;
-
-procedure TfrmModelEditorMain.actSaveAsExecute(Sender: TObject);
-begin
-  FCommands.SaveModelAs;
-end;
-
-procedure TfrmModelEditorMain.actGenerateExecute(Sender: TObject);
-begin
-  FCommands.GenerateCode;
-end;
-
-procedure TfrmModelEditorMain.actTypeNamesExecute(Sender: TObject);
-begin
-  FCommands.ChooseTypeNames;
-end;
-
-procedure TfrmModelEditorMain.actSettingsExecute(Sender: TObject);
-begin
-  FCommands.EditSettings;
+  for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
+    if FCommandActions[Command] = Sender then
+      FCommands.Execute(Command);
 end;
 
 procedure TfrmModelEditorMain.actExitExecute(Sender: TObject);
@@ -619,34 +562,9 @@ begin
   Result := BoldEditOclExpressionLCL(AExpression, FData.OclContext(AClassName));
 end;
 
-procedure TfrmModelEditorMain.actAddClassExecute(Sender: TObject);
-begin
-  FCommands.AddClass;
-end;
-
-procedure TfrmModelEditorMain.actEditClassExecute(Sender: TObject);
-begin
-  FCommands.EditClass;
-end;
-
 procedure TfrmModelEditorMain.grdClassesDblClick(Sender: TObject);
 begin
   actEditClass.Execute;
-end;
-
-procedure TfrmModelEditorMain.actDeleteClassExecute(Sender: TObject);
-begin
-  FCommands.DeleteClass;
-end;
-
-procedure TfrmModelEditorMain.actAddAttributeExecute(Sender: TObject);
-begin
-  FCommands.AddAttribute;
-end;
-
-procedure TfrmModelEditorMain.actEditAttributeExecute(Sender: TObject);
-begin
-  FCommands.EditAttribute;
 end;
 
 procedure TfrmModelEditorMain.grdAttributesDblClick(Sender: TObject);
@@ -654,54 +572,14 @@ begin
   actEditAttribute.Execute;
 end;
 
-procedure TfrmModelEditorMain.actDeleteAttributeExecute(Sender: TObject);
-begin
-  FCommands.DeleteAttribute;
-end;
-
-procedure TfrmModelEditorMain.actAddAssociationExecute(Sender: TObject);
-begin
-  FCommands.AddAssociation;
-end;
-
-procedure TfrmModelEditorMain.actEditRoleExecute(Sender: TObject);
-begin
-  FCommands.EditRole;
-end;
-
 procedure TfrmModelEditorMain.grdRolesDblClick(Sender: TObject);
 begin
   actEditRole.Execute;
 end;
 
-procedure TfrmModelEditorMain.actDeleteAssociationExecute(Sender: TObject);
-begin
-  FCommands.DeleteAssociation;
-end;
-
-procedure TfrmModelEditorMain.actAddMethodExecute(Sender: TObject);
-begin
-  FCommands.AddMethod;
-end;
-
-procedure TfrmModelEditorMain.actEditMethodExecute(Sender: TObject);
-begin
-  FCommands.EditMethod;
-end;
-
 procedure TfrmModelEditorMain.grdMethodsDblClick(Sender: TObject);
 begin
   actEditMethod.Execute;
-end;
-
-procedure TfrmModelEditorMain.actDeleteMethodExecute(Sender: TObject);
-begin
-  FCommands.DeleteMethod;
-end;
-
-procedure TfrmModelEditorMain.actValidateExecute(Sender: TObject);
-begin
-  FCommands.Validate;
 end;
 
 procedure TfrmModelEditorMain.grdFindingsDblClick(Sender: TObject);
@@ -800,6 +678,7 @@ var
   BrokenModel, ModelBefore: string;
   Lines: TStringList;
   Found: Boolean;
+  Command: TModelEditorCommand;
   i: Integer;
 
   procedure Check(const AWhat: string; APassed: Boolean; const AActual: string);
@@ -922,6 +801,11 @@ begin
     // File > Settings: OK writes the favorite model and whether it is
     // opened at start to the settings file, Cancel writes nothing. The
     // self-test's settings file is in its temporary folder
+    // Every command has its action, and the action runs it
+    Found := True;
+    for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
+      Found := Found and Assigned(FCommandActions[Command]) and Assigned(FCommandActions[Command].OnExecute);
+    Check('every command has an action that runs it', Found, '');
     Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Caption);
     FreeAndNil(FSettings);
     FSettings := TModelEditorSettings.Create(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'BoldDraft.ini');

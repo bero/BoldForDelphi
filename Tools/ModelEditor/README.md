@@ -218,7 +218,15 @@ the clients' actions do, written once for both: `NewModel`, `OpenModel`,
 (`EditRole`) and methods, and `Validate`; `Start` loads the type names of the
 command line and returns the model to open at start. Its `Status` is what a
 status line shows instead of the model's file: where Generate wrote, or a
-favorite model that is not there. A command fills the lists a dialog offers
+favorite model that is not there. The commands are also listed as
+`TModelEditorCommand`: a client maps each of its actions to one, enables the
+action by `CanExecute` (what the selection allows) and runs it by `Execute`;
+in both clients every such action has the same `OnExecute`,
+`CommandExecute`. What the clients' labels and status lines show comes from
+there too: `AttributesCaption`, `RolesCaption` and `MethodsCaption` ("Attributes of
+Customer"), `FindingsCaption` (the summary of the last check) and
+`StatusText` (the model's file, its classes and its type names, unless a
+command has something to tell). A command fills the lists a dialog offers
 from the data module and asks the client for the dialog through
 `IModelEditorDialogs`: the class, attribute, association, method and
 settings dialogs, the two questions, and the file and folder dialogs. Each

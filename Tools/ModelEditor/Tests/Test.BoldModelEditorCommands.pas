@@ -50,6 +50,14 @@ type
     procedure TestSettingsAreSavedOnOKOnly;
     // A client's start: the favorite model that is not there is told
     procedure TestStartTellsAMissingFavorite;
+    // What a client enables, and runs, by the command of an action
+    procedure TestCanExecuteFollowsTheSelection;
+    procedure TestExecuteRunsTheCommand;
+    // What a client's labels and status line show
+    procedure TestCaptionsNameTheSelectedClass;
+    procedure TestFindingsCaptionSumsUpTheCheck;
+    procedure TestStatusTextNamesTheModel;
+    procedure TestTheSaveQuestionNamesTheModel;
   end;
 
 implementation
@@ -278,6 +286,83 @@ begin
   Assert.Contains(FCommands.Status, 'Missing.bld', 'the status names the favorite');
   Assert.AreEqual(RepositoryFile(cInvoicing), FCommands.Start(RepositoryFile(cInvoicing), ''),
     'the command line''s model is opened at start');
+end;
+
+procedure TTestBoldModelEditorCommands.TestCanExecuteFollowsTheSelection;
+var
+  Command: TModelEditorCommand;
+begin
+  OpenInvoicing;
+  SelectClassNamed('InvoicingRoot');
+  Assert.IsFalse(FCommands.CanExecute(mcDeleteClass), 'the root class is not deleted');
+  Assert.IsTrue(FCommands.CanExecute(mcEditClass), 'it is edited');
+  SelectClassNamed('Customer');
+  Assert.IsTrue(FCommands.CanExecute(mcDeleteClass), 'another class is deleted');
+  // Each command that depends on the selection asks the data module
+  Assert.AreEqual(FData.CanEditClass, FCommands.CanExecute(mcEditClass), 'Edit class');
+  Assert.AreEqual(FData.CanDeleteClass, FCommands.CanExecute(mcDeleteClass), 'Delete class');
+  Assert.AreEqual(FData.CanAddAttribute, FCommands.CanExecute(mcAddAttribute), 'Add attribute');
+  Assert.AreEqual(FData.CanEditAttribute, FCommands.CanExecute(mcEditAttribute), 'Edit attribute');
+  Assert.AreEqual(FData.CanDeleteAttribute, FCommands.CanExecute(mcDeleteAttribute), 'Delete attribute');
+  Assert.AreEqual(FData.CanAddAssociation, FCommands.CanExecute(mcAddAssociation), 'Add association');
+  Assert.AreEqual(FData.CanEditRole, FCommands.CanExecute(mcEditRole), 'Edit role');
+  Assert.AreEqual(FData.CanDeleteAssociation, FCommands.CanExecute(mcDeleteAssociation), 'Delete association');
+  Assert.AreEqual(FData.CanAddMethod, FCommands.CanExecute(mcAddMethod), 'Add method');
+  Assert.AreEqual(FData.CanEditMethod, FCommands.CanExecute(mcEditMethod), 'Edit method');
+  Assert.AreEqual(FData.CanDeleteMethod, FCommands.CanExecute(mcDeleteMethod), 'Delete method');
+  for Command in [mcNewModel, mcOpenModel, mcSaveModel, mcSaveModelAs, mcGenerateCode,
+    mcChooseTypeNames, mcEditSettings, mcAddClass, mcValidate] do
+    Assert.IsTrue(FCommands.CanExecute(Command), 'always enabled: ' + IntToStr(Ord(Command)));
+end;
+
+procedure TTestBoldModelEditorCommands.TestExecuteRunsTheCommand;
+begin
+  OpenInvoicing;
+  FDialogs.NewName := 'Extra';
+  FCommands.Execute(mcAddClass);
+  Assert.IsTrue(HasClass('Extra'), 'mcAddClass adds a class');
+  FCommands.Execute(mcDeleteClass);
+  Assert.IsFalse(HasClass('Extra'), 'mcDeleteClass deletes the selected one');
+  FCommands.Execute(mcValidate);
+  Assert.AreNotEqual('', FData.ValidationSummary, 'mcValidate checks the model');
+end;
+
+procedure TTestBoldModelEditorCommands.TestCaptionsNameTheSelectedClass;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Assert.AreEqual('Attributes of Customer', FCommands.AttributesCaption, 'the attributes of the class');
+  Assert.AreEqual('Links of Customer', FCommands.RolesCaption, 'its roles');
+  Assert.AreEqual('Methods of Customer', FCommands.MethodsCaption, 'its methods');
+end;
+
+procedure TTestBoldModelEditorCommands.TestFindingsCaptionSumsUpTheCheck;
+begin
+  OpenInvoicing;
+  Assert.AreEqual('Consistency check', FCommands.FindingsCaption, 'before a check');
+  FCommands.Validate;
+  Assert.AreEqual(FData.ValidationSummary, FCommands.FindingsCaption, 'the summary of the check');
+end;
+
+procedure TTestBoldModelEditorCommands.TestStatusTextNamesTheModel;
+begin
+  OpenInvoicing;
+  Assert.AreEqual(RepositoryFile(cInvoicing) + '  ' +
+    Format('%d classes', [FData.Document.UMLModel.Classes.Count]) + '  ' +
+    'type names: ' + FData.TypeNamesName, FCommands.StatusText, 'the file, its classes and the type names');
+  FCommands.GenerateCode;
+  Assert.AreEqual(FCommands.Status, FCommands.StatusText, 'what a command tells comes first');
+end;
+
+procedure TTestBoldModelEditorCommands.TestTheSaveQuestionNamesTheModel;
+begin
+  OpenInvoicing;
+  FDialogs.NewName := 'Extra';
+  FCommands.AddClass;
+  FDialogs.SaveAnswer := saCancel;
+  FCommands.NewModel;
+  Assert.AreEqual('Save the changes of ' + FData.DocumentName + '?', FDialogs.LastQuestion, 'the question');
+  Assert.Contains(FDialogs.LastQuestion, 'Invoicing.bld', 'names the model');
 end;
 
 initialization
