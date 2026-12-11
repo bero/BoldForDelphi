@@ -183,6 +183,8 @@ type
     // What a client's method dialog does with its parameters, and why its
     // OK is disabled
     procedure TestTheParametersOfTheMethodDialog;
+    // What a typed beginning completes to in a type box, ignoring case
+    procedure TestATypedBeginningIsCompleted;
     // Show inherited: the members of the superclasses too, with the class
     // each belongs to in the Owner column
     procedure TestShowInheritedShowsTheMembersOfTheSuperclasses;
@@ -2108,6 +2110,34 @@ begin
     'a type');
   Values.Name := '';
   Assert.AreEqual('A method needs a name', ModelEditorMethodValuesError(Values), 'a name first');
+end;
+
+procedure TTestBoldModelEditorData.TestATypedBeginningIsCompleted;
+var
+  Items: TStringList;
+begin
+  Items := TStringList.Create;
+  try
+    OpenInvoicing;
+    FData.GetMethodTypeNames(Items);
+    Assert.AreEqual('Boolean', ModelEditorCompletion('Boo', Items), 'Boo');
+    Assert.AreEqual('Boolean', ModelEditorCompletion('boo', Items), 'boo, ignoring case');
+    Assert.AreEqual('TDateTime', ModelEditorCompletion('tdate', Items), 'tdate');
+    Assert.AreEqual('Boolean', ModelEditorCompletion('BOOLEAN', Items), 'the whole name');
+    Assert.AreEqual('', ModelEditorCompletion('Xyz', Items), 'no type begins so');
+    Assert.AreEqual('', ModelEditorCompletion('', Items), 'nothing typed');
+    // The first in the order of the list. Delphi's TStringList.Assign took
+    // Sorted over from GetMethodTypeNames' list (Free Pascal's does not)
+    Items.Clear;
+    Items.Sorted := False;
+    Items.Add('0..1');
+    Items.Add('0..*');
+    Items.Add('1..1');
+    Assert.AreEqual('0..1', ModelEditorCompletion('0', Items), 'the first of two');
+    Assert.AreEqual('0..*', ModelEditorCompletion('0..*', Items), 'the one typed');
+  finally
+    Items.Free;
+  end;
 end;
 
 const

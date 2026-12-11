@@ -321,6 +321,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Methods tab shows the keywords. The data module has `MethodValues`,
   `NewMethodValues`, `ApplyMethodValues`, `AddMethod`, `DeleteMethod` (which
   asks first), `GetMethodTypeNames` and `GetMethodKinds`.
+- BoldDraft's boxes that take a typed text (the type of an attribute, a
+  parameter or a return value, and the multiplicities of an association)
+  complete a typed beginning from their list, ignoring case: `boo` becomes
+  `Boolean`, with the completed part selected, in both clients. LCL's
+  `AutoComplete` does it; FMX's `TComboEdit` completes only in the same case
+  by itself, so the FMX dialogs first give the typed text the case of the
+  item (`ModelEditorAutoCompleteFMX`, `ModelEditorCompletion` in the data
+  module).
 - `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
   an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and

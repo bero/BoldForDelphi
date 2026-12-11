@@ -70,6 +70,8 @@ type
     procedure ValuesChange(Sender: TObject);
     procedure btnOtherDerivationClick(Sender: TObject);
     procedure btnOwnDerivationClick(Sender: TObject);
+    // A typed beginning of a multiplicity is completed ignoring case
+    procedure TypeBoxTyping(Sender: TObject);
   private
     FClassName: string;
     // The derivations as given, kept when only their line breaks change
@@ -97,6 +99,9 @@ function EditAssociationValues(const ACaption, AClassName: string; AClassNames: 
 implementation
 
 {$R *.fmx}
+
+uses
+  ModelEditorAutoCompleteFMX;
 
 resourcestring
   sFromTo = 'From %s to %s';
@@ -218,6 +223,11 @@ begin
   lblOwnDerivedInCode.Visible := chkDerived.IsChecked and (Trim(memOwnDerivation.Text) = '');
   btnOK.Enabled := (Trim(edtName.Text) <> '') and (OtherClassName <> '') and
     (Trim(edtOtherRole.Text) <> '') and (Trim(edtOwnRole.Text) <> '');
+end;
+
+procedure TfrmModelEditorAssociation.TypeBoxTyping(Sender: TObject);
+begin
+  ModelEditorCompleteIgnoringCase(Sender as TComboEdit);
 end;
 
 function EditAssociationValues(const ACaption, AClassName: string; AClassNames: TStrings;

@@ -74,6 +74,8 @@ type
     procedure btnDeleteParameterClick(Sender: TObject);
     procedure btnUpParameterClick(Sender: TObject);
     procedure btnDownParameterClick(Sender: TObject);
+    // A typed beginning of a type is completed ignoring case
+    procedure TypeBoxTyping(Sender: TObject);
   private
     // The parameters as the dialog has them; the grid shows them
     FParameters: TModelEditorParameterValuesArray;
@@ -104,7 +106,8 @@ implementation
 
 uses
   System.Math,
-  BoldUMLTypes;
+  BoldUMLTypes,
+  ModelEditorAutoCompleteFMX;
 
 resourcestring
   sNoKeyword = '(none)';
@@ -293,6 +296,11 @@ end;
 procedure TfrmModelEditorMethod.btnDownParameterClick(Sender: TObject);
 begin
   ShowParameters(ModelEditorMoveParameter(FParameters, FRow, 1));
+end;
+
+procedure TfrmModelEditorMethod.TypeBoxTyping(Sender: TObject);
+begin
+  ModelEditorCompleteIgnoringCase(Sender as TComboEdit);
 end;
 
 procedure TfrmModelEditorMethod.ValuesChange(Sender: TObject);

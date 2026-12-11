@@ -97,6 +97,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Size.Width = 110.000000000000000000
       Size.Height = 26.000000000000000000
       Size.PlatformDefault = False
+      OnTyping = TypeBoxTyping
     end
     object chkOtherNavigable: TCheckBox
       Position.X = 240.000000000000000000
@@ -204,6 +205,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Size.Width = 110.000000000000000000
       Size.Height = 26.000000000000000000
       Size.PlatformDefault = False
+      OnTyping = TypeBoxTyping
     end
     object chkOwnNavigable: TCheckBox
       Position.X = 240.000000000000000000

@@ -93,6 +93,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Height = 28
       Top = 36
       Width = 110
+      AutoComplete = True
       ItemHeight = 0
       TabOrder = 1
     end
@@ -198,6 +199,7 @@ object frmModelEditorAssociation: TfrmModelEditorAssociation
       Height = 28
       Top = 36
       Width = 110
+      AutoComplete = True
       ItemHeight = 0
       TabOrder = 1
     end

@@ -1225,6 +1225,8 @@ begin
       Check('the attribute dialog shows the name', AttributeDialog.edtName.Text = AttributeValues.Name,
         AttributeDialog.edtName.Text);
       Check('and the type', AttributeDialog.cbType.Text = AttributeValues.TypeName, AttributeDialog.cbType.Text);
+      // A typed beginning is completed from the list, as FMX's TComboEdit does
+      Check('the type box completes what is typed', AttributeDialog.cbType.AutoComplete, '');
       Check('the type box offers the type names', (AttributeDialog.cbType.Items.IndexOf('Integer') >= 0) and
         (AttributeDialog.cbType.Items.IndexOf('Coordinate') >= 0), IntToStr(AttributeDialog.cbType.Items.Count));
       AttributeDialog.cbType.Text := 'String';
@@ -1375,6 +1377,8 @@ begin
       AssociationValues := FData.AssociationValues(FData.CurrentRole);
       AssociationDialog.OnEditOcl := EditOcl;
       AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
+      Check('the multiplicity boxes complete what is typed', AssociationDialog.cbOtherMultiplicity.AutoComplete and
+        AssociationDialog.cbOwnMultiplicity.AutoComplete, '');
       Check('the association dialog shows the association', AssociationDialog.edtName.Text = 'InvoiceLines',
         AssociationDialog.edtName.Text);
       Check('and the other class', AssociationDialog.cbOtherClass.Text = 'InvoiceLine',
@@ -1489,6 +1493,8 @@ begin
       Check('the type boxes offer the classes and the Delphi types',
         (MethodDialog.cbParameterType.Items.IndexOf('TInvoice') >= 0) and
         (MethodDialog.cbReturnType.Items.IndexOf('Currency') >= 0), IntToStr(MethodDialog.cbParameterType.Items.Count));
+      Check('and complete what is typed', MethodDialog.cbParameterType.AutoComplete and
+        MethodDialog.cbReturnType.AutoComplete, '');
       Check('a function, with its return type', MethodDialog.chkFunction.Checked and MethodDialog.cbReturnType.Enabled and
         (MethodDialog.cbReturnType.Text = 'TInvoiceLine'), MethodDialog.cbReturnType.Text);
       Check('public, not a class method, Common', (MethodDialog.cbVisibility.Text = 'public') and

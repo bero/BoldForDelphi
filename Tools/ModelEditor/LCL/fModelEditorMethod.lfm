@@ -144,6 +144,7 @@ object frmModelEditorMethod: TfrmModelEditorMethod
     Hint = 'The type of the parameter: picked or typed'
     Top = 184
     Width = 124
+    AutoComplete = True
     DropDownCount = 20
     ItemHeight = 0
     ParentShowHint = False
@@ -166,6 +167,7 @@ object frmModelEditorMethod: TfrmModelEditorMethod
     Hint = 'The return type of the function: picked or typed'
     Top = 224
     Width = 196
+    AutoComplete = True
     DropDownCount = 20
     ItemHeight = 0
     ParentShowHint = False

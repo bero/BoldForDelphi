@@ -175,7 +175,9 @@ in `Source/UMLModel/Editor`. It holds:
   Bold keeps one data type per name, without regard to case, so a typed
   `string` becomes the model's `String`. `ModelEditorNewParameter`,
   `ModelEditorDeleteParameter` and `ModelEditorMoveParameter` change a
-  dialog's list of parameters.
+  dialog's list of parameters. `ModelEditorCompletion` gives the item a
+  typed beginning completes to in a box that takes a typed text: the first
+  that begins with it, ignoring case, as LCL's `AutoComplete` finds it.
   Show inherited: with `ShowInherited` the three member handles also list the
   members of the superclasses up to the root, the root's first
   (`allFeature->filterOnType(UMLAttribute)`, the roles of each class of
@@ -260,7 +262,9 @@ rows; Add class and Edit class (or a double click on a class) open the class
 dialog (`fModelEditorClass`), Add attribute and Edit attribute (or a double
 click on an attribute) the attribute dialog (`fModelEditorAttribute`), whose
 type box offers the type names and takes a typed one; OK is enabled while
-the name is not empty. Add method and Edit method (or a double click on a
+the name is not empty. A box that takes a typed text (a type, a multiplicity)
+completes a typed beginning from its list, ignoring case (`AutoComplete`):
+`boo` becomes `Boo|lean`, the rest selected. Add method and Edit method (or a double click on a
 method) open the method dialog (`fModelEditorMethod`): a grid lists the
 parameters, the fields under it (keyword, name, a type box that takes a
 typed type) edit the selected one, and Add, Delete, Up and Down change the
@@ -304,7 +308,10 @@ by the column, and the class grid has a filter row. The same dialogs
 (`fModelEditorClass`, `fModelEditorAttribute`, `fModelEditorAssociation`,
 `fModelEditorMethod`; a type that can be typed in a `TComboEdit`, the
 method dialog's parameters in a read-only `TStringGrid`) are opened by the
-commands or a double click on a cell (`OnCellDblClick`). An
+commands or a double click on a cell (`OnCellDblClick`). `TComboEdit`
+completes a typed beginning by itself, but only in the same case; the
+dialogs' `OnTyping` (`ModelEditorAutoCompleteFMX`) first gives the typed text
+the case of the item it begins, so `boo` becomes `Boo|lean` as in LCL. An
 action per command feeds the File and Model menus and the buttons, with a
 hint each; the boolean columns show `True` and `False`, Bold's long
 representation (`BoldProperties.Representation = 3`). The project defines `BOLD_NO_VCL` and its unit search

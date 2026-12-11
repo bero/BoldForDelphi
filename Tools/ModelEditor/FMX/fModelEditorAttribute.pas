@@ -51,6 +51,8 @@ type
     procedure chkPersistentChange(Sender: TObject);
     procedure chkDerivedChange(Sender: TObject);
     procedure btnDerivationClick(Sender: TObject);
+    // A typed beginning of a type is completed ignoring case
+    procedure TypeBoxTyping(Sender: TObject);
   private
     FClassName: string;
     FDerivationOCL: string;
@@ -74,6 +76,9 @@ function EditAttributeValues(const ACaption, AClassName: string; ATypeNames: TSt
 implementation
 
 {$R *.fmx}
+
+uses
+  ModelEditorAutoCompleteFMX;
 
 resourcestring
   sEditDerivationHint = 'Edit the derivation with the OCL editor, in the class of the attribute';
@@ -142,6 +147,11 @@ begin
     memDerivation.Text := Expression;
     ValuesChange(memDerivation);
   end;
+end;
+
+procedure TfrmModelEditorAttribute.TypeBoxTyping(Sender: TObject);
+begin
+  ModelEditorCompleteIgnoringCase(Sender as TComboEdit);
 end;
 
 function EditAttributeValues(const ACaption, AClassName: string; ATypeNames: TStrings;

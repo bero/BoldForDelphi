@@ -37,6 +37,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Height = 28
     Top = 44
     Width = 336
+    AutoComplete = True
     DropDownCount = 20
     ItemHeight = 0
     Sorted = True

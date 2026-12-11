@@ -45,6 +45,7 @@ object frmModelEditorAttribute: TfrmModelEditorAttribute
     Size.Height = 26.000000000000000000
     Size.PlatformDefault = False
     OnChangeTracking = ValuesChange
+    OnTyping = TypeBoxTyping
   end
   object chkPersistent: TCheckBox
     Position.X = 110.000000000000000000

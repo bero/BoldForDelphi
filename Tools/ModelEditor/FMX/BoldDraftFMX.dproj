@@ -102,6 +102,7 @@
             <Form>frmModelEditorMethod</Form>
             <FormType>fmx</FormType>
         </DCCReference>
+        <DCCReference Include="ModelEditorAutoCompleteFMX.pas"/>
         <DCCReference Include="fModelEditorSettings.pas">
             <Form>frmModelEditorSettings</Form>
             <FormType>fmx</FormType>

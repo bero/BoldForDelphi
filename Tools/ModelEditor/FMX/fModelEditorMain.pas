@@ -316,6 +316,7 @@ uses
   fModelEditorAttribute,
   fModelEditorAssociation,
   fModelEditorMethod,
+  ModelEditorAutoCompleteFMX,
   fModelEditorSettings;
 
 resourcestring
@@ -1298,6 +1299,8 @@ begin
         Check('the attribute dialog shows the name', AttributeDialog.edtName.Text = AttributeValues.Name,
           AttributeDialog.edtName.Text);
         Check('and the type', AttributeDialog.cbType.Text = AttributeValues.TypeName, AttributeDialog.cbType.Text);
+        // A typed beginning is completed ignoring case, as LCL's AutoComplete does
+        Check('the type box completes what is typed', Assigned(AttributeDialog.cbType.OnTyping), '');
         Check('the type box offers the type names', (AttributeDialog.cbType.Items.IndexOf('Integer') >= 0) and
           (AttributeDialog.cbType.Items.IndexOf('Coordinate') >= 0), IntToStr(AttributeDialog.cbType.Items.Count));
         AttributeDialog.cbType.Text := 'String';
@@ -1453,6 +1456,8 @@ begin
         AssociationValues := FData.AssociationValues(FData.CurrentRole());
         AssociationDialog.OnEditOcl := EditOcl;
         AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
+        Check('the multiplicity boxes complete what is typed', Assigned(AssociationDialog.cbOtherMultiplicity.OnTyping) and
+          Assigned(AssociationDialog.cbOwnMultiplicity.OnTyping), '');
         Check('the association dialog shows the association', AssociationDialog.edtName.Text = 'InvoiceLines',
           AssociationDialog.edtName.Text);
         Check('and the other class', AssociationDialog.OtherClassName = 'InvoiceLine', AssociationDialog.OtherClassName);
@@ -1567,6 +1572,8 @@ begin
         Check('the type boxes offer the classes and the Delphi types',
           (MethodDialog.cbParameterType.Items.IndexOf('TInvoice') >= 0) and
           (MethodDialog.cbReturnType.Items.IndexOf('Currency') >= 0), IntToStr(MethodDialog.cbParameterType.Items.Count));
+        Check('and complete what is typed', Assigned(MethodDialog.cbParameterType.OnTyping) and
+          Assigned(MethodDialog.cbReturnType.OnTyping), '');
         Check('a function, with its return type', MethodDialog.chkFunction.IsChecked and MethodDialog.cbReturnType.Enabled and
           (MethodDialog.cbReturnType.Text = 'TInvoiceLine'), MethodDialog.cbReturnType.Text);
         Check('public, not a class method, Common', (MethodDialog.cbVisibility.ItemIndex = Ord(vkPublic)) and
@@ -1612,6 +1619,13 @@ begin
           (MethodValues.Parameters[1].Keyword = pkConst) and (MethodValues.Parameters[1].Name = 'AQuantity') and
           not MethodValues.IsFunction and (MethodValues.Kind = 'Virtual'),
           IntToStr(Length(MethodValues.Parameters)) + ' ' + MethodValues.Kind);
+        // What OnTyping does: boo takes the case of Boolean, so that
+        // TComboEdit's own completion, which heeds case, finds it
+        MethodDialog.cbParameterType.Text := 'boo';
+        MethodDialog.cbParameterType.CaretPosition := 3;
+        ModelEditorCompleteIgnoringCase(MethodDialog.cbParameterType);
+        Check('a typed beginning takes the case of the type it begins', MethodDialog.cbParameterType.Text = 'Boo',
+          MethodDialog.cbParameterType.Text);
       finally
         Kinds.Free;
         TypeNames.Free;

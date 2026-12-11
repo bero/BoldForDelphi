@@ -38,6 +38,7 @@ uses
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},
   fModelEditorAssociation in 'fModelEditorAssociation.pas' {frmModelEditorAssociation},
   fModelEditorMethod in 'fModelEditorMethod.pas' {frmModelEditorMethod},
+  ModelEditorAutoCompleteFMX in 'ModelEditorAutoCompleteFMX.pas',
   fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds

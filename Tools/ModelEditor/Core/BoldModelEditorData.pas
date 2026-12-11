@@ -489,6 +489,13 @@ function ModelEditorMethodValuesError(const AValues: TModelEditorMethodValues): 
 function ModelEditorNewParameter(const AParameters: TModelEditorParameterValuesArray): TModelEditorParameterValues;
 procedure ModelEditorDeleteParameter(var AParameters: TModelEditorParameterValuesArray; AIndex: Integer);
 function ModelEditorMoveParameter(var AParameters: TModelEditorParameterValuesArray; AIndex, ADelta: Integer): Integer;
+{ The item of AItems that completes the typed text ATyped in a box that
+  takes a typed text (a type, a multiplicity): the first one, in the order
+  of the list, that begins with ATyped ignoring case; empty when none does
+  or nothing is typed. LCL's AutoComplete finds the same one; the FMX
+  clients give the typed text its case, so that TComboEdit's own completion,
+  which heeds case, finds it too. }
+function ModelEditorCompletion(const ATyped: string; AItems: TStrings): string;
 
 implementation
 
@@ -773,6 +780,18 @@ begin
   Parameter := AParameters[AIndex];
   AParameters[AIndex] := AParameters[Result];
   AParameters[Result] := Parameter;
+end;
+
+function ModelEditorCompletion(const ATyped: string; AItems: TStrings): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  if ATyped = '' then
+    Exit;
+  for i := 0 to AItems.Count - 1 do
+    if SameText(Copy(AItems[i], 1, Length(ATyped)), ATyped) then
+      Exit(AItems[i]);
 end;
 
 function TypeNamesFileFromCommandLine: string;

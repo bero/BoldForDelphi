@@ -139,6 +139,7 @@ object frmModelEditorMethod: TfrmModelEditorMethod
     Size.PlatformDefault = False
     OnChange = ParameterChange
     OnChangeTracking = ParameterChange
+    OnTyping = TypeBoxTyping
   end
   object chkFunction: TCheckBox
     Position.X = 110.000000000000000000
@@ -160,6 +161,7 @@ object frmModelEditorMethod: TfrmModelEditorMethod
     Size.PlatformDefault = False
     OnChange = ValuesChange
     OnChangeTracking = ValuesChange
+    OnTyping = TypeBoxTyping
   end
   object lblVisibility: TLabel
     Position.X = 12.000000000000000000
