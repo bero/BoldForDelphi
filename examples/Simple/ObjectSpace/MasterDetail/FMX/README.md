@@ -71,7 +71,9 @@ deployment puts `DemoModel.bld` next to the program, where the client looks
 for the model first, before `examples/Shared`; the Linux machine needs
 `libsqlite3-dev`. The build needs the two FmxLinux workarounds described in
 the [Linux64 section](../../../../Compound/Invoicing/FMX/README.md#linux64) of
-the Invoicing FMX client's README. Its self-test passes on Linux64; the
+the Invoicing FMX client's README, which also tells why the program names
+`BoldStyleFMX`: FmxLinux's GNOME style on every Linux desktop. Its self-test
+passes on Linux64; the
 dialogs of Clear All Data, Drop Database and closing have not been tried by
 hand there.
 

@@ -335,7 +335,10 @@ representation (`BoldProperties.Representation = 3`). The project defines `BOLD_
 path leaves out `Source\UMLModel\Editor`; `UnitTest\check_no_vcl.ps1` builds
 it and checks that it links no VCL unit. As in the other FMX clients, the
 dpr links the resource file with the manifest that the hints need on
-Windows.
+Windows, and names `BoldStyleFMX`, which gives the program FmxLinux's GNOME
+style on Linux on every desktop: a row is selected in blue, as on Windows,
+where FmxLinux by itself would choose its Ubuntu style, with a salmon pink
+selection, on an Ubuntu session.
 
 ```text
 BoldDraftFMX [--typenames=form.dfm] [model.bld]

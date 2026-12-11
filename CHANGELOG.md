@@ -9,6 +9,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `BoldStyleFMX` (`Source/Common/UtilsGUI/boldstylefmx.pas`): an FMX program
+  that names it in its uses clause has FmxLinux's GNOME style on Linux on
+  every desktop, which selects a row in blue as on Windows. FmxLinux by
+  itself chooses its Ubuntu style on an Ubuntu session, with a salmon pink
+  selection. The unit loads the GNOME style
+  (`TStyleManager.TrySetStyleFromResource('gnomestyle')`) before the first
+  form takes its style; FmxLinux's own choice cannot be replaced, as
+  TStyleManager keeps the first selection registered. It does nothing on
+  Windows; a program that wants FmxLinux's choice does not name it.
+  BoldDraftFMX, InvoicingFMX and MasterDetailFMX name it.
 - `TBoldGridCore` (`boldgridcore.pas`, in `Bold.lpk`, #140): the part of a
   Bold-aware grid that does not depend on a GUI framework. It holds the
   columns and the OCL expressions of their cells, the rows of a list handle,

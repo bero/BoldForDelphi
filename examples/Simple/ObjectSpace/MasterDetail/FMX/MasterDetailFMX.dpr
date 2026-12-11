@@ -19,6 +19,7 @@ uses
   {$ENDIF}
   System.StartUpCopy,
   BoldExceptionLogFMX, // exceptions to <program>.log with their call stacks (#130)
+  BoldStyleFMX, // on Linux FmxLinux's GNOME style, with a blue selection as on Windows
   System.SysUtils,
   FMX.Forms,
   FireDAC.FMXUI.Wait,

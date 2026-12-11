@@ -117,6 +117,12 @@ program, where the client looks for the model first, before `..\Model`.
 The Linux machine needs `libsqlite3-dev`: FireDAC loads `libsqlite3.so`
 without a version number, and Ubuntu ships that name only in the dev package.
 
+On Linux the program has FmxLinux's GNOME style on every desktop, which
+selects a row in blue as on Windows: it names `BoldStyleFMX` in its uses
+clause. Without it FmxLinux chooses its Ubuntu style on an Ubuntu session
+(`XDG_SESSION_DESKTOP=ubuntu`), which selects a row in a salmon pink. A
+program that wants FmxLinux's choice does not name the unit.
+
 With Delphi 13.2 and FmxLinux 1.84 the build stops at one of two errors, both
 reported to Embarcadero:
 
