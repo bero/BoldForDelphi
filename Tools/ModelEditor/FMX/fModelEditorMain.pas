@@ -1135,7 +1135,7 @@ begin
       actDeleteAttribute.Execute;
       FSelfTestDialogOK := True;
       Settle;
-      Check('Delete attribute asks first', FSelfTestQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
+      Check('Delete attribute asks first', FSelfTestQuestion = 'Delete the attribute NewAttribute of the class Reminder?',
         FSelfTestQuestion);
       Check('and No keeps the attribute', grdAttributes.RowCount = 1, IntToStr(grdAttributes.RowCount));
       actDeleteAttribute.Execute;
@@ -1145,7 +1145,7 @@ begin
       actDeleteClass.Execute;
       FSelfTestDialogOK := True;
       Settle;
-      Check('Delete class asks first', FSelfTestQuestion = 'Delete the class NewClass?', FSelfTestQuestion);
+      Check('Delete class asks first', FSelfTestQuestion = 'Delete the class Reminder?', FSelfTestQuestion);
       Check('and No keeps the class', grdClasses.RowCount = ClassCount + 1, IntToStr(grdClasses.RowCount));
       actDeleteClass.Execute;
       Settle;
