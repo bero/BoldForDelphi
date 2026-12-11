@@ -306,6 +306,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   editor work in that class. The Attributes tab has a Reverse derived column
   (the tagged value `Bold.ReverseDerive`). The shared data module has
   `ShowInherited` and `OwnerName`.
+- BoldDraft adds, edits and deletes the methods of a class (#143, part of
+  #128). The Methods tab and the Model menu have Add method, Edit method and
+  Delete method, and a double click on a method edits it. The method dialog
+  edits the name, the parameters, whether it is a function and its return
+  type, the visibility, whether it is a class method, and the Delphi kind
+  (Common, Virtual, Override, Dynamic or Abstract: the tagged value
+  `Bold.OperationKind`). Its grid lists the parameters with their keyword
+  (const, var, out or none), name and type. The fields under the grid edit
+  the selected parameter, and Add, Delete, Up and Down change the list. A
+  type is picked from the classes of the model and the common Delphi types,
+  or typed. OK is enabled while nothing is missing, and the dialog says what
+  is missing. Both clients have the dialog. The Parameters column of the
+  Methods tab shows the keywords. The data module has `MethodValues`,
+  `NewMethodValues`, `ApplyMethodValues`, `AddMethod`, `DeleteMethod` (which
+  asks first), `GetMethodTypeNames` and `GetMethodKinds`.
 - `TBoldEnvironmentConfiguration.InformUser`, `AskUser` and `QueryUser` have
   an overload that takes the arguments of `Format`:
   `BoldEffectiveEnvironment.InformUser(sText, [Value])` formats the text and

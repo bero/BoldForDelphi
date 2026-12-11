@@ -527,6 +527,45 @@ object frmModelEditorMain: TfrmModelEditorMain
             Size.PlatformDefault = False
             Text = 'Methods'
           end
+          object btnAddMethod: TButton
+            Action = actAddMethod
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 0
+            ShowHint = True
+          end
+          object btnEditMethod: TButton
+            Action = actEditMethod
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 1
+            ShowHint = True
+          end
+          object btnDeleteMethod: TButton
+            Action = actDeleteMethod
+            Align = Left
+            Margins.Left = 4.000000000000000000
+            Margins.Top = 4.000000000000000000
+            Margins.Right = 4.000000000000000000
+            Margins.Bottom = 4.000000000000000000
+            Size.Width = 120.000000000000000000
+            Size.Height = 28.000000000000000000
+            Size.PlatformDefault = False
+            TabOrder = 2
+            ShowHint = True
+          end
         end
         object grdMethods: TBoldGridFMX
           Align = Client
@@ -541,6 +580,7 @@ object frmModelEditorMain: TfrmModelEditorMain
           TabOrder = 1
           ReadOnly = True
           Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, HeaderClick, AutoDisplacement]
+          OnCellDblClick = grdMethodsCellDblClick
           FilterRow = False
           object colMethodName: TBoldGridColumnFMX
             Header = 'Name'
@@ -551,8 +591,11 @@ object frmModelEditorMain: TfrmModelEditorMain
             Header = 'Parameters'
             Size.Width = 320.000000000000000000
             BoldProperties.Expression =
-              'parameter->select(kind <> #return)->collect(name + '#39': '#39' + ty' +
-              'peName)->separate('#39'; '#39')'
+              'parameter->select(kind <> #return)->collect((if kind = #inout ' +
+              'then '#39'var '#39' else if kind = #out then '#39'out '#39' ' +
+              'else if taggedValue['#39'Bold.IsConst'#39'].value = '#39'True'#39' ' +
+              'then '#39'const '#39' else '#39#39' endif endif endif) + name + '#39': '#39' + ' +
+              'typeName)->separate('#39'; '#39')'
           end
           object colMethodReturnType: TBoldGridColumnFMX
             Header = 'Return type'
@@ -653,6 +696,18 @@ object frmModelEditorMain: TfrmModelEditorMain
       end
       object mniDeleteAssociation: TMenuItem
         Action = actDeleteAssociation
+      end
+      object mniModelSep4: TMenuItem
+        Text = '-'
+      end
+      object mniAddMethod: TMenuItem
+        Action = actAddMethod
+      end
+      object mniEditMethod: TMenuItem
+        Action = actEditMethod
+      end
+      object mniDeleteMethod: TMenuItem
+        Action = actDeleteMethod
       end
       object mniModelSep2: TMenuItem
         Text = '-'
@@ -757,6 +812,21 @@ object frmModelEditorMain: TfrmModelEditorMain
       Text = 'Delete association'
       Hint = 'Delete the association of the selected role, with both its roles'
       OnExecute = actDeleteAssociationExecute
+    end
+    object actAddMethod: TAction
+      Text = 'Add method...'
+      Hint = 'Add a method to the selected class'
+      OnExecute = actAddMethodExecute
+    end
+    object actEditMethod: TAction
+      Text = 'Edit method...'
+      Hint = 'Edit the selected method (or double-click it)'
+      OnExecute = actEditMethodExecute
+    end
+    object actDeleteMethod: TAction
+      Text = 'Delete method'
+      Hint = 'Delete the selected method'
+      OnExecute = actDeleteMethodExecute
     end
     object actValidate: TAction
       Text = 'Check consistency'

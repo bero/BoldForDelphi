@@ -37,6 +37,7 @@ uses
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},
   fModelEditorAssociation in 'fModelEditorAssociation.pas' {frmModelEditorAssociation},
+  fModelEditorMethod in 'fModelEditorMethod.pas' {frmModelEditorMethod},
   fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds

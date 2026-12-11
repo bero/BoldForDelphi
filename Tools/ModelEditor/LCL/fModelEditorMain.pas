@@ -18,10 +18,10 @@ unit fModelEditorMain;
   model. The model to open at start is opened once the event loop runs
   (OpenStartModel), so that an error in it goes to the global exception
   handler with the window up and BoldDraft goes on without it. The grids show and
-  select; a class, an attribute or an association is added and changed in
-  its dialog (fModelEditorClass, fModelEditorAttribute,
-  fModelEditorAssociation), opened by Add, Edit or a double click, and
-  deleted by its command.
+  select; a class, an attribute, an association or a method is added and
+  changed in its dialog (fModelEditorClass, fModelEditorAttribute,
+  fModelEditorAssociation, fModelEditorMethod), opened by Add, Edit or a
+  double click, and deleted by its command.
 
   BoldEnvironmentLCL, named in the uses clause below, drains Bold's display
   queue from the LCL's idle handling, so the grids follow a change of the
@@ -75,6 +75,10 @@ type
     mniAddAssociation: TMenuItem;
     mniEditRole: TMenuItem;
     mniDeleteAssociation: TMenuItem;
+    mniModelSep4: TMenuItem;
+    mniAddMethod: TMenuItem;
+    mniEditMethod: TMenuItem;
+    mniDeleteMethod: TMenuItem;
     mniModelSep2: TMenuItem;
     mniValidate: TMenuItem;
     alActions: TActionList;
@@ -95,6 +99,9 @@ type
     actAddAssociation: TAction;
     actEditRole: TAction;
     actDeleteAssociation: TAction;
+    actAddMethod: TAction;
+    actEditMethod: TAction;
+    actDeleteMethod: TAction;
     actValidate: TAction;
     pnlToolbar: TPanel;
     btnOpen: TButton;
@@ -128,6 +135,9 @@ type
     pnlMethods: TPanel;
     pnlMethodBar: TPanel;
     lblMethods: TLabel;
+    btnAddMethod: TButton;
+    btnEditMethod: TButton;
+    btnDeleteMethod: TButton;
     grdMethods: TDBGrid;
     splFindings: TSplitter;
     pnlFindings: TPanel;
@@ -168,6 +178,10 @@ type
     procedure actEditRoleExecute(Sender: TObject);
     procedure actDeleteAssociationExecute(Sender: TObject);
     procedure grdRolesDblClick(Sender: TObject);
+    procedure actAddMethodExecute(Sender: TObject);
+    procedure actEditMethodExecute(Sender: TObject);
+    procedure actDeleteMethodExecute(Sender: TObject);
+    procedure grdMethodsDblClick(Sender: TObject);
     procedure actValidateExecute(Sender: TObject);
     procedure grdFindingsDblClick(Sender: TObject);
     procedure alActionsUpdate(AAction: TBasicAction; var Handled: Boolean);
@@ -199,22 +213,24 @@ type
     // it was last asked in
     FSelfTestOcl: string;
     FSelfTestOclClass: string;
-    // The class the self-test's last attribute or association dialog was for
+    // The class the self-test's last attribute, association or method dialog
+    // was for
     FSelfTestDialogClass: string;
     function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
     { The settings dialog: True with the changed settings in FSettings after
       OK }
     function EditSettings: Boolean;
-    { The attribute and the association dialog, for a member of the class
-      AClassName: the selected class for a new one, the class it belongs to
-      (TdmModelEditor.OwnerName) for an inherited one }
+    { The attribute, the association and the method dialog, for a member of
+      the class AClassName: the selected class for a new one, the class it
+      belongs to (TdmModelEditor.OwnerName) for an inherited one }
     function EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
     function EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
+    function EditMethod(const ACaption, AClassName: string; var AValues: TModelEditorMethodValues): Boolean;
     { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
     { The data module's OnConfirmDelete: Yes or No to its question before a
-      class, an attribute or an association is deleted }
+      class, an attribute, an association or a method is deleted }
     function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
@@ -261,6 +277,7 @@ uses
   fModelEditorClass,
   fModelEditorAttribute,
   fModelEditorAssociation,
+  fModelEditorMethod,
   fModelEditorSettings;
 
 resourcestring
@@ -278,6 +295,8 @@ resourcestring
   sEditClass = 'Edit class %s';
   sAddAttribute = 'Add attribute to %s';
   sEditAttribute = 'Edit attribute %s';
+  sAddMethod = 'Add method to %s';
+  sEditMethod = 'Edit method %s';
   sGenerated = 'Business classes generated into %s';
   sClassCount = '%d classes';
   sTypeNamesFrom = 'type names: %s';
@@ -513,6 +532,9 @@ begin
   actAddAssociation.Enabled := FData.CanAddAssociation;
   actEditRole.Enabled := FData.CanEditRole;
   actDeleteAssociation.Enabled := FData.CanDeleteAssociation;
+  actAddMethod.Enabled := FData.CanAddMethod;
+  actEditMethod.Enabled := FData.CanEditMethod;
+  actDeleteMethod.Enabled := FData.CanDeleteMethod;
 end;
 
 procedure TfrmModelEditorMain.chkShowInheritedChange(Sender: TObject);
@@ -671,6 +693,29 @@ begin
   end;
 end;
 
+function TfrmModelEditorMain.EditMethod(const ACaption, AClassName: string; var AValues: TModelEditorMethodValues): Boolean;
+var
+  TypeNames, Kinds: TStringList;
+begin
+  if FSelfTest then
+  begin
+    FSelfTestDialogClass := AClassName;
+    if FSelfTestName <> '' then
+      AValues.Name := FSelfTestName;
+    Exit(FSelfTestDialogOK);
+  end;
+  TypeNames := TStringList.Create;
+  Kinds := TStringList.Create;
+  try
+    FData.GetMethodTypeNames(TypeNames);
+    FData.GetMethodKinds(Kinds);
+    Result := EditMethodValues(ACaption, TypeNames, Kinds, AValues);
+  finally
+    Kinds.Free;
+    TypeNames.Free;
+  end;
+end;
+
 function TfrmModelEditorMain.EditOcl(const AClassName: string; var AExpression: string): Boolean;
 begin
   if FSelfTest then
@@ -774,6 +819,36 @@ begin
   FData.DeleteAssociation;
 end;
 
+procedure TfrmModelEditorMain.actAddMethodExecute(Sender: TObject);
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.NewMethodValues;
+  if EditMethod(Format(sAddMethod, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
+    FData.AddMethod(Values);
+end;
+
+procedure TfrmModelEditorMain.actEditMethodExecute(Sender: TObject);
+var
+  Values: TModelEditorMethodValues;
+begin
+  if not FData.CanEditMethod then
+    Exit;
+  Values := FData.MethodValues(FData.CurrentOperation);
+  if EditMethod(Format(sEditMethod, [Values.Name]), FData.OwnerName(FData.CurrentOperation), Values) then
+    FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TfrmModelEditorMain.grdMethodsDblClick(Sender: TObject);
+begin
+  actEditMethod.Execute;
+end;
+
+procedure TfrmModelEditorMain.actDeleteMethodExecute(Sender: TObject);
+begin
+  FData.DeleteMethod;
+end;
+
 procedure TfrmModelEditorMain.actValidateExecute(Sender: TObject);
 begin
   FData.Validate;
@@ -865,6 +940,10 @@ var
   AssociationDialog: TfrmModelEditorAssociation;
   AssociationValues: TModelEditorAssociationValues;
   ClassNames: TStringList;
+  MethodCount: Integer;
+  MethodDialog: TfrmModelEditorMethod;
+  MethodValues: TModelEditorMethodValues;
+  Kinds: TStringList;
   OclDialog: TBoldOclExpressionDialog;
   SettingsDialog: TfrmModelEditorSettings;
   Settings: TModelEditorSettings;
@@ -951,6 +1030,18 @@ var
       if FData.bdsAttributes.FieldByName('Name').AsString = AName then
         Exit(True);
       FData.bdsAttributes.Next;
+    end;
+  end;
+
+  function SelectMethodNamed(const AName: string): Boolean;
+  begin
+    Result := False;
+    FData.bdsOperations.First;
+    while not FData.bdsOperations.Eof do
+    begin
+      if FData.bdsOperations.FieldByName('Name').AsString = AName then
+        Exit(True);
+      FData.bdsOperations.Next;
     end;
   end;
 
@@ -1330,6 +1421,124 @@ begin
       AssociationDialog.Free;
     end;
 
+    // The methods of the selected class, added and changed in the method
+    // dialog (#143)
+    Check('select Invoice for its methods', SelectClassNamed('Invoice'), '');
+    Settle;
+    MethodCount := FData.bdsOperations.RecordCount;
+    Check('the Methods tab has the method commands', IsOn(btnAddMethod, tsMethods) and IsOn(btnEditMethod, tsMethods) and
+      IsOn(btnDeleteMethod, tsMethods), '');
+    Check('and the Model menu', (mniAddMethod.Action = actAddMethod) and (mniEditMethod.Action = actEditMethod) and
+      (mniDeleteMethod.Action = actDeleteMethod), '');
+    Check('Add method is enabled', actAddMethod.Enabled, '');
+    FSelfTestDialogOK := False;
+    actAddMethod.Execute;
+    Settle;
+    Check('Add method, then Cancel, adds nothing', FData.bdsOperations.RecordCount = MethodCount,
+      IntToStr(FData.bdsOperations.RecordCount));
+    FSelfTestDialogOK := True;
+    FSelfTestName := 'Remind';
+    actAddMethod.Execute;
+    FSelfTestName := '';
+    Settle;
+    Check('Add method, then OK, adds the method the dialog names', Assigned(FData.CurrentOperation) and
+      (FData.CurrentOperation.name = 'Remind'), FData.bdsOperations.FieldByName('Name').AsString);
+    Check('a row more', FData.bdsOperations.RecordCount = MethodCount + 1, IntToStr(FData.bdsOperations.RecordCount));
+    Check('and the grid shows it', FData.bdsOperations.FieldByName('Name').AsString = 'Remind',
+      FData.bdsOperations.FieldByName('Name').AsString);
+    Check('Edit method is enabled', actEditMethod.Enabled, '');
+    FSelfTestName := 'RemindAll';
+    grdMethodsDblClick(grdMethods);
+    FSelfTestName := '';
+    Settle;
+    Check('a double click edits the method', Assigned(FData.CurrentOperation) and
+      (FData.CurrentOperation.name = 'RemindAll'), FData.bdsOperations.FieldByName('Name').AsString);
+    Check('and the grid shows the new name', FData.bdsOperations.FieldByName('Name').AsString = 'RemindAll',
+      FData.bdsOperations.FieldByName('Name').AsString);
+    FSelfTestDialogOK := False;
+    actDeleteMethod.Execute;
+    FSelfTestDialogOK := True;
+    Settle;
+    Check('Delete method asks first', FSelfTestQuestion = 'Delete the method RemindAll of the class Invoice?',
+      FSelfTestQuestion);
+    Check('and No keeps the method', FData.bdsOperations.RecordCount = MethodCount + 1,
+      IntToStr(FData.bdsOperations.RecordCount));
+    actDeleteMethod.Execute;
+    Settle;
+    Check('Delete method removes the row', FData.bdsOperations.RecordCount = MethodCount,
+      IntToStr(FData.bdsOperations.RecordCount));
+
+    // The method dialog shows the values and gives them back; created, not
+    // shown
+    Check('select the method AddLine', SelectMethodNamed('AddLine'), '');
+    MethodDialog := TfrmModelEditorMethod.Create(nil);
+    TypeNames := TStringList.Create;
+    Kinds := TStringList.Create;
+    try
+      FData.GetMethodTypeNames(TypeNames);
+      FData.GetMethodKinds(Kinds);
+      MethodValues := FData.MethodValues(FData.CurrentOperation);
+      MethodDialog.LoadValues(MethodValues, TypeNames, Kinds);
+      Check('the method dialog shows the name', MethodDialog.edtName.Text = 'AddLine', MethodDialog.edtName.Text);
+      Check('its grid lists the parameters', (MethodDialog.grdParameters.RowCount = MethodDialog.grdParameters.FixedRows + 2) and
+        (MethodDialog.grdParameters.Cells[1, 1] = 'AProduct') and (MethodDialog.grdParameters.Cells[2, 2] = 'Double'),
+        IntToStr(MethodDialog.grdParameters.RowCount));
+      Check('the fields under it show the first', (MethodDialog.ParameterIndex = 0) and
+        (MethodDialog.edtParameterName.Text = 'AProduct') and (MethodDialog.cbParameterType.Text = 'TProduct') and
+        (MethodDialog.cbKeyword.Text = '(none)'), MethodDialog.edtParameterName.Text + ' ' + MethodDialog.cbKeyword.Text);
+      Check('the type boxes offer the classes and the Delphi types',
+        (MethodDialog.cbParameterType.Items.IndexOf('TInvoice') >= 0) and
+        (MethodDialog.cbReturnType.Items.IndexOf('Currency') >= 0), IntToStr(MethodDialog.cbParameterType.Items.Count));
+      Check('a function, with its return type', MethodDialog.chkFunction.Checked and MethodDialog.cbReturnType.Enabled and
+        (MethodDialog.cbReturnType.Text = 'TInvoiceLine'), MethodDialog.cbReturnType.Text);
+      Check('public, not a class method, Common', (MethodDialog.cbVisibility.Text = 'public') and
+        not MethodDialog.chkClassMethod.Checked and (MethodDialog.cbKind.Text = 'Common'),
+        MethodDialog.cbVisibility.Text + ' ' + MethodDialog.cbKind.Text);
+      Check('OK is enabled, nothing lacks', MethodDialog.btnOK.Enabled and (MethodDialog.lblMissing.Caption = ''),
+        MethodDialog.lblMissing.Caption);
+      Check('the first parameter moves down, not up', not MethodDialog.btnUpParameter.Enabled and
+        MethodDialog.btnDownParameter.Enabled, '');
+      MethodDialog.grdParameters.Row := 2;
+      MethodDialog.grdParametersSelection(MethodDialog.grdParameters, 0, 2);
+      Check('selecting a row shows its parameter', (MethodDialog.ParameterIndex = 1) and
+        (MethodDialog.edtParameterName.Text = 'AQuantity'), MethodDialog.edtParameterName.Text);
+      MethodDialog.cbKeyword.ItemIndex := Ord(pkConst);
+      MethodDialog.ParameterChange(MethodDialog.cbKeyword);
+      Check('a keyword goes to the grid', MethodDialog.grdParameters.Cells[0, 2] = 'const',
+        MethodDialog.grdParameters.Cells[0, 2]);
+      MethodDialog.btnAddParameter.Click;
+      Check('Add adds a parameter and selects it', (MethodDialog.grdParameters.RowCount = MethodDialog.grdParameters.FixedRows + 3) and
+        (MethodDialog.ParameterIndex = 2) and (MethodDialog.edtParameterName.Text = 'NewParameter') and
+        (MethodDialog.cbParameterType.Text = 'String'), MethodDialog.edtParameterName.Text);
+      MethodDialog.edtParameterName.Text := '';
+      MethodDialog.ParameterChange(MethodDialog.edtParameterName);
+      Check('a parameter without a name disables OK, and the dialog says why', not MethodDialog.btnOK.Enabled and
+        (MethodDialog.lblMissing.Caption = 'Parameter 3 of the method AddLine needs a name'), MethodDialog.lblMissing.Caption);
+      MethodDialog.edtParameterName.Text := 'ANote';
+      MethodDialog.ParameterChange(MethodDialog.edtParameterName);
+      Check('with a name OK is enabled again', MethodDialog.btnOK.Enabled, MethodDialog.lblMissing.Caption);
+      MethodDialog.btnUpParameter.Click;
+      Check('Up moves it before AQuantity', (MethodDialog.ParameterIndex = 1) and
+        (MethodDialog.grdParameters.Cells[1, 2] = 'ANote') and (MethodDialog.grdParameters.Cells[1, 3] = 'AQuantity'),
+        MethodDialog.grdParameters.Cells[1, 2]);
+      MethodDialog.btnDeleteParameter.Click;
+      Check('Delete removes it', (MethodDialog.grdParameters.RowCount = MethodDialog.grdParameters.FixedRows + 2) and
+        (MethodDialog.grdParameters.Cells[1, 2] = 'AQuantity'), IntToStr(MethodDialog.grdParameters.RowCount));
+      MethodDialog.chkFunction.Checked := False;
+      MethodDialog.ValuesChange(MethodDialog.chkFunction);
+      Check('a procedure has no return type', not MethodDialog.cbReturnType.Enabled, '');
+      MethodDialog.cbKind.ItemIndex := MethodDialog.cbKind.Items.IndexOf('Virtual');
+      MethodDialog.SaveValues(MethodValues);
+      Check('the method dialog gives the values back', (Length(MethodValues.Parameters) = 2) and
+        (MethodValues.Parameters[1].Keyword = pkConst) and (MethodValues.Parameters[1].Name = 'AQuantity') and
+        not MethodValues.IsFunction and (MethodValues.Kind = 'Virtual'),
+        IntToStr(Length(MethodValues.Parameters)) + ' ' + MethodValues.Kind);
+    finally
+      Kinds.Free;
+      TypeNames.Free;
+      MethodDialog.Free;
+    end;
+
     // Show inherited: the members of the superclasses too, with the class
     // each belongs to; an inherited member is edited in that class
     Check('Show inherited is off at first', not chkShowInherited.Checked and not FData.ShowInherited, '');
@@ -1368,6 +1577,12 @@ begin
     actEditRole.Execute;
     FSelfTestDialogOK := True;
     Check('its dialog is for Customer, which navigates it', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
+    Check('select the inherited method NewInvoice', SelectMethodNamed('NewInvoice'), '');
+    FSelfTestDialogClass := '';
+    FSelfTestDialogOK := False;
+    actEditMethod.Execute;
+    FSelfTestDialogOK := True;
+    Check('its dialog is for Customer, which declares it', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
     FSelfTestDialogOK := False;
     actAddAttribute.Execute;
     FSelfTestDialogOK := True;

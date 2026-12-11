@@ -1,0 +1,253 @@
+object frmModelEditorMethod: TfrmModelEditorMethod
+  Left = 300
+  Height = 400
+  Top = 200
+  Width = 560
+  BorderStyle = bsDialog
+  Caption = 'Method'
+  ClientHeight = 400
+  ClientWidth = 560
+  Position = poOwnerFormCenter
+  object lblName: TLabel
+    Left = 12
+    Height = 17
+    Top = 16
+    Width = 40
+    Caption = '&Name'
+    FocusControl = edtName
+  end
+  object edtName: TEdit
+    Left = 110
+    Height = 28
+    Top = 10
+    Width = 436
+    TabOrder = 0
+    OnChange = ValuesChange
+  end
+  object lblParameters: TLabel
+    Left = 12
+    Height = 17
+    Top = 50
+    Width = 80
+    Caption = '&Parameters'
+    FocusControl = grdParameters
+  end
+  object grdParameters: TStringGrid
+    Left = 110
+    Height = 130
+    Top = 46
+    Width = 340
+    AutoFillColumns = True
+    ColCount = 3
+    Columns = <
+      item
+        Title.Caption = 'Keyword'
+        Width = 70
+      end
+      item
+        Title.Caption = 'Name'
+        Width = 133
+      end
+      item
+        Title.Caption = 'Type'
+        Width = 133
+      end>
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goRowSelect, goSmoothScroll]
+    RowCount = 1
+    TabOrder = 1
+    OnSelection = grdParametersSelection
+  end
+  object btnAddParameter: TButton
+    Left = 456
+    Height = 28
+    Hint = 'Add a parameter after the others'
+    Top = 46
+    Width = 90
+    Caption = '&Add'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 2
+    OnClick = btnAddParameterClick
+  end
+  object btnDeleteParameter: TButton
+    Left = 456
+    Height = 28
+    Hint = 'Delete the selected parameter'
+    Top = 80
+    Width = 90
+    Caption = '&Delete'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 3
+    OnClick = btnDeleteParameterClick
+  end
+  object btnUpParameter: TButton
+    Left = 456
+    Height = 28
+    Hint = 'Move the selected parameter up'
+    Top = 114
+    Width = 90
+    Caption = '&Up'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 4
+    OnClick = btnUpParameterClick
+  end
+  object btnDownParameter: TButton
+    Left = 456
+    Height = 28
+    Hint = 'Move the selected parameter down'
+    Top = 148
+    Width = 90
+    Caption = 'Do&wn'
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 5
+    OnClick = btnDownParameterClick
+  end
+  object lblParameter: TLabel
+    Left = 12
+    Height = 17
+    Top = 190
+    Width = 70
+    Caption = 'Paramete&r'
+    FocusControl = edtParameterName
+  end
+  object cbKeyword: TComboBox
+    Left = 110
+    Height = 28
+    Hint = 'The keyword before the parameter: const, var, out or none'
+    Top = 184
+    Width = 86
+    ItemHeight = 0
+    ParentShowHint = False
+    ShowHint = True
+    Style = csDropDownList
+    TabOrder = 6
+    OnChange = ParameterChange
+  end
+  object edtParameterName: TEdit
+    Left = 200
+    Height = 28
+    Hint = 'The name of the parameter'
+    Top = 184
+    Width = 122
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 7
+    OnChange = ParameterChange
+  end
+  object cbParameterType: TComboBox
+    Left = 326
+    Height = 28
+    Hint = 'The type of the parameter: picked or typed'
+    Top = 184
+    Width = 124
+    DropDownCount = 20
+    ItemHeight = 0
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 8
+    OnChange = ParameterChange
+  end
+  object chkFunction: TCheckBox
+    Left = 110
+    Height = 21
+    Top = 228
+    Width = 140
+    Caption = '&Function, returns'
+    TabOrder = 9
+    OnChange = ValuesChange
+  end
+  object cbReturnType: TComboBox
+    Left = 254
+    Height = 28
+    Hint = 'The return type of the function: picked or typed'
+    Top = 224
+    Width = 196
+    DropDownCount = 20
+    ItemHeight = 0
+    ParentShowHint = False
+    ShowHint = True
+    TabOrder = 10
+    OnChange = ValuesChange
+  end
+  object lblVisibility: TLabel
+    Left = 12
+    Height = 17
+    Top = 268
+    Width = 62
+    Caption = '&Visibility'
+    FocusControl = cbVisibility
+  end
+  object cbVisibility: TComboBox
+    Left = 110
+    Height = 28
+    Top = 262
+    Width = 120
+    ItemHeight = 0
+    Style = csDropDownList
+    TabOrder = 11
+    OnChange = ValuesChange
+  end
+  object chkClassMethod: TCheckBox
+    Left = 244
+    Height = 21
+    Top = 266
+    Width = 110
+    Caption = '&Class method'
+    TabOrder = 12
+    OnChange = ValuesChange
+  end
+  object lblKind: TLabel
+    Left = 366
+    Height = 17
+    Top = 268
+    Width = 30
+    Caption = '&Kind'
+    FocusControl = cbKind
+  end
+  object cbKind: TComboBox
+    Left = 404
+    Height = 28
+    Hint = 'The Delphi kind of the method (Bold.OperationKind)'
+    Top = 262
+    Width = 142
+    ItemHeight = 0
+    ParentShowHint = False
+    ShowHint = True
+    Style = csDropDownList
+    TabOrder = 13
+    OnChange = ValuesChange
+  end
+  object lblMissing: TLabel
+    Left = 12
+    Height = 40
+    Top = 304
+    Width = 534
+    AutoSize = False
+    Caption = ''
+    WordWrap = True
+  end
+  object btnOK: TButton
+    Left = 376
+    Height = 30
+    Top = 358
+    Width = 82
+    Caption = 'OK'
+    Default = True
+    ModalResult = 1
+    TabOrder = 14
+  end
+  object btnCancel: TButton
+    Left = 464
+    Height = 30
+    Top = 358
+    Width = 82
+    Cancel = True
+    Caption = 'Cancel'
+    ModalResult = 2
+    TabOrder = 15
+  end
+end

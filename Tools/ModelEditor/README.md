@@ -7,9 +7,9 @@ classes, for Delphi and Lazarus projects alike, without the Delphi IDE.
 Use it where the Delphi IDE is not at hand: with Lazarus or on Linux. Bold's
 classic model editor (`Source/UMLModel/Editor`) is VCL and runs inside the
 Delphi IDE, through the design package `dclBold`. So far BoldDraft
-edits the classes, their attributes and their associations, with the
-derivations of derived attributes and roles in Bold's OCL editor, and checks
-the model as Bold's model editor does.
+edits the classes, their attributes, their associations and their methods,
+with the derivations of derived attributes and roles in Bold's OCL editor,
+and checks the model as Bold's model editor does.
 
 It follows the pattern of the Invoicing example: a part without user
 interface, and two programs on top of it, an LCL client built with Lazarus and
@@ -153,7 +153,29 @@ in `Source/UMLModel/Editor`. It holds:
   (`feature->filterOnType(UMLOperation)`) with their parameters as Delphi
   writes them, the return type, whether it is a class method and the Delphi
   operation kind, read-only; `ViolationElementKind` tells a client which tab
-  a finding is about.
+  a finding is about. `TModelEditorMethodValues` holds what the method
+  dialog edits: the name, the parameters (`TModelEditorParameterValues`:
+  keyword, name, type), whether it is a function and its return type, the
+  visibility, whether it is a class method and the kind. `MethodValues`,
+  `NewMethodValues` (a name no member of the class has, NewMethod,
+  NewMethod_1 ..., a public procedure of the kind Common),
+  `ApplyMethodValues`, `AddMethod` and `DeleteMethod` work as those of
+  attributes. A method is stored as Bold's model converter stores one: `var`
+  is a parameter of the kind `inout`, `out` one of the kind `out`, `const` the
+  tagged value `Bold.IsConst`, the return type a parameter named `return` of
+  the kind `return`, a class method the owner scope `classifier`, the kind
+  the tagged value `Bold.OperationKind`. Only what differs is set, so a
+  dialog confirmed without an edit does not mark the model modified. A
+  method needs a name, each parameter a name and a type, a function a return
+  type, and the kind one of `GetMethodKinds` (Bold's: Common, Virtual,
+  Override, Dynamic, Abstract); `ModelEditorMethodValuesError` says what is
+  missing, for the message a command raises and for the line above a
+  dialog's OK. `GetMethodTypeNames` gives the types the dialog offers: the
+  common Delphi types and the Delphi names of the classes (`TInvoice`).
+  Bold keeps one data type per name, without regard to case, so a typed
+  `string` becomes the model's `String`. `ModelEditorNewParameter`,
+  `ModelEditorDeleteParameter` and `ModelEditorMoveParameter` change a
+  dialog's list of parameters.
   Show inherited: with `ShowInherited` the three member handles also list the
   members of the superclasses up to the root, the root's first
   (`allFeature->filterOnType(UMLAttribute)`, the roles of each class of
@@ -172,8 +194,8 @@ in `Source/UMLModel/Editor`. It holds:
   Bold's model editor; a deleted class hands its subclasses to its
   superclass; the root class of a boldified model is not deleted. Adding,
   changing and deleting go through these commands, not through the grids;
-- the question before a delete: `DeleteClass`, `DeleteAttribute` and
-  `DeleteAssociation` ask through `OnConfirmDelete` with a question that
+- the question before a delete: `DeleteClass`, `DeleteAttribute`,
+  `DeleteAssociation` and `DeleteMethod` ask through `OnConfirmDelete` with a question that
   names what goes, for an inherited attribute the class that declares it
   ("Delete the attribute Email of the class Customer?"); No deletes
   nothing, and without the event they delete without asking. BoldDraft has
@@ -187,8 +209,9 @@ in `Source/UMLModel/Editor`. It holds:
   line, and `TypeNamesFileFromCommandLine`, the form of `--typenames=<form>`.
 
 A client adds only its controls: the grids bound to the datasets, a menu
-item or button per command, and the dialogs: its class and attribute
-dialogs, the question about unsaved changes and the file dialogs.
+item or button per command, and the dialogs: its class, attribute,
+association and method dialogs, the question about unsaved changes and the
+file dialogs.
 
 ## Settings
 
@@ -237,7 +260,12 @@ rows; Add class and Edit class (or a double click on a class) open the class
 dialog (`fModelEditorClass`), Add attribute and Edit attribute (or a double
 click on an attribute) the attribute dialog (`fModelEditorAttribute`), whose
 type box offers the type names and takes a typed one; OK is enabled while
-the name is not empty. Cancel on Add adds nothing. The project requires the
+the name is not empty. Add method and Edit method (or a double click on a
+method) open the method dialog (`fModelEditorMethod`): a grid lists the
+parameters, the fields under it (keyword, name, a type box that takes a
+typed type) edit the selected one, and Add, Delete, Up and Down change the
+list; OK is enabled while nothing is missing, and the line above it says
+what is. Cancel on Add adds nothing. The project requires the
 Lazarus packages `Bold` and `BoldLCL` (`packages/Lazarus`); `Bold` holds the
 code generator.
 
@@ -255,8 +283,9 @@ and the attributes of the selected class, that the grids are read-only, that
 the commands add, edit (with the dialogs' answers given by the self-test, OK
 or Cancel), delete (No to the question keeps it, Yes deletes), save and
 generate (into a temporary folder; the model
-file is not changed), that the two dialogs, created but not shown, show the
-values and give them back,
+file is not changed), that the dialogs, created but not shown, show the
+values and give them back (the method dialog also adds, moves and deletes a
+parameter, and disables OK for a parameter without a name),
 and that the check lists a class renamed to the name of another, whose
 double click selects the class,
 writes the checks to `bin/BoldDraftLCL.selftest.txt` and exits with the
@@ -271,9 +300,11 @@ class on the three tabs of a `TTabControl`, Bold's FMX grids
 (`TBoldGridFMX`, #140) on the list handles of the shared data module, with a
 column per OCL expression in the form file (the form gives the grids their
 handles when it makes the data module), read-only. A click on a header sorts
-by the column, and the class grid has a filter row. The same two dialogs
-(`fModelEditorClass`, `fModelEditorAttribute`, the type in a `TComboEdit`)
-are opened by the commands or a double click on a cell (`OnCellDblClick`). An
+by the column, and the class grid has a filter row. The same dialogs
+(`fModelEditorClass`, `fModelEditorAttribute`, `fModelEditorAssociation`,
+`fModelEditorMethod`; a type that can be typed in a `TComboEdit`, the
+method dialog's parameters in a read-only `TStringGrid`) are opened by the
+commands or a double click on a cell (`OnCellDblClick`). An
 action per command feeds the File and Model menus and the buttons, with a
 hint each; the boolean columns show `True` and `False`, Bold's long
 representation (`BoldProperties.Representation = 3`). The project defines `BOLD_NO_VCL` and its unit search

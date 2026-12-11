@@ -157,8 +157,11 @@ object dmModelEditor: TdmModelEditor
       end
       item
         BoldProperties.Expression = 
-          'parameter->select(kind <> #return)->collect(name + '#39': '#39' + ty' +
-          'peName)->separate('#39'; '#39')'
+          'parameter->select(kind <> #return)->collect((if kind = #inout ' +
+          'then '#39'var '#39' else if kind = #out then '#39'out '#39' ' +
+          'else if taggedValue['#39'Bold.IsConst'#39'].value = '#39'True'#39' ' +
+          'then '#39'const '#39' else '#39#39' endif endif endif) + name + '#39': '#39' + ' +
+          'typeName)->separate('#39'; '#39')'
         FieldName = 'Parameters'
       end
       item

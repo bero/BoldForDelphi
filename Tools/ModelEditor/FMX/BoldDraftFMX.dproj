@@ -98,6 +98,10 @@
             <Form>frmModelEditorAssociation</Form>
             <FormType>fmx</FormType>
         </DCCReference>
+        <DCCReference Include="fModelEditorMethod.pas">
+            <Form>frmModelEditorMethod</Form>
+            <FormType>fmx</FormType>
+        </DCCReference>
         <DCCReference Include="fModelEditorSettings.pas">
             <Form>frmModelEditorSettings</Form>
             <FormType>fmx</FormType>

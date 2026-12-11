@@ -39,19 +39,21 @@ unit BoldModelEditorData;
   Bold.ReverseDerive, as the IDE's model editor reads it). The Owner column of
   bdsAttributes, bdsRoles and bdsOperations is the class a row belongs to
   (OwnerName), visible only with ShowInherited. bdsOperations shows
-  a method's name, its parameters as Delphi writes them ('AProduct: TProduct;
-  AQuantity: Double'), its return type, whether it is a class method and its
-  Delphi operation kind (Bold.OperationKind: Override, Virtual ...).
+  a method's name, its parameters as Delphi writes them, with const, var or
+  out ('AProduct: TProduct; const AQuantity: Double'), its return type,
+  whether it is a class method and its Delphi operation kind
+  (Bold.OperationKind: Override, Virtual ...).
   Selecting a row in bdsClasses moves lhClasses, and lhAttributes follows,
   as in the Master-Detail demo. The handles get the object space of the
   document's model in Connect, after each New and Open: each model has an
   object space of its own (TBoldModel.SystemHandle).
 
-  Classes and attributes are added, changed and deleted by the commands
-  below, not by the datasets, which are read-only: a client edits a class or
-  an attribute in a dialog of its own, filled from ClassValues or
-  NewClassValues (AttributeValues, NewAttributeValues) and given back to
-  ApplyClassValues or AddClass (ApplyAttributeValues, AddAttribute). A new
+  Classes, attributes, associations and methods are added, changed and
+  deleted by the commands below, not by the datasets, which are read-only:
+  a client edits a class or an attribute in a dialog of its own, filled
+  from ClassValues or NewClassValues (AttributeValues, NewAttributeValues,
+  MethodValues ...) and given back to ApplyClassValues or AddClass
+  (ApplyAttributeValues, AddAttribute, ApplyMethodValues ...). A new
   class needs its namespace, its Bold tagged values and, in a boldified
   model, the root class as its superclass, and a deleted one hands its
   subclasses to its superclass. An association is edited from one of its
@@ -141,6 +143,34 @@ type
     Own: TModelEditorAssociationEndValues;
   end;
 
+  { The keyword before a parameter of a method as Delphi writes it
+    (cModelEditorParameterKeywords): none, const, var or out }
+  TModelEditorParameterKeyword = (pkNone, pkConst, pkVar, pkOut);
+
+  { A parameter in a client's method dialog, a row of its parameter grid }
+  TModelEditorParameterValues = record
+    Keyword: TModelEditorParameterKeyword;
+    Name: string;
+    TypeName: string;
+  end;
+  TModelEditorParameterValuesArray = array of TModelEditorParameterValues;
+
+  { What a client's method dialog shows and edits: the name, the parameters
+    in their order, whether it is a function and its return type, the
+    visibility, whether it is a class method, and its Delphi kind, the
+    tagged value Bold.OperationKind (GetMethodKinds: Common, Virtual,
+    Override, Dynamic, Abstract). Parameters is a dynamic array, which a
+    copy of the record shares. }
+  TModelEditorMethodValues = record
+    Name: string;
+    Parameters: TModelEditorParameterValuesArray;
+    IsFunction: Boolean;
+    ReturnType: string;
+    Visibility: TVisibilityKind;
+    ClassMethod: Boolean;
+    Kind: string;
+  end;
+
   TdmModelEditor = class(TDataModule)
     rhModel: TBoldReferenceHandle;
     lhClasses: TBoldListHandle;
@@ -179,6 +209,8 @@ type
     procedure CheckSuperclass(AClass: TUMLClass; const AName: string);
     procedure SetAttributeValues(AAttribute: TUMLAttribute; const AValues: TModelEditorAttributeValues);
     procedure CheckAssociationValues(const AValues: TModelEditorAssociationValues);
+    procedure CheckMethodValues(const AValues: TModelEditorMethodValues);
+    procedure SetMethodValues(AOperation: TUMLOperation; const AValues: TModelEditorMethodValues);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -307,6 +339,38 @@ type
     { Deletes the association of the selected role, with both its ends,
       when OnConfirmDelete says yes }
     procedure DeleteAssociation;
+    { The values of a method (an operation) for a client's dialog. A
+      parameter's keyword is var for kind inout, out for kind out, const for
+      the tagged value IsConst, as Bold's model converter reads them; the
+      return type is the parameter of kind return. A method without a kind
+      has Common, as Bold reads it. }
+    function MethodValues(AOperation: TUMLOperation): TModelEditorMethodValues;
+    { The values a new method of the selected class gets: a name no feature
+      of the class has (NewMethod ...), a public procedure without
+      parameters, not a class method, of the kind Common }
+    function NewMethodValues: TModelEditorMethodValues;
+    { Gives a method the values of a client's dialog. A method and each of
+      its parameters need a name, a parameter a type, a function a return
+      type, and the kind must be one of GetMethodKinds; a refused value
+      changes nothing. The parameters of the method take the dialog's in
+      their order, so that values given back unchanged are no change. }
+    procedure ApplyMethodValues(AOperation: TUMLOperation; const AValues: TModelEditorMethodValues);
+    { A new method of the selected class with the values of a client's
+      dialog, selected in bdsOperations. Without values: NewMethodValues. }
+    function AddMethod(const AValues: TModelEditorMethodValues): TUMLOperation; overload;
+    function AddMethod: TUMLOperation; overload;
+    { Deletes the selected method, when OnConfirmDelete says yes. With
+      ShowInherited it can be one of a superclass: the question names the
+      class that declares it. }
+    procedure DeleteMethod;
+    { The types a client's method dialog offers for a parameter and for the
+      return type, sorted: the Delphi names of the model's classes (TInvoice
+      ...) and the Delphi types String, Integer, Int64, Boolean, Double,
+      Currency, TDateTime and Variant. A type that is not among them can
+      still be typed. }
+    procedure GetMethodTypeNames(AList: TStrings);
+    { The kinds of a method, as Bold's model editor lists them }
+    procedure GetMethodKinds(AList: TStrings);
     { The context in which Bold's OCL editor checks a derivation or a
       constraint of the class AClassName, or of one of its members: the class
       in the document's SystemTypeInfo. nil when the model has no such class.
@@ -339,6 +403,9 @@ type
     function CanAddAssociation: Boolean;
     function CanEditRole: Boolean;
     function CanDeleteAssociation: Boolean;
+    function CanAddMethod: Boolean;
+    function CanEditMethod: Boolean;
+    function CanDeleteMethod: Boolean;
 
     { The consistency check (TBoldModelDocument.Validate): its findings are
       the rows of bdsViolations; the highest severity is returned }
@@ -376,15 +443,18 @@ type
     { Set by the client: its question and its save dialog }
     property OnAskSave: TModelEditorAskSaveEvent read FOnAskSave write FOnAskSave;
     property OnChooseSaveFile: TModelEditorChooseFileEvent read FOnChooseSaveFile write FOnChooseSaveFile;
-    { Set by the client: its yes or no question before a class, an attribute
-      or an association is deleted, which names what is deleted (BoldDraft
-      has no undo). No deletes nothing. Without it they are deleted without
-      a question. }
+    { Set by the client: its yes or no question before a class, an
+      attribute, an association or a method is deleted, which names what is
+      deleted (BoldDraft has no undo). No deletes nothing. Without it they
+      are deleted without a question. }
     property OnConfirmDelete: TModelEditorConfirmEvent read FOnConfirmDelete write FOnConfirmDelete;
   end;
 
 const
   cModelEditorTitle = 'BoldDraft';
+  { What a client's method dialog shows for a keyword and a visibility }
+  cModelEditorParameterKeywords: array[TModelEditorParameterKeyword] of string = ('', 'const', 'var', 'out');
+  cModelEditorVisibilities: array[TVisibilityKind] of string = ('private', 'protected', 'public');
 
 resourcestring
   sBoldTypeNames = 'Bold''s type names';
@@ -404,14 +474,32 @@ function ModelEditorExpressionText(const AEdited, AOriginal: string): string;
   AMemberName: it is derived in Delphi code, by the method the code generator
   declares for it (TMoldMember.ManuallyDerived) }
 function ModelEditorDerivedInCodeNote(const AMemberName: string): string;
+{ What the values of a method lack for TdmModelEditor.ApplyMethodValues and
+  AddMethod, as the message they raise then: a name, the name or the type of
+  a parameter, the return type of a function, a kind Bold has; empty when
+  they lack nothing. A client's method dialog enables OK by it and shows
+  it. }
+function ModelEditorMethodValuesError(const AValues: TModelEditorMethodValues): string;
+{ The parameters of a client's method dialog: a new one has no keyword, a
+  name no parameter of AParameters has (NewParameter, NewParameter_1 ...) and
+  the type String, as Bold's model editor gives a new parameter and a new
+  attribute. ModelEditorMoveParameter moves the parameter AIndex one place up
+  (ADelta -1) or down (1) and returns the index it has then, AIndex when it
+  cannot move. }
+function ModelEditorNewParameter(const AParameters: TModelEditorParameterValuesArray): TModelEditorParameterValues;
+procedure ModelEditorDeleteParameter(var AParameters: TModelEditorParameterValuesArray; AIndex: Integer);
+function ModelEditorMoveParameter(var AParameters: TModelEditorParameterValuesArray; AIndex, ADelta: Integer): Integer;
 
 implementation
 
 uses
+  BoldDefs,
   BoldSystem,
   BoldSystemRT,
   BoldQueue,
   BoldDefaultTaggedValues,
+  BoldTaggedValueSupport,
+  BoldNameExpander,
   BoldTypeNameDictionary,
   BoldUMLModelSupport;
 
@@ -440,6 +528,12 @@ resourcestring
   sDeleteClass = 'Delete the class %s?';
   sDeleteAttribute = 'Delete the attribute %s of the class %s?';
   sDeleteAssociation = 'Delete the association %s between %s and %s?';
+  sMethodNeedsAName = 'A method needs a name';
+  sParameterNeedsAName = 'Parameter %d of the method %s needs a name';
+  sParameterNeedsAType = 'The parameter %s of the method %s needs a type';
+  sFunctionNeedsAReturnType = 'The function %s needs a return type';
+  sNotAMethodKind = 'The kind of a method is one of %s, not "%s"';
+  sDeleteMethod = 'Delete the method %s of the class %s?';
 
 const
   cNewClassName = 'NewClass';
@@ -448,6 +542,20 @@ const
   cNewAssociationName = 'NewAssociation';
   cNewRoleMultiplicity = '0..*';
   cNewOwnRoleMultiplicity = '0..1';
+  cNewMethodName = 'NewMethod';
+  cNewParameterName = 'NewParameter';
+  cNewParameterType = 'String';
+  // The name Bold's model converter gives the parameter of kind return
+  cReturnParameterName = 'return';
+  // The tagged value Bold.IsClassMethod, which a .bld file may hold besides
+  // the class method flag (Bold's Rose link wrote it); kept in step with it
+  cIsClassMethodTag = 'IsClassMethod';
+  // The Delphi types a client's method dialog offers besides the classes
+  cMethodDelphiTypes: array[0..7] of string = ('String', 'Integer', 'Int64', 'Boolean', 'Double', 'Currency',
+    'TDateTime', 'Variant');
+  // The kind of a parameter for each keyword, as Bold's model converter
+  // reads it: const is kind in with the tagged value IsConst
+  cParameterKinds: array[TModelEditorParameterKeyword] of TBoldParameterDirectionKind = (pdIn, pdIn, pdInout, pdOut);
   // The expressions of the member handles: the selected class's own members
   // (as in the .dfm), and with ShowInherited also those of its superclasses,
   // the root's first. allFeature is the superclasses' allFeature, then the
@@ -526,6 +634,51 @@ begin
     Result := '';
 end;
 
+function BooleanText(AValue: Boolean): string;
+begin
+  if AValue then
+    Result := TV_TRUE
+  else
+    Result := TV_FALSE;
+end;
+
+{ The keyword of a parameter that is not the return type }
+function ParameterKeyword(AParameter: TUMLParameter): TModelEditorParameterKeyword;
+begin
+  case AParameter.kind of
+    pdInout: Result := pkVar;
+    pdOut: Result := pkOut;
+  else
+    if SameText(AParameter.GetBoldTV(TAG_ISCONST), TV_TRUE) then
+      Result := pkConst
+    else
+      Result := pkNone;
+  end;
+end;
+
+{ Gives a parameter the values of a row of a client's parameter grid; only
+  what differs is set, so that values given back unchanged are no change }
+procedure SetParameterValues(AParameter: TUMLParameter; const AValues: TModelEditorParameterValues);
+begin
+  if AParameter.name <> AValues.Name then
+    AParameter.name := AValues.Name;
+  if AParameter.typeName <> AValues.TypeName then
+    AParameter.typeName := AValues.TypeName;
+  if AParameter.kind <> cParameterKinds[AValues.Keyword] then
+    AParameter.kind := cParameterKinds[AValues.Keyword];
+  if SameText(AParameter.GetBoldTV(TAG_ISCONST), TV_TRUE) <> (AValues.Keyword = pkConst) then
+    AParameter.SetBoldTV(TAG_ISCONST, BooleanText(AValues.Keyword = pkConst));
+end;
+
+{ A new parameter of AOperation, after its others, as Bold's model editor
+  makes one }
+function NewParameter(AOperation: TUMLOperation): TUMLParameter;
+begin
+  Result := TUMLParameter.Create(AOperation.BoldSystem);
+  TBoldUMLSupport.EnsureBoldTaggedValues(Result);
+  Result.behavioralFeature := AOperation;
+end;
+
 function ModelFileFromCommandLine: string;
 var
   i: Integer;
@@ -551,6 +704,75 @@ begin
     Result := AOriginal
   else
     Result := AEdited;
+end;
+
+function ModelEditorMethodValuesError(const AValues: TModelEditorMethodValues): string;
+var
+  Kinds: TStringList;
+  i: Integer;
+begin
+  if Trim(AValues.Name) = '' then
+    Exit(sMethodNeedsAName);
+  for i := 0 to High(AValues.Parameters) do
+  begin
+    if Trim(AValues.Parameters[i].Name) = '' then
+      Exit(Format(sParameterNeedsAName, [i + 1, AValues.Name]));
+    if Trim(AValues.Parameters[i].TypeName) = '' then
+      Exit(Format(sParameterNeedsAType, [AValues.Parameters[i].Name, AValues.Name]));
+  end;
+  if AValues.IsFunction and (Trim(AValues.ReturnType) = '') then
+    Exit(Format(sFunctionNeedsAReturnType, [AValues.Name]));
+  Kinds := TStringList.Create;
+  try
+    Kinds.CaseSensitive := True;
+    TBoldTaggedValueSupport.AddDelphiFunctionTypes(Kinds);
+    if Kinds.IndexOf(AValues.Kind) < 0 then
+      Exit(Format(sNotAMethodKind, [StringReplace(Kinds.CommaText, ',', ', ', [rfReplaceAll]), AValues.Kind]));
+  finally
+    Kinds.Free;
+  end;
+  Result := '';
+end;
+
+function ModelEditorNewParameter(const AParameters: TModelEditorParameterValuesArray): TModelEditorParameterValues;
+var
+  Taken: TStringList;
+  i: Integer;
+begin
+  Taken := TStringList.Create;
+  try
+    Taken.CaseSensitive := False;
+    for i := 0 to High(AParameters) do
+      Taken.Add(AParameters[i].Name);
+    Result.Name := UniqueName(cNewParameterName, Taken);
+  finally
+    Taken.Free;
+  end;
+  Result.Keyword := pkNone;
+  Result.TypeName := cNewParameterType;
+end;
+
+procedure ModelEditorDeleteParameter(var AParameters: TModelEditorParameterValuesArray; AIndex: Integer);
+var
+  i: Integer;
+begin
+  if (AIndex < 0) or (AIndex > High(AParameters)) then
+    Exit;
+  for i := AIndex to High(AParameters) - 1 do
+    AParameters[i] := AParameters[i + 1];
+  SetLength(AParameters, Length(AParameters) - 1);
+end;
+
+function ModelEditorMoveParameter(var AParameters: TModelEditorParameterValuesArray; AIndex, ADelta: Integer): Integer;
+var
+  Parameter: TModelEditorParameterValues;
+begin
+  Result := AIndex + ADelta;
+  if (AIndex < 0) or (AIndex > High(AParameters)) or (Result < 0) or (Result > High(AParameters)) then
+    Exit(AIndex);
+  Parameter := AParameters[AIndex];
+  AParameters[AIndex] := AParameters[Result];
+  AParameters[Result] := Parameter;
 end;
 
 function TypeNamesFileFromCommandLine: string;
@@ -1125,6 +1347,21 @@ begin
   Result := CurrentRole <> nil;
 end;
 
+function TdmModelEditor.CanAddMethod: Boolean;
+begin
+  Result := CurrentClass <> nil;
+end;
+
+function TdmModelEditor.CanEditMethod: Boolean;
+begin
+  Result := CurrentOperation <> nil;
+end;
+
+function TdmModelEditor.CanDeleteMethod: Boolean;
+begin
+  Result := CurrentOperation <> nil;
+end;
+
 function TdmModelEditor.ConfirmDelete(const AQuestion: string): Boolean;
 begin
   Result := not Assigned(FOnConfirmDelete) or FOnConfirmDelete(AQuestion);
@@ -1426,6 +1663,212 @@ begin
     Association.connection[i].Delete;
   Association.Delete;
   Refresh;
+end;
+
+function TdmModelEditor.MethodValues(AOperation: TUMLOperation): TModelEditorMethodValues;
+var
+  Parameter: TUMLParameter;
+  i, Count: Integer;
+begin
+  Result.Name := AOperation.name;
+  Result.IsFunction := False;
+  Result.ReturnType := '';
+  SetLength(Result.Parameters, AOperation.parameter.Count);
+  Count := 0;
+  for i := 0 to AOperation.parameter.Count - 1 do
+  begin
+    Parameter := AOperation.parameter[i];
+    if Parameter.kind = pdReturn then
+    begin
+      // The first one, as Bold's model converter takes it
+      if not Result.IsFunction then
+        Result.ReturnType := Parameter.typeName;
+      Result.IsFunction := True;
+    end
+    else
+    begin
+      Result.Parameters[Count].Keyword := ParameterKeyword(Parameter);
+      Result.Parameters[Count].Name := Parameter.name;
+      Result.Parameters[Count].TypeName := Parameter.typeName;
+      Inc(Count);
+    end;
+  end;
+  SetLength(Result.Parameters, Count);
+  Result.Visibility := AOperation.visibility;
+  Result.ClassMethod := AOperation.ownerScope = skClassifier;
+  Result.Kind := TBoldTaggedValueSupport.DelphiFunctionTypeToString(
+    TBoldTaggedValueSupport.StringToDelphiFunctionType(AOperation.GetBoldTV(TAG_DELPHIOPERATIONKIND)));
+end;
+
+function TdmModelEditor.NewMethodValues: TModelEditorMethodValues;
+var
+  AClass: TUMLClass;
+  Taken: TStringList;
+  i: Integer;
+begin
+  AClass := RequiredClass;
+  Taken := TStringList.Create;
+  try
+    Taken.CaseSensitive := False;
+    for i := 0 to AClass.feature.Count - 1 do
+      Taken.Add(AClass.feature[i].name);
+    Result.Name := UniqueName(cNewMethodName, Taken);
+  finally
+    Taken.Free;
+  end;
+  SetLength(Result.Parameters, 0);
+  Result.IsFunction := False;
+  Result.ReturnType := '';
+  Result.Visibility := vkPublic;
+  Result.ClassMethod := False;
+  Result.Kind := TBoldTaggedValueSupport.DelphiFunctionTypeToString(dfNormal);
+end;
+
+procedure TdmModelEditor.CheckMethodValues(const AValues: TModelEditorMethodValues);
+var
+  Error: string;
+begin
+  Error := ModelEditorMethodValuesError(AValues);
+  if Error <> '' then
+    raise EBoldModelEditor.Create(Error);
+end;
+
+procedure TdmModelEditor.SetMethodValues(AOperation: TUMLOperation; const AValues: TModelEditorMethodValues);
+var
+  Parameters: TList;
+  ReturnParameter: TUMLParameter;
+  i: Integer;
+begin
+  if AOperation.name <> AValues.Name then
+    AOperation.name := AValues.Name;
+  // The parameters keep their place: the first ones take the dialog's
+  // first rows, extra ones are deleted, missing ones added
+  Parameters := TList.Create;
+  try
+    ReturnParameter := nil;
+    for i := 0 to AOperation.parameter.Count - 1 do
+      if AOperation.parameter[i].kind <> pdReturn then
+        Parameters.Add(AOperation.parameter[i])
+      else if not Assigned(ReturnParameter) then
+        ReturnParameter := AOperation.parameter[i];
+    for i := 0 to High(AValues.Parameters) do
+      if i < Parameters.Count then
+        SetParameterValues(TUMLParameter(Parameters[i]), AValues.Parameters[i])
+      else
+        SetParameterValues(NewParameter(AOperation), AValues.Parameters[i]);
+    for i := Parameters.Count - 1 downto Length(AValues.Parameters) do
+      TUMLParameter(Parameters[i]).Delete;
+  finally
+    Parameters.Free;
+  end;
+  if AValues.IsFunction then
+  begin
+    if not Assigned(ReturnParameter) then
+    begin
+      ReturnParameter := NewParameter(AOperation);
+      ReturnParameter.name := cReturnParameterName;
+      ReturnParameter.kind := pdReturn;
+    end;
+    if ReturnParameter.typeName <> AValues.ReturnType then
+      ReturnParameter.typeName := AValues.ReturnType;
+  end
+  else if Assigned(ReturnParameter) then
+    ReturnParameter.Delete;
+  if AOperation.visibility <> AValues.Visibility then
+    AOperation.visibility := AValues.Visibility;
+  if (AOperation.ownerScope = skClassifier) <> AValues.ClassMethod then
+  begin
+    if AValues.ClassMethod then
+      AOperation.ownerScope := skClassifier
+    else
+      AOperation.ownerScope := skInstance;
+  end;
+  if Assigned(AOperation.taggedValue[BOLDTVPREFIX + cIsClassMethodTag]) and
+    (SameText(AOperation.GetBoldTV(cIsClassMethodTag), TV_TRUE) <> AValues.ClassMethod) then
+    AOperation.SetBoldTV(cIsClassMethodTag, BooleanText(AValues.ClassMethod));
+  // A method without a kind is Common, as Bold reads it
+  if TBoldTaggedValueSupport.StringToDelphiFunctionType(AOperation.GetBoldTV(TAG_DELPHIOPERATIONKIND)) <>
+    TBoldTaggedValueSupport.StringToDelphiFunctionType(AValues.Kind) then
+    AOperation.SetBoldTV(TAG_DELPHIOPERATIONKIND, AValues.Kind);
+end;
+
+procedure TdmModelEditor.ApplyMethodValues(AOperation: TUMLOperation; const AValues: TModelEditorMethodValues);
+begin
+  // Checked before anything changes, so a refused value changes nothing
+  CheckMethodValues(AValues);
+  SetMethodValues(AOperation, AValues);
+  Refresh;
+end;
+
+function TdmModelEditor.AddMethod(const AValues: TModelEditorMethodValues): TUMLOperation;
+var
+  AClass: TUMLClass;
+begin
+  CheckMethodValues(AValues);
+  PostEdits;
+  AClass := RequiredClass;
+  // As Bold's model editor makes a new operation
+  Result := TUMLOperation.Create(AClass.BoldSystem);
+  TBoldUMLSupport.EnsureBoldTaggedValues(Result);
+  Result.owner := AClass;
+  SetMethodValues(Result, AValues);
+  SelectOperation(Result);
+end;
+
+function TdmModelEditor.AddMethod: TUMLOperation;
+begin
+  Result := AddMethod(NewMethodValues);
+end;
+
+procedure TdmModelEditor.DeleteMethod;
+var
+  Operation: TUMLOperation;
+  i: Integer;
+begin
+  Operation := CurrentOperation;
+  if not Assigned(Operation) then
+    Exit;
+  if not ConfirmDelete(Format(sDeleteMethod, [Operation.name, OwnerName(Operation)])) then
+    Exit;
+  CancelEdits;
+  for i := Operation.parameter.Count - 1 downto 0 do
+    Operation.parameter[i].Delete;
+  Operation.Delete;
+  Refresh;
+end;
+
+procedure TdmModelEditor.GetMethodTypeNames(AList: TStrings);
+var
+  Model: TUMLModel;
+  Conversion: TBoldNationalCharConversion;
+  Names: TStringList;
+  i: Integer;
+begin
+  Model := FDocument.UMLModel;
+  Names := TStringList.Create;
+  try
+    Names.Sorted := True;
+    Names.Duplicates := dupIgnore;
+    Names.CaseSensitive := False;
+    for i := Low(cMethodDelphiTypes) to High(cMethodDelphiTypes) do
+      Names.Add(cMethodDelphiTypes[i]);
+    // The Delphi name of a class as the code generator writes it
+    // (TMoldElement.ExpandedDelphiName)
+    Conversion := TBoldTaggedValueSupport.StringToNationalCharConversion(Model.GetBoldTV(TAG_NATIONALCHARCONVERSION));
+    for i := 0 to Model.Classes.Count - 1 do
+      if Model.Classes[i].name <> '' then
+        Names.Add(BoldExpandName(Model.Classes[i].GetBoldTV(TAG_DELPHINAME), Model.Classes[i].name, xtDelphi, -1,
+          Conversion));
+    AList.Assign(Names);
+  finally
+    Names.Free;
+  end;
+end;
+
+procedure TdmModelEditor.GetMethodKinds(AList: TStrings);
+begin
+  AList.Clear;
+  TBoldTaggedValueSupport.AddDelphiFunctionTypes(AList);
 end;
 
 function TdmModelEditor.OclContext(const AClassName: string): TBoldElementTypeInfo;

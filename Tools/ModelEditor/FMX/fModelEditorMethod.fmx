@@ -1,0 +1,238 @@
+object frmModelEditorMethod: TfrmModelEditorMethod
+  Left = 0
+  Top = 0
+  BorderStyle = Single
+  Caption = 'Method'
+  ClientHeight = 400
+  ClientWidth = 560
+  Position = OwnerFormCenter
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  DesignerMasterStyle = 0
+  object lblName: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 16.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Name'
+  end
+  object edtName: TEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 0
+    Position.X = 110.000000000000000000
+    Position.Y = 12.000000000000000000
+    Size.Width = 436.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    OnChangeTracking = ValuesChange
+  end
+  object lblParameters: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 50.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Parameters'
+  end
+  object grdParameters: TStringGrid
+    CanFocus = True
+    ClipChildren = True
+    Position.X = 110.000000000000000000
+    Position.Y = 46.000000000000000000
+    Size.Width = 340.000000000000000000
+    Size.Height = 130.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    ReadOnly = True
+    RowCount = 0
+    Options = [ColumnResize, ColLines, RowLines, RowSelect, AlwaysShowSelection, Tabs, Header, AutoDisplacement]
+    OnSelChanged = grdParametersSelChanged
+    object colParameterKeyword: TStringColumn
+      Header = 'Keyword'
+      Size.Width = 70.000000000000000000
+    end
+    object colParameterName: TStringColumn
+      Header = 'Name'
+      Size.Width = 130.000000000000000000
+    end
+    object colParameterType: TStringColumn
+      Header = 'Type'
+      Size.Width = 130.000000000000000000
+    end
+  end
+  object btnAddParameter: TButton
+    Position.X = 456.000000000000000000
+    Position.Y = 46.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 2
+    Text = 'Add'
+    OnClick = btnAddParameterClick
+  end
+  object btnDeleteParameter: TButton
+    Position.X = 456.000000000000000000
+    Position.Y = 80.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+    Text = 'Delete'
+    OnClick = btnDeleteParameterClick
+  end
+  object btnUpParameter: TButton
+    Position.X = 456.000000000000000000
+    Position.Y = 114.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    Text = 'Up'
+    OnClick = btnUpParameterClick
+  end
+  object btnDownParameter: TButton
+    Position.X = 456.000000000000000000
+    Position.Y = 148.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 5
+    Text = 'Down'
+    OnClick = btnDownParameterClick
+  end
+  object lblParameter: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 190.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Parameter'
+  end
+  object cbKeyword: TComboBox
+    Position.X = 110.000000000000000000
+    Position.Y = 184.000000000000000000
+    Size.Width = 86.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 6
+    OnChange = ParameterChange
+  end
+  object edtParameterName: TEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 7
+    Position.X = 200.000000000000000000
+    Position.Y = 184.000000000000000000
+    Size.Width = 122.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    OnChangeTracking = ParameterChange
+  end
+  object cbParameterType: TComboEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 8
+    Position.X = 326.000000000000000000
+    Position.Y = 184.000000000000000000
+    Size.Width = 124.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    OnChange = ParameterChange
+    OnChangeTracking = ParameterChange
+  end
+  object chkFunction: TCheckBox
+    Position.X = 110.000000000000000000
+    Position.Y = 228.000000000000000000
+    Size.Width = 140.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 9
+    Text = 'Function, returns'
+    OnChange = ValuesChange
+  end
+  object cbReturnType: TComboEdit
+    Touch.InteractiveGestures = [LongTap, DoubleTap]
+    TabOrder = 10
+    Position.X = 254.000000000000000000
+    Position.Y = 224.000000000000000000
+    Size.Width = 196.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    OnChange = ValuesChange
+    OnChangeTracking = ValuesChange
+  end
+  object lblVisibility: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 266.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Visibility'
+  end
+  object cbVisibility: TComboBox
+    Position.X = 110.000000000000000000
+    Position.Y = 262.000000000000000000
+    Size.Width = 120.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 11
+    OnChange = ValuesChange
+  end
+  object chkClassMethod: TCheckBox
+    Position.X = 244.000000000000000000
+    Position.Y = 265.000000000000000000
+    Size.Width = 110.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 12
+    Text = 'Class method'
+    OnChange = ValuesChange
+  end
+  object lblKind: TLabel
+    Position.X = 366.000000000000000000
+    Position.Y = 266.000000000000000000
+    Size.Width = 36.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Kind'
+  end
+  object cbKind: TComboBox
+    Position.X = 404.000000000000000000
+    Position.Y = 262.000000000000000000
+    Size.Width = 142.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 13
+    OnChange = ValuesChange
+  end
+  object lblMissing: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 304.000000000000000000
+    Size.Width = 534.000000000000000000
+    Size.Height = 40.000000000000000000
+    Size.PlatformDefault = False
+    TextSettings.WordWrap = True
+  end
+  object btnOK: TButton
+    Default = True
+    ModalResult = 1
+    Position.X = 376.000000000000000000
+    Position.Y = 358.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 14
+    Text = 'OK'
+  end
+  object btnCancel: TButton
+    Cancel = True
+    ModalResult = 2
+    Position.X = 464.000000000000000000
+    Position.Y = 358.000000000000000000
+    Size.Width = 82.000000000000000000
+    Size.Height = 28.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 15
+    Text = 'Cancel'
+  end
+end

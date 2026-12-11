@@ -52,6 +52,17 @@ type
     procedure AddAnAssociationToAnUnknownClass;
     // Selects the attribute AName of the selected class in bdsAttributes
     function SelectAttributeNamed(const AName: string): TUMLAttribute;
+    // Selects the method AName of the selected class in bdsOperations
+    function SelectMethodNamed(const AName: string): TUMLOperation;
+    // For WillRaise: the selected method given an empty name, a parameter
+    // without a name or a type, no return type as a function, a kind Bold
+    // does not have; a new method without a name
+    procedure ApplyAnEmptyMethodName;
+    procedure ApplyAParameterWithoutAName;
+    procedure ApplyAParameterWithoutAType;
+    procedure ApplyAFunctionWithoutAReturnType;
+    procedure ApplyAnUnknownMethodKind;
+    procedure AddAMethodWithoutAName;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -156,6 +167,22 @@ type
     procedure TestSelectingAClassShowsItsMethods;
     procedure TestTheMethodsAreReadOnly;
     procedure TestSelectViolationElementSelectsTheOperation;
+    // Methods are added, changed and deleted through the values of a
+    // client's dialog (#143): the parameters with their keyword, a
+    // function's return type, the visibility, class method and Delphi kind
+    procedure TestMethodValues;
+    procedure TestNewMethodValues;
+    procedure TestAddMethodWithTheValuesOfADialog;
+    procedure TestApplyMethodValuesChangesTheParameters;
+    procedure TestUnchangedMethodValuesAreNoChange;
+    procedure TestAMethodNeedsANameAndItsParametersToo;
+    procedure TestDeleteMethodAsksFirstAndNamesItsClass;
+    procedure TestTheTypesOfTheMethodDialog;
+    procedure TestAnAddedMethodIsSavedAndGenerated;
+    procedure TestWhatCanBeDoneWithMethods;
+    // What a client's method dialog does with its parameters, and why its
+    // OK is disabled
+    procedure TestTheParametersOfTheMethodDialog;
     // Show inherited: the members of the superclasses too, with the class
     // each belongs to in the Owner column
     procedure TestShowInheritedShowsTheMembersOfTheSuperclasses;
@@ -1658,6 +1685,429 @@ begin
   Assert.AreEqual(Ord(ekOperation), Ord(FData.ViolationElementKind), 'a finding about an operation');
   Assert.AreEqual('Invoice', FData.CurrentClass.name, 'in its class');
   Assert.AreSame(Operation, FData.CurrentOperation, 'the operation the finding is about');
+end;
+
+function MethodParameter(AKeyword: TModelEditorParameterKeyword; const AName, ATypeName: string): TModelEditorParameterValues;
+begin
+  Result.Keyword := AKeyword;
+  Result.Name := AName;
+  Result.TypeName := ATypeName;
+end;
+
+{ The parameters of a method's values as Delphi writes them }
+function ParametersText(const AValues: TModelEditorMethodValues): string;
+var
+  i: Integer;
+begin
+  Result := '';
+  for i := 0 to High(AValues.Parameters) do
+  begin
+    if i > 0 then
+      Result := Result + '; ';
+    if AValues.Parameters[i].Keyword <> pkNone then
+      Result := Result + cModelEditorParameterKeywords[AValues.Parameters[i].Keyword] + ' ';
+    Result := Result + AValues.Parameters[i].Name + ': ' + AValues.Parameters[i].TypeName;
+  end;
+end;
+
+{ The parameter of kind return of AOperation; nil for a procedure }
+function ReturnParameter(AOperation: TUMLOperation): TUMLParameter;
+var
+  i: Integer;
+begin
+  for i := 0 to AOperation.parameter.Count - 1 do
+    if AOperation.parameter[i].kind = pdReturn then
+      Exit(AOperation.parameter[i]);
+  Result := nil;
+end;
+
+function TTestBoldModelEditorData.SelectMethodNamed(const AName: string): TUMLOperation;
+begin
+  Assert.IsNotNull(FData.CurrentClass, 'a class is selected');
+  Result := FeatureNamed(FData.CurrentClass, AName) as TUMLOperation;
+  Assert.IsNotNull(Result, 'the method ' + AName);
+  Assert.IsTrue(FData.SelectOperation(Result), 'the method ' + AName + ' is selected');
+end;
+
+procedure TTestBoldModelEditorData.TestMethodValues;
+var
+  Values: TModelEditorMethodValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Values := FData.MethodValues(SelectMethodNamed('AddLine'));
+  Assert.AreEqual('AddLine', Values.Name, 'the name');
+  Assert.AreEqual(2, Integer(Length(Values.Parameters)), 'two parameters');
+  Assert.AreEqual('AProduct', Values.Parameters[0].Name, 'the first one');
+  Assert.AreEqual('TProduct', Values.Parameters[0].TypeName, 'its type');
+  Assert.AreEqual(Ord(pkNone), Ord(Values.Parameters[0].Keyword), 'no keyword');
+  Assert.AreEqual('AQuantity', Values.Parameters[1].Name, 'the second one');
+  Assert.AreEqual('Double', Values.Parameters[1].TypeName, 'its type');
+  Assert.IsTrue(Values.IsFunction, 'a function');
+  Assert.AreEqual('TInvoiceLine', Values.ReturnType, 'its return type');
+  Assert.AreEqual(Ord(vkPublic), Ord(Values.Visibility), 'public');
+  Assert.IsFalse(Values.ClassMethod, 'not a class method');
+  Assert.AreEqual('Common', Values.Kind, 'no kind in the file reads as Common');
+  Values := FData.MethodValues(SelectMethodNamed('CompleteCreate'));
+  Assert.AreEqual(0, Integer(Length(Values.Parameters)), 'no parameters');
+  Assert.IsFalse(Values.IsFunction, 'a procedure');
+  Assert.AreEqual('', Values.ReturnType, 'no return type');
+  Assert.AreEqual('Override', Values.Kind, 'it overrides Bold''s');
+  SelectClassNamed('CompanySettings');
+  Values := FData.MethodValues(SelectMethodNamed('Instance'));
+  Assert.IsTrue(Values.ClassMethod, 'a class method');
+  Assert.AreEqual('ASystem: TBoldSystem', ParametersText(Values), 'its parameter');
+end;
+
+procedure TTestBoldModelEditorData.TestNewMethodValues;
+var
+  Values: TModelEditorMethodValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Values := FData.NewMethodValues;
+  Assert.AreEqual('NewMethod', Values.Name, 'a name no member of Invoice has');
+  Assert.AreEqual(0, Integer(Length(Values.Parameters)), 'no parameters');
+  Assert.IsFalse(Values.IsFunction, 'a procedure');
+  Assert.AreEqual('', Values.ReturnType, 'no return type');
+  Assert.AreEqual(Ord(vkPublic), Ord(Values.Visibility), 'public');
+  Assert.IsFalse(Values.ClassMethod, 'not a class method');
+  Assert.AreEqual('Common', Values.Kind, 'Common');
+  FData.AddMethod;
+  Assert.AreEqual('NewMethod', FData.CurrentOperation.name, 'added with these values');
+  Assert.AreEqual('NewMethod_1', FData.NewMethodValues.Name, 'the next one is numbered');
+end;
+
+procedure TTestBoldModelEditorData.TestAddMethodWithTheValuesOfADialog;
+var
+  Values: TModelEditorMethodValues;
+  Operation: TUMLOperation;
+  Count: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Count := FData.bdsOperations.RecordCount;
+  Values := FData.NewMethodValues;
+  Values.Name := 'Total';
+  SetLength(Values.Parameters, 4);
+  Values.Parameters[0] := MethodParameter(pkConst, 'AVatRate', 'Double');
+  Values.Parameters[1] := MethodParameter(pkVar, 'ACount', 'Integer');
+  Values.Parameters[2] := MethodParameter(pkOut, 'AText', 'String');
+  Values.Parameters[3] := MethodParameter(pkNone, 'ACustomer', 'TCustomer');
+  Values.IsFunction := True;
+  Values.ReturnType := 'Currency';
+  Values.Visibility := vkProtected;
+  Values.ClassMethod := True;
+  Values.Kind := 'Virtual';
+  Operation := FData.AddMethod(Values);
+  Assert.AreEqual(Count + 1, FData.bdsOperations.RecordCount, 'a row more');
+  Assert.AreSame(Operation, FData.CurrentOperation, 'the new method is selected');
+  Assert.AreEqual('Invoice', FData.OwnerName(Operation), 'a method of the selected class');
+  Assert.AreEqual('const AVatRate: Double; var ACount: Integer; out AText: String; ACustomer: TCustomer',
+    FData.bdsOperations.FieldByName('Parameters').AsString, 'the grid shows the parameters as Delphi writes them');
+  Assert.AreEqual('Currency', FData.bdsOperations.FieldByName('ReturnType').AsString, 'and the return type');
+  Assert.IsTrue(FData.bdsOperations.FieldByName('ClassMethod').AsBoolean, 'a class method');
+  Assert.AreEqual('Virtual', FData.bdsOperations.FieldByName('Kind').AsString, 'and the kind');
+  // In the model as Bold's model converter reads it: var is inout, out is
+  // out, const is the tagged value IsConst, the return type a parameter of
+  // kind return
+  Assert.AreEqual(5, Operation.parameter.Count, 'four parameters and the return type');
+  Assert.AreEqual('True', Operation.parameter[0].GetBoldTV('IsConst'), 'const');
+  Assert.AreEqual(Ord(pdIn), Ord(Operation.parameter[0].kind), 'const is in');
+  Assert.AreEqual(Ord(pdInout), Ord(Operation.parameter[1].kind), 'var is inout');
+  Assert.AreEqual(Ord(pdOut), Ord(Operation.parameter[2].kind), 'out');
+  Assert.AreEqual('False', Operation.parameter[3].GetBoldTV('IsConst'), 'no keyword is not const');
+  Assert.IsNotNull(ReturnParameter(Operation), 'a function');
+  Assert.AreEqual('Currency', ReturnParameter(Operation).typeName, 'of the return type');
+  Assert.AreEqual(Ord(vkProtected), Ord(Operation.visibility), 'protected');
+  Assert.AreEqual(Ord(skClassifier), Ord(Operation.ownerScope), 'a class method');
+  // And the dialog gets them back
+  Values := FData.MethodValues(Operation);
+  Assert.AreEqual('const AVatRate: Double; var ACount: Integer; out AText: String; ACustomer: TCustomer',
+    ParametersText(Values), 'the parameters with their keywords');
+  Assert.IsTrue(Values.IsFunction, 'a function');
+  Assert.AreEqual('Currency', Values.ReturnType, 'the return type');
+  Assert.AreEqual(Ord(vkProtected), Ord(Values.Visibility), 'protected');
+  Assert.IsTrue(Values.ClassMethod, 'a class method');
+  Assert.AreEqual('Virtual', Values.Kind, 'virtual');
+end;
+
+procedure TTestBoldModelEditorData.TestApplyMethodValuesChangesTheParameters;
+var
+  Values: TModelEditorMethodValues;
+  Operation: TUMLOperation;
+  Parameter: TModelEditorParameterValues;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Operation := SelectMethodNamed('AddLine');
+  Values := FData.MethodValues(Operation);
+  Values.Name := 'AddProductLine';
+  Values.Parameters[0].Keyword := pkConst;
+  Values.Parameters[1].Name := 'ACount';
+  Values.Parameters[1].TypeName := 'Integer';
+  SetLength(Values.Parameters, 3);
+  Values.Parameters[2] := MethodParameter(pkVar, 'ALine', 'TInvoiceLine');
+  Values.IsFunction := False;
+  Values.Visibility := vkPrivate;
+  Values.Kind := 'Dynamic';
+  FData.ApplyMethodValues(Operation, Values);
+  Assert.AreEqual('AddProductLine', Operation.name, 'renamed');
+  Values := FData.MethodValues(Operation);
+  Assert.AreEqual('const AProduct: TProduct; ACount: Integer; var ALine: TInvoiceLine', ParametersText(Values),
+    'a keyword, a changed parameter and a new one');
+  Assert.IsFalse(Values.IsFunction, 'a procedure now');
+  Assert.IsNull(ReturnParameter(Operation), 'without a return type');
+  Assert.AreEqual(Ord(vkPrivate), Ord(Operation.visibility), 'private');
+  Assert.AreEqual('Dynamic', Values.Kind, 'dynamic');
+  Assert.AreEqual('AddProductLine', FData.CurrentOperation.name, 'it stays selected');
+  // The order of the dialog's grid, fewer parameters, a function again
+  Parameter := Values.Parameters[0];
+  Values.Parameters[0] := Values.Parameters[2];
+  Values.Parameters[2] := Parameter;
+  SetLength(Values.Parameters, 2);
+  Values.IsFunction := True;
+  Values.ReturnType := 'Boolean';
+  FData.ApplyMethodValues(Operation, Values);
+  Values := FData.MethodValues(Operation);
+  Assert.AreEqual('var ALine: TInvoiceLine; ACount: Integer', ParametersText(Values), 'moved and one less');
+  Assert.AreEqual(3, Operation.parameter.Count, 'two parameters and the return type');
+  Assert.AreEqual('Boolean', Values.ReturnType, 'a function of Boolean');
+end;
+
+procedure TTestBoldModelEditorData.TestUnchangedMethodValuesAreNoChange;
+var
+  Model: TUMLModel;
+  Before: string;
+  i, j: Integer;
+  Count: Integer;
+begin
+  // Every method of the model given back its own values: Invoicing has
+  // functions and procedures, a class method and kinds that are written and
+  // that are not
+  OpenInvoicing;
+  Before := FData.Document.AsText;
+  Model := FData.Document.UMLModel;
+  Count := 0;
+  for i := 0 to Model.Classes.Count - 1 do
+    for j := 0 to Model.Classes[i].feature.Count - 1 do
+      if Model.Classes[i].feature[j] is TUMLOperation then
+      begin
+        FData.ApplyMethodValues(TUMLOperation(Model.Classes[i].feature[j]),
+          FData.MethodValues(TUMLOperation(Model.Classes[i].feature[j])));
+        Inc(Count);
+      end;
+  Assert.AreEqual(11, Count, 'the methods of Invoicing');
+  Assert.AreEqual(Before, FData.Document.AsText, 'the model as it was');
+  Assert.IsFalse(FData.Modified, 'and no change');
+end;
+
+procedure TTestBoldModelEditorData.ApplyAnEmptyMethodName;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.MethodValues(FData.CurrentOperation);
+  Values.Name := ' ';
+  FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAParameterWithoutAName;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.MethodValues(FData.CurrentOperation);
+  Values.Parameters[1].Name := '';
+  FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAParameterWithoutAType;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.MethodValues(FData.CurrentOperation);
+  Values.Parameters[1].TypeName := '';
+  FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAFunctionWithoutAReturnType;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.MethodValues(FData.CurrentOperation);
+  Values.ReturnType := '';
+  FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TTestBoldModelEditorData.ApplyAnUnknownMethodKind;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.MethodValues(FData.CurrentOperation);
+  Values.Kind := 'Static';
+  FData.ApplyMethodValues(FData.CurrentOperation, Values);
+end;
+
+procedure TTestBoldModelEditorData.AddAMethodWithoutAName;
+var
+  Values: TModelEditorMethodValues;
+begin
+  Values := FData.NewMethodValues;
+  Values.Name := '';
+  FData.AddMethod(Values);
+end;
+
+procedure TTestBoldModelEditorData.TestAMethodNeedsANameAndItsParametersToo;
+var
+  Count: Integer;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  SelectMethodNamed('AddLine');
+  Assert.WillRaise(ApplyAnEmptyMethodName, EBoldModelEditor, 'a method needs a name');
+  Assert.WillRaise(ApplyAParameterWithoutAName, EBoldModelEditor, 'a parameter needs a name');
+  Assert.WillRaise(ApplyAParameterWithoutAType, EBoldModelEditor, 'a parameter needs a type');
+  Assert.WillRaise(ApplyAFunctionWithoutAReturnType, EBoldModelEditor, 'a function needs a return type');
+  Assert.WillRaise(ApplyAnUnknownMethodKind, EBoldModelEditor, 'a kind Bold has');
+  Assert.AreEqual('AProduct: TProduct; AQuantity: Double', ParametersText(FData.MethodValues(FData.CurrentOperation)),
+    'a refused value changes nothing');
+  Assert.IsFalse(FData.Modified, 'no change');
+  Count := FData.bdsOperations.RecordCount;
+  Assert.WillRaise(AddAMethodWithoutAName, EBoldModelEditor, 'a new method needs a name');
+  Assert.AreEqual(Count, FData.bdsOperations.RecordCount, 'and is not added');
+end;
+
+procedure TTestBoldModelEditorData.TestDeleteMethodAsksFirstAndNamesItsClass;
+begin
+  OpenInvoicing;
+  FData.OnConfirmDelete := ConfirmDelete;
+  // NewInvoice of Customer, inherited by Company
+  SelectClassNamed('Company');
+  FData.ShowInherited := True;
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'NewInvoice'), 'NewInvoice');
+  FData.DeleteMethod;
+  Assert.AreEqual('Delete the method NewInvoice of the class Customer?', FQuestion,
+    'the question names the class that declares it');
+  Assert.IsTrue(MoveToName(FData.bdsOperations, 'NewInvoice'), 'No keeps it');
+  Assert.IsFalse(FData.Modified, 'no change');
+  FConfirm := True;
+  FData.DeleteMethod;
+  Assert.IsFalse(MoveToName(FData.bdsOperations, 'NewInvoice'), 'yes deletes it');
+  FData.ShowInherited := False;
+  SelectClassNamed('Customer');
+  Assert.IsNull(FeatureNamed(FData.CurrentClass, 'NewInvoice'), 'from Customer');
+end;
+
+procedure TTestBoldModelEditorData.TestTheTypesOfTheMethodDialog;
+const
+  cExpected: array[0..10] of string = ('TInvoice', 'TCustomer', 'TCompanySettings', 'String', 'Integer', 'Int64',
+    'Boolean', 'Double', 'Currency', 'TDateTime', 'Variant');
+var
+  Names, Sorted: TStringList;
+  i: Integer;
+begin
+  OpenInvoicing;
+  Names := TStringList.Create;
+  Sorted := TStringList.Create;
+  try
+    FData.GetMethodTypeNames(Names);
+    for i := Low(cExpected) to High(cExpected) do
+      Assert.IsTrue(Names.IndexOf(cExpected[i]) >= 0, cExpected[i] + ' in ' + Names.CommaText);
+    Assert.AreEqual(-1, Names.IndexOf('Invoice'), 'a class by its Delphi name');
+    Sorted.Assign(Names);
+    Sorted.Sort;
+    Assert.AreEqual(Sorted.CommaText, Names.CommaText, 'sorted');
+  finally
+    Sorted.Free;
+    Names.Free;
+  end;
+end;
+
+procedure TTestBoldModelEditorData.TestAnAddedMethodIsSavedAndGenerated;
+var
+  Saved: string;
+  Values: TModelEditorMethodValues;
+  Interfaces: string;
+begin
+  Saved := IncludeTrailingPathDelimiter(FTempFolder) + 'WithMethod.bld';
+  OpenInvoicing;
+  SelectClassNamed('Customer');
+  Values := FData.NewMethodValues;
+  Values.Name := 'Balance';
+  SetLength(Values.Parameters, 2);
+  Values.Parameters[0] := MethodParameter(pkConst, 'ADate', 'TDateTime');
+  Values.Parameters[1] := MethodParameter(pkOut, 'AOpen', 'Integer');
+  Values.IsFunction := True;
+  Values.ReturnType := 'Currency';
+  FData.AddMethod(Values);
+  FData.SaveAs(Saved);
+  Assert.Contains(TextOf(Saved), '"const ADate: TDateTime; out AOpen: Integer"',
+    'the file has the parameters as Delphi writes them');
+  FData.Open(Saved);
+  SelectClassNamed('Customer');
+  Values := FData.MethodValues(SelectMethodNamed('Balance'));
+  Assert.AreEqual('const ADate: TDateTime; out AOpen: Integer', ParametersText(Values), 'read back');
+  Assert.AreEqual('Currency', Values.ReturnType, 'with the return type');
+  FData.GenerateCode(FTempFolder);
+  Interfaces := TextOf(IncludeTrailingPathDelimiter(FTempFolder) + 'InvoicingClasses_Interface.inc');
+  Assert.Contains(Interfaces, 'function Balance(const ADate: TDateTime; out AOpen: Integer): Currency',
+    'the method in the generated code');
+end;
+
+procedure TTestBoldModelEditorData.TestWhatCanBeDoneWithMethods;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Address');
+  Assert.IsTrue(FData.CanAddMethod, 'a method of a class');
+  Assert.IsFalse(FData.CanEditMethod, 'Address has no methods');
+  Assert.IsFalse(FData.CanDeleteMethod, 'nor one to delete');
+  SelectClassNamed('Invoice');
+  Assert.IsTrue(FData.CanEditMethod, 'the selected method of Invoice');
+  Assert.IsTrue(FData.CanDeleteMethod, 'and it can be deleted');
+end;
+
+procedure TTestBoldModelEditorData.TestTheParametersOfTheMethodDialog;
+var
+  Parameters: TModelEditorParameterValuesArray;
+  Parameter: TModelEditorParameterValues;
+  Values: TModelEditorMethodValues;
+begin
+  SetLength(Parameters, 0);
+  Parameter := ModelEditorNewParameter(Parameters);
+  Assert.AreEqual('NewParameter', Parameter.Name, 'a new parameter');
+  Assert.AreEqual('String', Parameter.TypeName, 'of the type String');
+  Assert.AreEqual(Ord(pkNone), Ord(Parameter.Keyword), 'without a keyword');
+  SetLength(Parameters, 3);
+  Parameters[0] := Parameter;
+  Parameters[1] := MethodParameter(pkVar, 'B', 'Integer');
+  Parameters[2] := MethodParameter(pkOut, 'C', 'Double');
+  Assert.AreEqual('NewParameter_1', ModelEditorNewParameter(Parameters).Name, 'the next one is numbered');
+  Assert.AreEqual(0, ModelEditorMoveParameter(Parameters, 0, -1), 'the first does not move up');
+  Assert.AreEqual(2, ModelEditorMoveParameter(Parameters, 1, 1), 'B moves down');
+  Assert.AreEqual(2, ModelEditorMoveParameter(Parameters, 2, 1), 'the last does not move down');
+  Assert.AreEqual(1, ModelEditorMoveParameter(Parameters, 2, -1), 'and up again');
+  Assert.AreEqual('B', Parameters[1].Name, 'B is back');
+  Assert.AreEqual(Ord(pkVar), Ord(Parameters[1].Keyword), 'with its keyword');
+  ModelEditorDeleteParameter(Parameters, 0);
+  Assert.AreEqual(2, Integer(Length(Parameters)), 'one less');
+  Assert.AreEqual('B', Parameters[0].Name, 'the first is deleted');
+  Assert.AreEqual('C', Parameters[1].Name, 'the others stay in their order');
+  // Why the dialog's OK is disabled
+  Values.Name := 'Run';
+  Values.Parameters := Parameters;
+  Values.IsFunction := False;
+  Values.ReturnType := '';
+  Values.Visibility := vkPublic;
+  Values.ClassMethod := False;
+  Values.Kind := 'Common';
+  Assert.AreEqual('', ModelEditorMethodValuesError(Values), 'nothing lacks');
+  Values.IsFunction := True;
+  Assert.AreEqual('The function Run needs a return type', ModelEditorMethodValuesError(Values), 'a return type');
+  Values.ReturnType := 'Boolean';
+  Values.Parameters[1].TypeName := ' ';
+  Assert.AreEqual('The parameter C of the method Run needs a type', ModelEditorMethodValuesError(Values),
+    'a type');
+  Values.Name := '';
+  Assert.AreEqual('A method needs a name', ModelEditorMethodValuesError(Values), 'a name first');
 end;
 
 const
