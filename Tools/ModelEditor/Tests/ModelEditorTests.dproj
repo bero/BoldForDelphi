@@ -73,6 +73,7 @@
         </DelphiCompile>
         <DCCReference Include="..\Core\BoldModelDocument.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorSettings.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorCommands.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>
@@ -80,6 +81,7 @@
         </DCCReference>
         <DCCReference Include="..\..\..\UnitTest\Code\Common\BoldTestFramework.pas"/>
         <DCCReference Include="Test.BoldModelDocument.pas"/>
+        <DCCReference Include="Test.BoldModelEditorCommands.pas"/>
         <DCCReference Include="ModelEditorTestSupport.pas"/>
         <DCCReference Include="Test.BoldModelEditorData.pas"/>
         <DCCReference Include="Test.BoldModelEditorSettings.pas"/>

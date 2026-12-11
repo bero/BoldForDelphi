@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and the commands of the editor) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh` |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64) |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -205,15 +205,32 @@ in `Source/UMLModel/Editor`. It holds:
 - the question about unsaved changes: `CloseModel`, which a client calls
   before New, Open and closing, asks through `OnAskSave` (save, discard or
   cancel), and `SaveModel` asks for a file through `OnChooseSaveFile` when
-  the model has none yet. A client sets the two events to its own dialogs;
+  the model has none yet. The commands (below) give these events and
+  `OnConfirmDelete` to the client's dialogs;
 - the window title (`Title`: the file name, a `*` when modified); the unit
   also has `ModelFileFromCommandLine`, the model file named on the command
   line, and `TypeNamesFileFromCommandLine`, the form of `--typenames=<form>`.
 
+`TModelEditorCommands` (`Core/BoldModelEditorCommands.pas`, #144) does what
+the clients' actions do, written once for both: `NewModel`, `OpenModel`,
+`SaveModel`, `SaveModelAs`, `GenerateCode`, `ChooseTypeNames`,
+`EditSettings`, Add, Edit and Delete for classes, attributes, associations
+(`EditRole`) and methods, and `Validate`; `Start` loads the type names of the
+command line and returns the model to open at start. Its `Status` is what a
+status line shows instead of the model's file: where Generate wrote, or a
+favorite model that is not there. A command fills the lists a dialog offers
+from the data module and asks the client for the dialog through
+`IModelEditorDialogs`: the class, attribute, association, method and
+settings dialogs, the two questions, and the file and folder dialogs. Each
+main form implements the interface with its own controls.
+`TModelEditorScriptedDialogs` answers without a window, OK or Cancel, and
+notes what it was asked (the caption, the class, the question): the clients'
+self-tests run the commands with it, and so does `Test.BoldModelEditorCommands`.
+
 A client adds only its controls: the grids bound to the datasets, a menu
-item or button per command, and the dialogs: its class, attribute,
-association and method dialogs, the question about unsaved changes and the
-file dialogs.
+item or button per command, whose action calls the command, and its dialogs:
+the class, attribute, association, method and settings dialogs, the
+questions and the file dialogs.
 
 ## Settings
 
@@ -284,8 +301,8 @@ runs `BoldDraftLCL --selftest` on the Invoicing model, with the type names
 of the CustomAttributes example's form: it shows no window, checks that the
 type names are the form's and that the grids show the classes
 and the attributes of the selected class, that the grids are read-only, that
-the commands add, edit (with the dialogs' answers given by the self-test, OK
-or Cancel), delete (No to the question keeps it, Yes deletes), save and
+the commands add, edit (with the answers of `TModelEditorScriptedDialogs`,
+OK or Cancel), delete (No to the question keeps it, Yes deletes), save and
 generate (into a temporary folder; the model
 file is not changed), that the dialogs, created but not shown, show the
 values and give them back (the method dialog also adds, moves and deletes a
@@ -376,8 +393,12 @@ git -C ..\stacker checkout 525dc8fe5d5ac36fea8e0e18c2da46188a517276
 
 The test units are the same source for Delphi (DUnitX) and Free Pascal
 (FPCUnit), through `UnitTest/Code/Common/BoldTestFramework.pas`:
-`Test.BoldModelDocument` (the document, its check among it) and
-`Test.BoldModelEditorData` (the shared data module, with no user interface:
+`Test.BoldModelDocument` (the document, its check among it),
+`Test.BoldModelEditorCommands` (the commands the clients' actions call, with
+dialogs that answer without a window: the caption and the class each dialog
+is for, OK and Cancel, the question before a delete and about unsaved
+changes, the file and folder chosen, the status line, the settings saved on
+OK only), `Test.BoldModelEditorData` (the shared data module, with no user interface:
 its datasets, its commands, the values of the class and attribute dialogs,
 the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what

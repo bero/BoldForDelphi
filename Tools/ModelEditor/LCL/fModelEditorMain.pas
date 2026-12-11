@@ -6,11 +6,13 @@ unit fModelEditorMain;
   selected class side by side below it, and the findings of the consistency
   check at the bottom; a double click on a finding selects what it is about.
 
-  What it shows and does is in the data module the LCL and the FMX client
-  share (../Core/BoldModelEditorData.pas): the model document, the Bold
-  handles, the two TBoldDataSets the grids show, the commands, and the
-  question about unsaved changes. The form adds what is the LCL's: the
-  grids (a TDBGrid on a TDataSource on each dataset), an action per command
+  What it shows and does is in what the LCL and the FMX client share: the
+  data module (../Core/BoldModelEditorData.pas), with the model document,
+  the Bold handles and the TBoldDataSets the grids show, and the commands
+  (../Core/BoldModelEditorCommands.pas), which the actions call and which
+  ask the form for their dialogs (IModelEditorDialogs, #144). The form adds
+  what is the LCL's: the grids (a TDBGrid on a TDataSource on each
+  dataset), an action per command
   with its menu item and button, and the dialogs. File > Settings edits the
   settings the clients share (../Core/BoldModelEditorSettings.pas, kept in
   BoldDraft.ini next to the program) in fModelEditorSettings: a favorite
@@ -46,10 +48,12 @@ uses
   DBGrids,
   BoldUMLModel,
   BoldModelEditorData,
-  BoldModelEditorSettings;
+  BoldModelEditorSettings,
+  BoldModelEditorCommands;
 
 type
-  TfrmModelEditorMain = class(TForm)
+  { The main form, and the dialogs of the commands (IModelEditorDialogs) }
+  TfrmModelEditorMain = class(TForm, IModelEditorDialogs)
     mnuMain: TMainMenu;
     mnuFile: TMenuItem;
     mniNew: TMenuItem;
@@ -194,45 +198,37 @@ type
     FSettings: TModelEditorSettings;
     // The model FormCreate found to open at start, for OpenStartModel
     FStartModel: string;
+    // What the actions do, with the dialogs of this form, or of FScript in
+    // the self-test
+    FCommands: TModelEditorCommands;
     FSelfTest: Boolean;
+    // The self-test's dialogs: they answer without a window
+    FScript: TModelEditorScriptedDialogs;
     // Where the self-test saves and generates, instead of asking
     FSelfTestFolder: string;
-    FStatus: string;
     // The self-test's own exception in the event loop (#130)
     FExceptionExpected: Boolean;
     FExpectedExceptionSeen: Boolean;
     FExpectedExceptionMessage: string;
-    // What the self-test's dialogs answer: OK or Cancel, and a name and a
-    // superclass that replace those in the dialog when they are not empty
-    FSelfTestDialogOK: Boolean;
-    FSelfTestName: string;
-    FSelfTestSuperclass: string;
-    // The question a delete asked the self-test last
-    FSelfTestQuestion: string;
-    // What the self-test's OCL editor answers, when not empty, and the class
-    // it was last asked in
-    FSelfTestOcl: string;
-    FSelfTestOclClass: string;
-    // The class the self-test's last attribute, association or method dialog
-    // was for
-    FSelfTestDialogClass: string;
-    function EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
-    { The settings dialog: True with the changed settings in FSettings after
-      OK }
-    function EditSettings: Boolean;
-    { The attribute, the association and the method dialog, for a member of
-      the class AClassName: the selected class for a new one, the class it
-      belongs to (TdmModelEditor.OwnerName) for an inherited one }
-    function EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
-    function EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
-    function EditMethod(const ACaption, AClassName: string; var AValues: TModelEditorMethodValues): Boolean;
-    { The dialogs' OnEditOcl: Bold's OCL editor in the class AClassName }
-    function EditOcl(const AClassName: string; var AExpression: string): Boolean;
+    { IModelEditorDialogs: the LCL's dialogs }
     function AskSave(const ADocumentName: string): TModelEditorSaveAnswer;
-    { The data module's OnConfirmDelete: Yes or No to its question before a
-      class, an attribute, an association or a method is deleted }
     function ConfirmDelete(const AQuestion: string): Boolean;
     function ChooseSaveFile(var AFileName: string): Boolean;
+    function ChooseModelFile(const AInitialDir: string; out AFileName: string): Boolean;
+    function ChooseTypeNamesFile(const AInitialDir: string; out AFileName: string): Boolean;
+    function ChooseCodeFolder(var AFolder: string): Boolean;
+    function EditSettings(ASettings: TModelEditorSettings; const AModelFile: string): Boolean;
+    function EditClass(const ACaption: string; ASuperclassNames: TStrings;
+      var AValues: TModelEditorClassValues): Boolean;
+    function EditAttribute(const ACaption, AClassName: string; ATypeNames: TStrings;
+      var AValues: TModelEditorAttributeValues): Boolean;
+    function EditAssociation(const ACaption, AClassName: string; AClassNames: TStrings;
+      var AValues: TModelEditorAssociationValues): Boolean;
+    function EditMethod(const ACaption, AClassName: string; ATypeNames, AKinds: TStrings;
+      var AValues: TModelEditorMethodValues): Boolean;
+    { The attribute and association dialogs' OnEditOcl: Bold's OCL editor in
+      the class AClassName }
+    function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     { Opens FStartModel, queued by FormCreate (Application.QueueAsyncCall):
       the LCL's event loop gives an exception from it to the global handler,
@@ -288,20 +284,10 @@ resourcestring
   sRoles = 'Links';
   sMethodsOf = 'Methods of %s';
   sMethods = 'Methods';
-  sAddAssociation = 'Add association to %s';
-  sEditAssociation = 'Edit association %s';
   sConsistencyCheck = 'Consistency check';
-  sAddClass = 'Add class';
-  sEditClass = 'Edit class %s';
-  sAddAttribute = 'Add attribute to %s';
-  sEditAttribute = 'Edit attribute %s';
-  sAddMethod = 'Add method to %s';
-  sEditMethod = 'Edit method %s';
-  sGenerated = 'Business classes generated into %s';
   sClassCount = '%d classes';
   sTypeNamesFrom = 'type names: %s';
   sFormFilter = 'Forms (*.dfm;*.lfm;*.fmx)|*.dfm;*.lfm;*.fmx|All files|*';
-  sFavoriteMissing = 'The favorite model %s is not there';
 
 var
   SelfTestLog: string = '';
@@ -367,11 +353,8 @@ end;
 { TfrmModelEditorMain }
 
 procedure TfrmModelEditorMain.FormCreate(Sender: TObject);
-var
-  MissingFavorite, TypeNamesFile: string;
 begin
   FSelfTest := IsSelfTestRun;
-  FSelfTestDialogOK := True;
   FData := TdmModelEditor.Create(Self);
   if FSelfTest then
     // The self-test neither reads nor writes the user's settings: it gives
@@ -382,6 +365,14 @@ begin
     FSettings := TModelEditorSettings.Create(ModelEditorSettingsFile);
     FSettings.Load;
   end;
+  // The commands set the data module's questions (OnAskSave ...)
+  if FSelfTest then
+  begin
+    FScript := TModelEditorScriptedDialogs.Create;
+    FCommands := TModelEditorCommands.Create(FData, FSettings, FScript);
+  end
+  else
+    FCommands := TModelEditorCommands.Create(FData, FSettings, Self);
   // Exceptions go to BoldDraftLCL.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogLCL, named in the .lpr (#130)
   if FSelfTest then
@@ -391,9 +382,6 @@ begin
     Application.OnException := SelfTestException;
     BoldExceptionLogSink.Enabled := False;
   end;
-  FData.OnAskSave := AskSave;
-  FData.OnConfirmDelete := ConfirmDelete;
-  FData.OnChooseSaveFile := ChooseSaveFile;
   dsClasses.DataSet := FData.bdsClasses;
   dsAttributes.DataSet := FData.bdsAttributes;
   dsRoles.DataSet := FData.bdsRoles;
@@ -411,16 +399,11 @@ begin
   dlgOpen.Filter := 'Bold models (*.bld)|*.bld|All files|*';
   dlgSave.Filter := dlgOpen.Filter;
   dlgTypeNames.Filter := sFormFilter;
-  TypeNamesFile := TypeNamesFileFromCommandLine;
-  if TypeNamesFile <> '' then
-    FData.LoadTypeNames(TypeNamesFile);
   // The model of the command line, else the favorite model when it is to
   // be opened at start: opened once the event loop runs, not here
-  FStartModel := FSettings.ModelAtStart(ModelFileFromCommandLine, MissingFavorite);
+  FStartModel := FCommands.Start(ModelFileFromCommandLine, TypeNamesFileFromCommandLine);
   if FStartModel <> '' then
     Application.QueueAsyncCall(OpenStartModel, 0);
-  if MissingFavorite <> '' then
-    FStatus := Format(sFavoriteMissing, [MissingFavorite]);
   Application.OnIdle := AppIdle;
   ShowState;
 end;
@@ -435,6 +418,9 @@ begin
   dsRoles.DataSet := nil;
   dsAttributes.DataSet := nil;
   dsClasses.DataSet := nil;
+  // The commands first: they hold the dialogs
+  FreeAndNil(FCommands);
+  FreeAndNil(FScript);
   FreeAndNil(FData);
   FreeAndNil(FSettings);
 end;
@@ -456,21 +442,11 @@ end;
 
 function TfrmModelEditorMain.ConfirmDelete(const AQuestion: string): Boolean;
 begin
-  if FSelfTest then
-  begin
-    FSelfTestQuestion := AQuestion;
-    Exit(FSelfTestDialogOK);
-  end;
   Result := MessageDlg(AQuestion, mtConfirmation, [mbYes, mbNo], 0) = mrYes;
 end;
 
 function TfrmModelEditorMain.ChooseSaveFile(var AFileName: string): Boolean;
 begin
-  if FSelfTest then
-  begin
-    AFileName := IncludeTrailingPathDelimiter(FSelfTestFolder) + ExtractFileName(AFileName);
-    Exit(True);
-  end;
   if AFileName <> '' then
   begin
     dlgSave.InitialDir := ExtractFilePath(AFileName);
@@ -479,6 +455,33 @@ begin
   Result := dlgSave.Execute;
   if Result then
     AFileName := dlgSave.FileName;
+end;
+
+function TfrmModelEditorMain.ChooseModelFile(const AInitialDir: string; out AFileName: string): Boolean;
+begin
+  AFileName := '';
+  if AInitialDir <> '' then
+    dlgOpen.InitialDir := AInitialDir;
+  Result := dlgOpen.Execute;
+  if Result then
+    AFileName := dlgOpen.FileName;
+end;
+
+function TfrmModelEditorMain.ChooseTypeNamesFile(const AInitialDir: string; out AFileName: string): Boolean;
+begin
+  AFileName := '';
+  dlgTypeNames.InitialDir := AInitialDir;
+  Result := dlgTypeNames.Execute;
+  if Result then
+    AFileName := dlgTypeNames.FileName;
+end;
+
+function TfrmModelEditorMain.ChooseCodeFolder(var AFolder: string): Boolean;
+begin
+  dlgCodeFolder.InitialDir := AFolder;
+  Result := dlgCodeFolder.Execute;
+  if Result then
+    AFolder := dlgCodeFolder.FileName;
 end;
 
 procedure TfrmModelEditorMain.OpenStartModel(AData: PtrInt);
@@ -514,8 +517,8 @@ begin
     lblFindings.Caption := FData.ValidationSummary
   else
     lblFindings.Caption := sConsistencyCheck;
-  if FStatus <> '' then
-    sbStatus.SimpleText := FStatus
+  if FCommands.Status <> '' then
+    sbStatus.SimpleText := FCommands.Status
   else if FData.bdsClasses.Active then
     sbStatus.SimpleText := FData.Document.FileName + '  ' +
       Format(sClassCount, [FData.bdsClasses.RecordCount]) + '  ' +
@@ -544,86 +547,37 @@ end;
 
 procedure TfrmModelEditorMain.actNewExecute(Sender: TObject);
 begin
-  if FData.CloseModel then
-  begin
-    FData.NewModel;
-    FStatus := '';
-  end;
+  FCommands.NewModel;
 end;
 
 procedure TfrmModelEditorMain.actOpenExecute(Sender: TObject);
 begin
-  if not FData.CloseModel then
-    Exit;
-  if FData.Document.FileName <> '' then
-    dlgOpen.InitialDir := ExtractFilePath(FData.Document.FileName);
-  if dlgOpen.Execute then
-  begin
-    FData.Open(dlgOpen.FileName);
-    FStatus := '';
-  end;
+  FCommands.OpenModel;
 end;
 
 procedure TfrmModelEditorMain.actSaveExecute(Sender: TObject);
 begin
-  FData.SaveModel;
+  FCommands.SaveModel;
 end;
 
 procedure TfrmModelEditorMain.actSaveAsExecute(Sender: TObject);
 begin
-  FData.SaveModelAs;
+  FCommands.SaveModelAs;
 end;
 
 procedure TfrmModelEditorMain.actGenerateExecute(Sender: TObject);
-var
-  Folder: string;
 begin
-  if FSelfTest then
-    Folder := FSelfTestFolder
-  else
-  begin
-    dlgCodeFolder.InitialDir := FData.DefaultCodeFolder;
-    if not dlgCodeFolder.Execute then
-      Exit;
-    Folder := dlgCodeFolder.FileName;
-  end;
-  FData.GenerateCode(Folder);
-  FStatus := Format(sGenerated, [Folder]);
+  FCommands.GenerateCode;
 end;
 
 procedure TfrmModelEditorMain.actTypeNamesExecute(Sender: TObject);
 begin
-  if FData.Document.TypeNamesFile <> '' then
-    dlgTypeNames.InitialDir := ExtractFilePath(FData.Document.TypeNamesFile)
-  else
-    dlgTypeNames.InitialDir := FData.DefaultCodeFolder;
-  if dlgTypeNames.Execute then
-  begin
-    FData.LoadTypeNames(dlgTypeNames.FileName);
-    FStatus := '';
-  end;
+  FCommands.ChooseTypeNames;
 end;
 
 procedure TfrmModelEditorMain.actSettingsExecute(Sender: TObject);
 begin
-  if EditSettings then
-    FSettings.Save;
-end;
-
-function TfrmModelEditorMain.EditSettings: Boolean;
-begin
-  if FSelfTest then
-  begin
-    // No window: OK gives FSelfTestName as the favorite model, opened at
-    // start
-    if FSelfTestDialogOK then
-    begin
-      FSettings.FavoriteModel := FSelfTestName;
-      FSettings.OpenFavoriteAtStart := True;
-    end;
-    Exit(FSelfTestDialogOK);
-  end;
-  Result := EditModelEditorSettings(FSettings, FData.Document.FileName);
+  FCommands.EditSettings;
 end;
 
 procedure TfrmModelEditorMain.actExitExecute(Sender: TObject);
@@ -631,122 +585,48 @@ begin
   Close;
 end;
 
-function TfrmModelEditorMain.EditClass(const ACaption: string; AClass: TUMLClass; var AValues: TModelEditorClassValues): Boolean;
-var
-  SuperclassNames: TStringList;
+function TfrmModelEditorMain.EditSettings(ASettings: TModelEditorSettings; const AModelFile: string): Boolean;
 begin
-  if FSelfTest then
-  begin
-    if FSelfTestName <> '' then
-      AValues.Name := FSelfTestName;
-    if FSelfTestSuperclass <> '' then
-      AValues.Superclass := FSelfTestSuperclass;
-    Exit(FSelfTestDialogOK);
-  end;
-  SuperclassNames := TStringList.Create;
-  try
-    // AClass is nil for a new class
-    FData.GetSuperclassNames(AClass, SuperclassNames);
-    Result := EditClassValues(ACaption, SuperclassNames, AValues);
-  finally
-    SuperclassNames.Free;
-  end;
+  Result := EditModelEditorSettings(ASettings, AModelFile);
 end;
 
-function TfrmModelEditorMain.EditAttribute(const ACaption, AClassName: string; var AValues: TModelEditorAttributeValues): Boolean;
-var
-  TypeNames: TStringList;
+function TfrmModelEditorMain.EditClass(const ACaption: string; ASuperclassNames: TStrings;
+  var AValues: TModelEditorClassValues): Boolean;
 begin
-  if FSelfTest then
-  begin
-    FSelfTestDialogClass := AClassName;
-    if FSelfTestName <> '' then
-      AValues.Name := FSelfTestName;
-    Exit(FSelfTestDialogOK);
-  end;
-  TypeNames := TStringList.Create;
-  try
-    FData.GetTypeNames(TypeNames);
-    Result := EditAttributeValues(ACaption, AClassName, TypeNames, EditOcl, AValues);
-  finally
-    TypeNames.Free;
-  end;
+  Result := EditClassValues(ACaption, ASuperclassNames, AValues);
 end;
 
-function TfrmModelEditorMain.EditAssociation(const ACaption, AClassName: string; var AValues: TModelEditorAssociationValues): Boolean;
-var
-  ClassNames: TStringList;
+function TfrmModelEditorMain.EditAttribute(const ACaption, AClassName: string; ATypeNames: TStrings;
+  var AValues: TModelEditorAttributeValues): Boolean;
 begin
-  if FSelfTest then
-  begin
-    FSelfTestDialogClass := AClassName;
-    if FSelfTestName <> '' then
-      AValues.Other.RoleName := FSelfTestName;
-    Exit(FSelfTestDialogOK);
-  end;
-  ClassNames := TStringList.Create;
-  try
-    FData.GetClassNames(ClassNames);
-    Result := EditAssociationValues(ACaption, AClassName, ClassNames, EditOcl, AValues);
-  finally
-    ClassNames.Free;
-  end;
+  Result := EditAttributeValues(ACaption, AClassName, ATypeNames, EditOcl, AValues);
 end;
 
-function TfrmModelEditorMain.EditMethod(const ACaption, AClassName: string; var AValues: TModelEditorMethodValues): Boolean;
-var
-  TypeNames, Kinds: TStringList;
+function TfrmModelEditorMain.EditAssociation(const ACaption, AClassName: string; AClassNames: TStrings;
+  var AValues: TModelEditorAssociationValues): Boolean;
 begin
-  if FSelfTest then
-  begin
-    FSelfTestDialogClass := AClassName;
-    if FSelfTestName <> '' then
-      AValues.Name := FSelfTestName;
-    Exit(FSelfTestDialogOK);
-  end;
-  TypeNames := TStringList.Create;
-  Kinds := TStringList.Create;
-  try
-    FData.GetMethodTypeNames(TypeNames);
-    FData.GetMethodKinds(Kinds);
-    Result := EditMethodValues(ACaption, TypeNames, Kinds, AValues);
-  finally
-    Kinds.Free;
-    TypeNames.Free;
-  end;
+  Result := EditAssociationValues(ACaption, AClassName, AClassNames, EditOcl, AValues);
+end;
+
+function TfrmModelEditorMain.EditMethod(const ACaption, AClassName: string; ATypeNames, AKinds: TStrings;
+  var AValues: TModelEditorMethodValues): Boolean;
+begin
+  Result := EditMethodValues(ACaption, ATypeNames, AKinds, AValues);
 end;
 
 function TfrmModelEditorMain.EditOcl(const AClassName: string; var AExpression: string): Boolean;
 begin
-  if FSelfTest then
-  begin
-    // No window: the self-test notes the class and answers for the editor
-    FSelfTestOclClass := AClassName;
-    if FSelfTestOcl <> '' then
-      AExpression := FSelfTestOcl;
-    Exit(FSelfTestDialogOK);
-  end;
   Result := BoldEditOclExpressionLCL(AExpression, FData.OclContext(AClassName));
 end;
 
 procedure TfrmModelEditorMain.actAddClassExecute(Sender: TObject);
-var
-  Values: TModelEditorClassValues;
 begin
-  Values := FData.NewClassValues;
-  if EditClass(sAddClass, nil, Values) then
-    FData.AddClass(Values);
+  FCommands.AddClass;
 end;
 
 procedure TfrmModelEditorMain.actEditClassExecute(Sender: TObject);
-var
-  Values: TModelEditorClassValues;
 begin
-  if not FData.CanEditClass then
-    Exit;
-  Values := FData.ClassValues(FData.CurrentClass);
-  if EditClass(Format(sEditClass, [Values.Name]), FData.CurrentClass, Values) then
-    FData.ApplyClassValues(FData.CurrentClass, Values);
+  FCommands.EditClass;
 end;
 
 procedure TfrmModelEditorMain.grdClassesDblClick(Sender: TObject);
@@ -756,27 +636,17 @@ end;
 
 procedure TfrmModelEditorMain.actDeleteClassExecute(Sender: TObject);
 begin
-  FData.DeleteClass;
+  FCommands.DeleteClass;
 end;
 
 procedure TfrmModelEditorMain.actAddAttributeExecute(Sender: TObject);
-var
-  Values: TModelEditorAttributeValues;
 begin
-  Values := FData.NewAttributeValues;
-  if EditAttribute(Format(sAddAttribute, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
-    FData.AddAttribute(Values);
+  FCommands.AddAttribute;
 end;
 
 procedure TfrmModelEditorMain.actEditAttributeExecute(Sender: TObject);
-var
-  Values: TModelEditorAttributeValues;
 begin
-  if not FData.CanEditAttribute then
-    Exit;
-  Values := FData.AttributeValues(FData.CurrentAttribute);
-  if EditAttribute(Format(sEditAttribute, [Values.Name]), FData.OwnerName(FData.CurrentAttribute), Values) then
-    FData.ApplyAttributeValues(FData.CurrentAttribute, Values);
+  FCommands.EditAttribute;
 end;
 
 procedure TfrmModelEditorMain.grdAttributesDblClick(Sender: TObject);
@@ -786,27 +656,17 @@ end;
 
 procedure TfrmModelEditorMain.actDeleteAttributeExecute(Sender: TObject);
 begin
-  FData.DeleteAttribute;
+  FCommands.DeleteAttribute;
 end;
 
 procedure TfrmModelEditorMain.actAddAssociationExecute(Sender: TObject);
-var
-  Values: TModelEditorAssociationValues;
 begin
-  Values := FData.NewAssociationValues;
-  if EditAssociation(Format(sAddAssociation, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
-    FData.AddAssociation(Values);
+  FCommands.AddAssociation;
 end;
 
 procedure TfrmModelEditorMain.actEditRoleExecute(Sender: TObject);
-var
-  Values: TModelEditorAssociationValues;
 begin
-  if not FData.CanEditRole then
-    Exit;
-  Values := FData.AssociationValues(FData.CurrentRole);
-  if EditAssociation(Format(sEditAssociation, [Values.Name]), FData.OwnerName(FData.CurrentRole), Values) then
-    FData.ApplyAssociationValues(FData.CurrentRole, Values);
+  FCommands.EditRole;
 end;
 
 procedure TfrmModelEditorMain.grdRolesDblClick(Sender: TObject);
@@ -816,27 +676,17 @@ end;
 
 procedure TfrmModelEditorMain.actDeleteAssociationExecute(Sender: TObject);
 begin
-  FData.DeleteAssociation;
+  FCommands.DeleteAssociation;
 end;
 
 procedure TfrmModelEditorMain.actAddMethodExecute(Sender: TObject);
-var
-  Values: TModelEditorMethodValues;
 begin
-  Values := FData.NewMethodValues;
-  if EditMethod(Format(sAddMethod, [FData.CurrentClass.name]), FData.CurrentClass.name, Values) then
-    FData.AddMethod(Values);
+  FCommands.AddMethod;
 end;
 
 procedure TfrmModelEditorMain.actEditMethodExecute(Sender: TObject);
-var
-  Values: TModelEditorMethodValues;
 begin
-  if not FData.CanEditMethod then
-    Exit;
-  Values := FData.MethodValues(FData.CurrentOperation);
-  if EditMethod(Format(sEditMethod, [Values.Name]), FData.OwnerName(FData.CurrentOperation), Values) then
-    FData.ApplyMethodValues(FData.CurrentOperation, Values);
+  FCommands.EditMethod;
 end;
 
 procedure TfrmModelEditorMain.grdMethodsDblClick(Sender: TObject);
@@ -846,12 +696,12 @@ end;
 
 procedure TfrmModelEditorMain.actDeleteMethodExecute(Sender: TObject);
 begin
-  FData.DeleteMethod;
+  FCommands.DeleteMethod;
 end;
 
 procedure TfrmModelEditorMain.actValidateExecute(Sender: TObject);
 begin
-  FData.Validate;
+  FCommands.Validate;
 end;
 
 procedure TfrmModelEditorMain.grdFindingsDblClick(Sender: TObject);
@@ -1050,6 +900,7 @@ begin
   CreateGUID(Guid);
   FSelfTestFolder := IncludeTrailingPathDelimiter(GetTempDir) + 'BoldDraftLCL-selftest-' + Copy(GUIDToString(Guid), 2, 36);
   ForceDirectories(FSelfTestFolder);
+  FScript.Folder := FSelfTestFolder;
   try
     Settle;
     Check('the model of the command line is open', ExtractFileName(FData.Document.FileName) = 'Invoicing.bld',
@@ -1074,13 +925,14 @@ begin
     Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Caption);
     FreeAndNil(FSettings);
     FSettings := TModelEditorSettings.Create(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'BoldDraft.ini');
-    FSelfTestName := FData.Document.FileName;
-    FSelfTestDialogOK := False;
+    FCommands.Settings := FSettings;
+    FScript.NewName := FData.Document.FileName;
+    FScript.DialogOK := False;
     actSettings.Execute;
     Check('Settings, then Cancel, writes nothing', not FileExists(FSettings.FileName), FSettings.FileName);
-    FSelfTestDialogOK := True;
+    FScript.DialogOK := True;
     actSettings.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settings := TModelEditorSettings.Create(FSettings.FileName);
     try
       Settings.Load;
@@ -1128,21 +980,21 @@ begin
     Check('Add attribute adds a row', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
     Check('Delete attribute is enabled', actDeleteAttribute.Enabled, '');
     // A delete asks first, naming what goes: No keeps it, Yes deletes it
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actDeleteAttribute.Execute;
-    FSelfTestDialogOK := True;
+    FScript.DialogOK := True;
     Settle;
-    Check('Delete attribute asks first', FSelfTestQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
-      FSelfTestQuestion);
+    Check('Delete attribute asks first', FScript.LastQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
+      FScript.LastQuestion);
     Check('and No keeps the attribute', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
     actDeleteAttribute.Execute;
     Settle;
     Check('Delete attribute removes the row', FData.bdsAttributes.RecordCount = 0, IntToStr(FData.bdsAttributes.RecordCount));
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actDeleteClass.Execute;
-    FSelfTestDialogOK := True;
+    FScript.DialogOK := True;
     Settle;
-    Check('Delete class asks first', FSelfTestQuestion = 'Delete the class NewClass?', FSelfTestQuestion);
+    Check('Delete class asks first', FScript.LastQuestion = 'Delete the class NewClass?', FScript.LastQuestion);
     Check('and No keeps the class', FData.bdsClasses.RecordCount = ClassCount + 1, IntToStr(FData.bdsClasses.RecordCount));
     actDeleteClass.Execute;
     Settle;
@@ -1150,33 +1002,33 @@ begin
 
     // Add opens the class dialog: Cancel adds nothing, OK adds the class
     // with the name the dialog gives
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actAddClass.Execute;
     Settle;
     Check('Add class, then Cancel, adds nothing', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
-    FSelfTestDialogOK := True;
-    FSelfTestName := 'Reminder';
-    FSelfTestSuperclass := 'Customer';
+    FScript.DialogOK := True;
+    FScript.NewName := 'Reminder';
+    FScript.NewSuperclass := 'Customer';
     actAddClass.Execute;
-    FSelfTestName := '';
-    FSelfTestSuperclass := '';
+    FScript.NewName := '';
+    FScript.NewSuperclass := '';
     Settle;
     Check('Add class, then OK, adds the class the dialog names', Assigned(FData.CurrentClass) and
       (FData.CurrentClass.name = 'Reminder'), FData.bdsClasses.FieldByName('Name').AsString);
     Check('under the superclass the dialog chose', FData.bdsClasses.FieldByName('Superclass').AsString = 'Customer',
       FData.bdsClasses.FieldByName('Superclass').AsString);
-    FSelfTestName := 'Notice';
+    FScript.NewName := 'Notice';
     actEditClass.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
     Check('Edit class renames the class', FData.CurrentClass.name = 'Notice', FData.CurrentClass.name);
     Check('and the grid shows the new name', FData.bdsClasses.FieldByName('Name').AsString = 'Notice',
       FData.bdsClasses.FieldByName('Name').AsString);
-    FSelfTestDialogOK := False;
-    FSelfTestName := 'Ignored';
+    FScript.DialogOK := False;
+    FScript.NewName := 'Ignored';
     actEditClass.Execute;
-    FSelfTestDialogOK := True;
-    FSelfTestName := '';
+    FScript.DialogOK := True;
+    FScript.NewName := '';
     Settle;
     Check('Edit class, then Cancel, keeps the name', FData.CurrentClass.name = 'Notice', FData.CurrentClass.name);
     actDeleteClass.Execute;
@@ -1248,7 +1100,7 @@ begin
     TypeNames := TStringList.Create;
     try
       FData.GetTypeNames(TypeNames);
-      AttributeDialog.OnEditOcl := EditOcl;
+      AttributeDialog.OnEditOcl := FScript.EditOcl;
       AttributeValues := FData.AttributeValues(FData.CurrentAttribute);
       AttributeDialog.LoadValues('Address', AttributeValues, TypeNames);
       Check('the attribute dialog shows the derivation', (AttributeValues.DerivationOCL <> '') and
@@ -1261,11 +1113,11 @@ begin
       Check('an empty derivation is derived in Delphi code', AttributeDialog.lblDerivedInCode.Visible and
         (Pos('_AsText_DeriveAndSubscribe', AttributeDialog.lblDerivedInCode.Caption) > 0),
         AttributeDialog.lblDerivedInCode.Caption);
-      FSelfTestOcl := 'city';
-      FSelfTestOclClass := '';
+      FScript.Ocl := 'city';
+      FScript.LastOclClass := '';
       AttributeDialog.btnDerivation.Click;
-      FSelfTestOcl := '';
-      Check('the OCL editor is asked in the class of the attribute', FSelfTestOclClass = 'Address', FSelfTestOclClass);
+      FScript.Ocl := '';
+      Check('the OCL editor is asked in the class of the attribute', FScript.LastOclClass = 'Address', FScript.LastOclClass);
       Check('and what it gives goes to the dialog', AttributeDialog.memDerivation.Text = 'city',
         AttributeDialog.memDerivation.Text);
       AttributeDialog.chkPersistent.Checked := True;
@@ -1331,35 +1183,35 @@ begin
       pcMembers.ActivePage.Caption);
     Check('Add association is enabled', actAddAssociation.Enabled, '');
     Check('Edit association is enabled for a role', actEditRole.Enabled, '');
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actAddAssociation.Execute;
     Settle;
     Check('Add association, then Cancel, adds nothing', FData.bdsRoles.RecordCount = RoleCount,
       IntToStr(FData.bdsRoles.RecordCount));
-    FSelfTestDialogOK := True;
-    FSelfTestName := 'Reminders';
+    FScript.DialogOK := True;
+    FScript.NewName := 'Reminders';
     actAddAssociation.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
     Check('Add association, then OK, adds the role the dialog names', Assigned(FData.CurrentRole) and
       (FData.CurrentRole.name = 'Reminders'), FData.bdsRoles.FieldByName('Role').AsString);
     Check('a row more', FData.bdsRoles.RecordCount = RoleCount + 1, IntToStr(FData.bdsRoles.RecordCount));
     Check('and the grid shows it', FData.bdsRoles.FieldByName('Role').AsString = 'Reminders',
       FData.bdsRoles.FieldByName('Role').AsString);
-    FSelfTestName := 'Notices';
+    FScript.NewName := 'Notices';
     actEditRole.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
     Check('Edit association renames the role', Assigned(FData.CurrentRole) and (FData.CurrentRole.name = 'Notices'),
       FData.bdsRoles.FieldByName('Role').AsString);
     Check('and the grid shows the new name', FData.bdsRoles.FieldByName('Role').AsString = 'Notices',
       FData.bdsRoles.FieldByName('Role').AsString);
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actDeleteAssociation.Execute;
-    FSelfTestDialogOK := True;
+    FScript.DialogOK := True;
     Settle;
-    Check('Delete association asks first', (Pos('Delete the association ', FSelfTestQuestion) = 1) and
-      (Pos(' between Invoice and ', FSelfTestQuestion) > 0), FSelfTestQuestion);
+    Check('Delete association asks first', (Pos('Delete the association ', FScript.LastQuestion) = 1) and
+      (Pos(' between Invoice and ', FScript.LastQuestion) > 0), FScript.LastQuestion);
     Check('and No keeps the association', FData.bdsRoles.RecordCount = RoleCount + 1,
       IntToStr(FData.bdsRoles.RecordCount));
     actDeleteAssociation.Execute;
@@ -1375,7 +1227,7 @@ begin
     try
       FData.GetClassNames(ClassNames);
       AssociationValues := FData.AssociationValues(FData.CurrentRole);
-      AssociationDialog.OnEditOcl := EditOcl;
+      AssociationDialog.OnEditOcl := FScript.EditOcl;
       AssociationDialog.LoadValues('Invoice', AssociationValues, ClassNames);
       Check('the multiplicity boxes complete what is typed', AssociationDialog.cbOtherMultiplicity.AutoComplete and
         AssociationDialog.cbOwnMultiplicity.AutoComplete, '');
@@ -1402,13 +1254,13 @@ begin
       AssociationDialog.chkDerived.Checked := True;
       Check('a role of a derived one has', AssociationDialog.memOtherDerivation.Enabled and
         AssociationDialog.btnOwnDerivation.Enabled, '');
-      FSelfTestOclClass := '';
+      FScript.LastOclClass := '';
       AssociationDialog.btnOwnDerivation.Click;
-      Check('the role back is derived in the other class', FSelfTestOclClass = 'Payment', FSelfTestOclClass);
-      FSelfTestOcl := 'Invoice.allInstances->first';
+      Check('the role back is derived in the other class', FScript.LastOclClass = 'Payment', FScript.LastOclClass);
+      FScript.Ocl := 'Invoice.allInstances->first';
       AssociationDialog.btnOtherDerivation.Click;
-      FSelfTestOcl := '';
-      Check('the role to it in the class', FSelfTestOclClass = 'Invoice', FSelfTestOclClass);
+      FScript.Ocl := '';
+      Check('the role to it in the class', FScript.LastOclClass = 'Invoice', FScript.LastOclClass);
       Check('the role with a derivation has no note on Delphi code',
         not AssociationDialog.lblOtherDerivedInCode.Visible, AssociationDialog.memOtherDerivation.Text);
       Check('the role without one is derived in Delphi code', AssociationDialog.lblOwnDerivedInCode.Visible and
@@ -1435,15 +1287,15 @@ begin
     Check('and the Model menu', (mniAddMethod.Action = actAddMethod) and (mniEditMethod.Action = actEditMethod) and
       (mniDeleteMethod.Action = actDeleteMethod), '');
     Check('Add method is enabled', actAddMethod.Enabled, '');
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actAddMethod.Execute;
     Settle;
     Check('Add method, then Cancel, adds nothing', FData.bdsOperations.RecordCount = MethodCount,
       IntToStr(FData.bdsOperations.RecordCount));
-    FSelfTestDialogOK := True;
-    FSelfTestName := 'Remind';
+    FScript.DialogOK := True;
+    FScript.NewName := 'Remind';
     actAddMethod.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
     Check('Add method, then OK, adds the method the dialog names', Assigned(FData.CurrentOperation) and
       (FData.CurrentOperation.name = 'Remind'), FData.bdsOperations.FieldByName('Name').AsString);
@@ -1451,20 +1303,20 @@ begin
     Check('and the grid shows it', FData.bdsOperations.FieldByName('Name').AsString = 'Remind',
       FData.bdsOperations.FieldByName('Name').AsString);
     Check('Edit method is enabled', actEditMethod.Enabled, '');
-    FSelfTestName := 'RemindAll';
+    FScript.NewName := 'RemindAll';
     grdMethodsDblClick(grdMethods);
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
     Check('a double click edits the method', Assigned(FData.CurrentOperation) and
       (FData.CurrentOperation.name = 'RemindAll'), FData.bdsOperations.FieldByName('Name').AsString);
     Check('and the grid shows the new name', FData.bdsOperations.FieldByName('Name').AsString = 'RemindAll',
       FData.bdsOperations.FieldByName('Name').AsString);
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := False;
     actDeleteMethod.Execute;
-    FSelfTestDialogOK := True;
+    FScript.DialogOK := True;
     Settle;
-    Check('Delete method asks first', FSelfTestQuestion = 'Delete the method RemindAll of the class Invoice?',
-      FSelfTestQuestion);
+    Check('Delete method asks first', FScript.LastQuestion = 'Delete the method RemindAll of the class Invoice?',
+      FScript.LastQuestion);
     Check('and No keeps the method', FData.bdsOperations.RecordCount = MethodCount + 1,
       IntToStr(FData.bdsOperations.RecordCount));
     actDeleteMethod.Execute;
@@ -1565,34 +1417,34 @@ begin
     Check('select the inherited attribute Email', SelectAttributeNamed('Email'), '');
     Check('its owner', FData.bdsAttributes.FieldByName('Owner').AsString = 'Customer',
       FData.bdsAttributes.FieldByName('Owner').AsString);
-    FSelfTestDialogClass := '';
-    FSelfTestName := 'EmailAddress';
+    FScript.LastDialogClass := '';
+    FScript.NewName := 'EmailAddress';
     actEditAttribute.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Settle;
-    Check('its dialog is for Customer', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
+    Check('its dialog is for Customer', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
     Check('Edit renames it in Customer', Assigned(FData.CurrentAttribute) and
       (FData.CurrentAttribute.name = 'EmailAddress') and (FData.OwnerName(FData.CurrentAttribute) = 'Customer'),
       FData.bdsAttributes.FieldByName('Name').AsString);
-    FSelfTestName := 'Email';
+    FScript.NewName := 'Email';
     actEditAttribute.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Check('select the inherited role Invoices', SelectRoleNamed('Invoices'), '');
-    FSelfTestDialogClass := '';
-    FSelfTestDialogOK := False;
+    FScript.LastDialogClass := '';
+    FScript.DialogOK := False;
     actEditRole.Execute;
-    FSelfTestDialogOK := True;
-    Check('its dialog is for Customer, which navigates it', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
+    FScript.DialogOK := True;
+    Check('its dialog is for Customer, which navigates it', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
     Check('select the inherited method NewInvoice', SelectMethodNamed('NewInvoice'), '');
-    FSelfTestDialogClass := '';
-    FSelfTestDialogOK := False;
+    FScript.LastDialogClass := '';
+    FScript.DialogOK := False;
     actEditMethod.Execute;
-    FSelfTestDialogOK := True;
-    Check('its dialog is for Customer, which declares it', FSelfTestDialogClass = 'Customer', FSelfTestDialogClass);
-    FSelfTestDialogOK := False;
+    FScript.DialogOK := True;
+    Check('its dialog is for Customer, which declares it', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
+    FScript.DialogOK := False;
     actAddAttribute.Execute;
-    FSelfTestDialogOK := True;
-    Check('a new attribute is for the selected class', FSelfTestDialogClass = 'Company', FSelfTestDialogClass);
+    FScript.DialogOK := True;
+    Check('a new attribute is for the selected class', FScript.LastDialogClass = 'Company', FScript.LastDialogClass);
     chkShowInherited.Checked := False;
     Settle;
     Check('off: Company''s own again', not FData.ShowInherited and (FData.bdsAttributes.RecordCount = 2),
@@ -1617,9 +1469,9 @@ begin
     Check('no findings before the check', FData.bdsViolations.RecordCount = 0, IntToStr(FData.bdsViolations.RecordCount));
     Check('the label before the check', lblFindings.Caption = 'Consistency check', lblFindings.Caption);
     Check('select NewClass', SelectClassNamed('NewClass'), '');
-    FSelfTestName := 'Customer';
+    FScript.NewName := 'Customer';
     actEditClass.Execute;
-    FSelfTestName := '';
+    FScript.NewName := '';
     Check('select Invoice', SelectClassNamed('Invoice'), '');
     actValidate.Execute;
     Settle;

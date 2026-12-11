@@ -8,6 +8,7 @@ program ModelEditorTests;
   test fails. Build with build.ps1 next to this file.
 
   Usage: ModelEditorTests [--run:Test.BoldModelDocument.TTestBoldModelDocument.<Test>]
+                          [--run:Test.BoldModelEditorCommands.]
                           [--run:Test.BoldModelEditorData.]
                           [--run:Test.BoldModelEditorSettings.]
                           [--consolemode:Quiet|Verbose] [--exit:Pause] }
@@ -26,9 +27,11 @@ uses
   BoldModelDocument in '..\Core\BoldModelDocument.pas',
   BoldModelEditorData in '..\Core\BoldModelEditorData.pas' {dmModelEditor: TDataModule},
   BoldModelEditorSettings in '..\Core\BoldModelEditorSettings.pas',
+  BoldModelEditorCommands in '..\Core\BoldModelEditorCommands.pas',
   BoldTestFramework in '..\..\..\UnitTest\Code\Common\BoldTestFramework.pas',
   ModelEditorTestSupport in 'ModelEditorTestSupport.pas',
   Test.BoldModelDocument in 'Test.BoldModelDocument.pas',
+  Test.BoldModelEditorCommands in 'Test.BoldModelEditorCommands.pas',
   Test.BoldModelEditorData in 'Test.BoldModelEditorData.pas',
   Test.BoldModelEditorSettings in 'Test.BoldModelEditorSettings.pas';
 
