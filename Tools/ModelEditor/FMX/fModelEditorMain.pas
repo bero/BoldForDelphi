@@ -781,7 +781,6 @@ var
   Kinds: TStringList;
   OclDialog: TBoldOclExpressionDialogFMX;
   SettingsDialog: TfrmModelEditorSettings;
-  Settings: TModelEditorSettings;
   BrokenModel, ModelBefore: string;
   Found: Boolean;
   Command: TModelEditorCommand;
@@ -821,33 +820,19 @@ begin
       Check('only the class grid has the filter row', grdClasses.FilterRow and not grdAttributes.FilterRow and
         not grdRoles.FilterRow and not grdMethods.FilterRow and not grdFindings.FilterRow, '');
 
-      // File > Settings: OK writes the favorite model and whether it is
-      // opened at start to the settings file, Cancel writes nothing. The
-      // self-test's settings file is in its temporary folder
-      // Every command has its action, and the action runs it
+      // Every command has its action, and the action runs it. What the
+      // commands do is tested once, in Test.BoldModelEditorCommands (#144)
       Found := True;
       for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
         Found := Found and Assigned(FCommandActions[Command]) and Assigned(FCommandActions[Command].OnExecute);
       Check('every command has an action that runs it', Found, '');
       Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Text);
+      // The self-test's settings are in its temporary folder
       FreeAndNil(FSettings);
       FSettings := TModelEditorSettings.Create(TPath.Combine(FSelfTestFolder, 'BoldDraft.ini'));
       FCommands.Settings := FSettings;
-      FScript.NewName := FData.Document.FileName;
-      FScript.DialogOK := False;
-      actSettings.Execute;
-      Check('Settings, then Cancel, writes nothing', not TFile.Exists(FSettings.FileName), FSettings.FileName);
-      FScript.DialogOK := True;
-      actSettings.Execute;
-      FScript.NewName := '';
-      Settings := TModelEditorSettings.Create(FSettings.FileName);
-      try
-        Settings.Load;
-        Check('Settings, then OK, writes the favorite model, opened at start',
-          (Settings.FavoriteModel = FData.Document.FileName) and Settings.OpenFavoriteAtStart, Settings.FavoriteModel);
-      finally
-        Settings.Free;
-      end;
+      FSettings.FavoriteModel := FData.Document.FileName;
+      FSettings.OpenFavoriteAtStart := True;
       // The settings dialog shows the settings and gives them back; created,
       // not shown
       SettingsDialog := TfrmModelEditorSettings.Create(nil);
@@ -931,13 +916,6 @@ begin
       Settle;
       Check('Edit class renames the class, and the grid shows it', RowNamed(grdClasses, 'Reminder') >= 0,
         IntToStr(RowNamed(grdClasses, 'Reminder')));
-      FScript.DialogOK := False;
-      FScript.NewName := 'Ignored';
-      actEditClass.Execute;
-      FScript.DialogOK := True;
-      FScript.NewName := '';
-      Settle;
-      Check('Edit class, then Cancel, keeps the name', FData.CurrentClass().name = 'Reminder', FData.CurrentClass().name);
 
       Check('Add attribute is enabled', actAddAttribute.Enabled, '');
       actAddAttribute.Execute;
@@ -946,14 +924,12 @@ begin
       Check('the new attribute has the type String', SelectedCell(grdAttributes, 'Type') = 'String',
         SelectedCell(grdAttributes, 'Type'));
       Check('Delete attribute is enabled', actDeleteAttribute.Enabled, '');
-      // A delete asks first, naming what goes: No keeps it, Yes deletes it
+      // A delete asks first: No keeps the row, Yes removes it
       FScript.DialogOK := False;
       actDeleteAttribute.Execute;
       FScript.DialogOK := True;
       Settle;
-      Check('Delete attribute asks first', FScript.LastQuestion = 'Delete the attribute NewAttribute of the class Reminder?',
-        FScript.LastQuestion);
-      Check('and No keeps the attribute', grdAttributes.RowCount = 1, IntToStr(grdAttributes.RowCount));
+      Check('Delete attribute, then No, keeps the row', grdAttributes.RowCount = 1, IntToStr(grdAttributes.RowCount));
       actDeleteAttribute.Execute;
       Settle;
       Check('Delete attribute removes the row', grdAttributes.RowCount = 0, IntToStr(grdAttributes.RowCount));
@@ -961,8 +937,7 @@ begin
       actDeleteClass.Execute;
       FScript.DialogOK := True;
       Settle;
-      Check('Delete class asks first', FScript.LastQuestion = 'Delete the class Reminder?', FScript.LastQuestion);
-      Check('and No keeps the class', grdClasses.RowCount = ClassCount + 1, IntToStr(grdClasses.RowCount));
+      Check('Delete class, then No, keeps the row', grdClasses.RowCount = ClassCount + 1, IntToStr(grdClasses.RowCount));
       actDeleteClass.Execute;
       Settle;
       Check('Delete class removes the row', grdClasses.RowCount = ClassCount, IntToStr(grdClasses.RowCount));
@@ -1155,8 +1130,6 @@ begin
       actAddAssociation.Execute;
       FScript.NewName := '';
       Settle;
-      Check('Add association, then OK, adds the role the dialog names', (FData.CurrentRole() <> nil) and
-        (FData.CurrentRole().name = 'Reminders'), SelectedCell(grdRoles, 'Role'));
       Check('a row more', grdRoles.RowCount = RoleCount + 1, IntToStr(grdRoles.RowCount));
       Check('and the grid selects it', SelectedCell(grdRoles, 'Role') = 'Reminders', SelectedCell(grdRoles, 'Role'));
       Check('Edit association is enabled for the role', actEditRole.Enabled, '');
@@ -1164,17 +1137,13 @@ begin
       actEditRole.Execute;
       FScript.NewName := '';
       Settle;
-      Check('Edit association renames the role', (FData.CurrentRole() <> nil) and
-        (FData.CurrentRole().name = 'Notices'), SelectedCell(grdRoles, 'Role'));
       Check('and the grid shows the new name', RowWith(grdRoles, 'Role', 'Notices') >= 0,
         IntToStr(RowWith(grdRoles, 'Role', 'Notices')));
       FScript.DialogOK := False;
       actDeleteAssociation.Execute;
       FScript.DialogOK := True;
       Settle;
-      Check('Delete association asks first', (Pos('Delete the association ', FScript.LastQuestion) = 1) and
-        (Pos(' between Invoice and ', FScript.LastQuestion) > 0), FScript.LastQuestion);
-      Check('and No keeps the association', grdRoles.RowCount = RoleCount + 1, IntToStr(grdRoles.RowCount));
+      Check('Delete association, then No, keeps the row', grdRoles.RowCount = RoleCount + 1, IntToStr(grdRoles.RowCount));
       actDeleteAssociation.Execute;
       Settle;
       Check('Delete association removes the row', grdRoles.RowCount = RoleCount, IntToStr(grdRoles.RowCount));
@@ -1259,8 +1228,6 @@ begin
       actAddMethod.Execute;
       FScript.NewName := '';
       Settle;
-      Check('Add method, then OK, adds the method the dialog names', (FData.CurrentOperation() <> nil) and
-        (FData.CurrentOperation().name = 'Remind'), SelectedCell(grdMethods, 'Name'));
       Check('a row more', grdMethods.RowCount = MethodCount + 1, IntToStr(grdMethods.RowCount));
       Check('and the grid selects it', SelectedCell(grdMethods, 'Name') = 'Remind', SelectedCell(grdMethods, 'Name'));
       Check('Edit method is enabled', actEditMethod.Enabled, '');
@@ -1276,9 +1243,7 @@ begin
       actDeleteMethod.Execute;
       FScript.DialogOK := True;
       Settle;
-      Check('Delete method asks first', FScript.LastQuestion = 'Delete the method RemindAll of the class Invoice?',
-        FScript.LastQuestion);
-      Check('and No keeps the method', grdMethods.RowCount = MethodCount + 1, IntToStr(grdMethods.RowCount));
+      Check('Delete method, then No, keeps the row', grdMethods.RowCount = MethodCount + 1, IntToStr(grdMethods.RowCount));
       actDeleteMethod.Execute;
       Settle;
       Check('Delete method removes the row', grdMethods.RowCount = MethodCount, IntToStr(grdMethods.RowCount));
@@ -1369,7 +1334,7 @@ begin
       end;
 
       // Show inherited: the members of the superclasses too, with the class
-      // each belongs to; an inherited member is edited in that class
+      // each belongs to
       Check('Show inherited is off at first', not chkShowInherited.IsChecked and not FData.ShowInherited, '');
       grdClasses.SelectRow(RowNamed(grdClasses, 'Company'));
       Settle;
@@ -1390,39 +1355,6 @@ begin
       Check('select the inherited attribute Email', (FData.CurrentAttribute() <> nil) and
         (FData.CurrentAttribute().name = 'Email'), SelectedCell(grdAttributes, 'Name'));
       Check('its owner', SelectedCell(grdAttributes, 'Owner') = 'Customer', SelectedCell(grdAttributes, 'Owner'));
-      FScript.LastDialogClass := '';
-      FScript.NewName := 'EmailAddress';
-      actEditAttribute.Execute;
-      FScript.NewName := '';
-      Settle;
-      Check('its dialog is for Customer', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-      Check('Edit renames it in Customer', (FData.CurrentAttribute() <> nil) and
-        (FData.CurrentAttribute().name = 'EmailAddress') and (FData.OwnerName(FData.CurrentAttribute()) = 'Customer'),
-        SelectedCell(grdAttributes, 'Name'));
-      FScript.NewName := 'Email';
-      actEditAttribute.Execute;
-      FScript.NewName := '';
-      grdRoles.SelectRow(RowWith(grdRoles, 'Role', 'Invoices'));
-      Settle;
-      FScript.LastDialogClass := '';
-      FScript.DialogOK := False;
-      actEditRole.Execute;
-      FScript.DialogOK := True;
-      Check('the dialog of the inherited role Invoices is for Customer, which navigates it',
-        FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-      grdMethods.SelectRow(RowNamed(grdMethods, 'NewInvoice'));
-      Settle;
-      Check('select the inherited method NewInvoice', (FData.CurrentOperation() <> nil) and
-        (FData.CurrentOperation().name = 'NewInvoice'), SelectedCell(grdMethods, 'Name'));
-      FScript.LastDialogClass := '';
-      FScript.DialogOK := False;
-      actEditMethod.Execute;
-      FScript.DialogOK := True;
-      Check('its dialog is for Customer, which declares it', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-      FScript.DialogOK := False;
-      actAddAttribute.Execute;
-      FScript.DialogOK := True;
-      Check('a new attribute is for the selected class', FScript.LastDialogClass = 'Company', FScript.LastDialogClass);
       chkShowInherited.IsChecked := False;
       Settle;
       Check('off: Company''s own again', not FData.ShowInherited and (grdAttributes.RowCount = 2),
@@ -1432,12 +1364,9 @@ begin
       actAddClass.Execute;
       actSaveAs.Execute;
       Settle;
-      Check('Save as writes the model', TFile.Exists(TPath.Combine(FSelfTestFolder, 'Invoicing.bld')),
-        FData.Document.FileName);
       Check('the title after saving', Caption = 'Invoicing.bld - ' + cModelEditorTitle, Caption);
       actGenerate.Execute;
       Settle;
-      Check('Generate writes the unit', TFile.Exists(TPath.Combine(FSelfTestFolder, 'InvoicingClasses.pas')), '');
       Check('the status tells where', Pos(FSelfTestFolder, lblStatus.Text) > 0, lblStatus.Text);
 
       // The consistency check: a class renamed to the name of another is a

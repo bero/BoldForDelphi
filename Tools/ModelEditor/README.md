@@ -307,16 +307,18 @@ one is named (File > Type names from form does the same; the status bar names
 the form). `sh Tools/ModelEditor/LCL/build.sh` builds it with lazbuild and
 runs `BoldDraftLCL --selftest` on the Invoicing model, with the type names
 of the CustomAttributes example's form: it shows no window, checks that the
-type names are the form's and that the grids show the classes
-and the attributes of the selected class, that the grids are read-only, that
-the commands add, edit (with the answers of `TModelEditorScriptedDialogs`,
-OK or Cancel), delete (No to the question keeps it, Yes deletes), save and
-generate (into a temporary folder; the model
-file is not changed), that the dialogs, created but not shown, show the
+type names are the form's, that the grids are bound to the datasets and
+read-only, that every command has an action and that the actions are
+enabled as the selection allows, that Add class and Delete class reach the
+dataset the class grid shows, that the labels, the title and the status bar
+follow (after Save as and Generate into a temporary folder; the model file
+is not changed), that the dialogs, created but not shown, show the
 values and give them back (the method dialog also adds, moves and deletes a
-parameter, and disables OK for a parameter without a name),
-and that the check lists a class renamed to the name of another, whose
-double click selects the class,
+parameter, and disables OK for a parameter without a name), that a double
+click on a method opens its dialog, and that the check lists a class
+renamed to the name of another, whose double click selects the class. What
+the commands do (add, edit, delete, the questions, save, generate) is
+tested once for both clients, in `Test.BoldModelEditorCommands`. It
 writes the checks to `bin/BoldDraftLCL.selftest.txt` and exits with the
 number of failed checks. Without a display, `QT_QPA_PLATFORM=offscreen`
 does for the Qt5 widgetset.
@@ -357,10 +359,10 @@ The self-test is the LCL client's, on the grids: it selects a class with
 `SelectRow`, as a click does, which moves the handle, and checks that the
 attribute grid follows, that a grid sorted by a column keeps the selected
 class, that a filter which hides the selected class leaves the selection on a
-row that is shown, that the commands add,
-delete (No to the question keeps it, Yes deletes), save and generate (into a
-temporary folder), that the title and the
-status follow, and that the check finds a duplicate class name whose double
+row that is shown, that the grids follow what the commands add, rename and
+delete (No to the question keeps the row), that the title and the status
+follow (after Save as and Generate into a temporary folder), and that the
+check finds a duplicate class name whose double
 click selects the class; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
@@ -409,7 +411,9 @@ The test units are the same source for Delphi (DUnitX) and Free Pascal
 dialogs that answer without a window: the caption and the class each dialog
 is for, OK and Cancel, the question before a delete and about unsaved
 changes, the file and folder chosen, the status line, the settings saved on
-OK only), `Test.BoldModelEditorData` (the shared data module, with no user interface:
+OK only, the dialog of a member shown with Show inherited for the class that
+owns it; the clients' self-tests check only their controls and dialogs,
+#144), `Test.BoldModelEditorData` (the shared data module, with no user interface:
 its datasets, its commands, the values of the class and attribute dialogs,
 the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what

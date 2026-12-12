@@ -37,7 +37,12 @@ type
     procedure TestAddAttributeAsksInTheSelectedClass;
     procedure TestAddAssociationGivesTheRoleName;
     procedure TestEditClassGivesTheDialogsValues;
+    procedure TestAddClassGivesTheDialogsNameAndSuperclass;
+    procedure TestEditRoleAndMethodGiveTheDialogsName;
     procedure TestCancelChangesNothing;
+    // With Show inherited, the dialog of a member of a superclass is for the
+    // class that owns it; a new member is for the selected class
+    procedure TestTheDialogOfAnInheritedMemberIsForItsOwner;
     // A delete asks first, and No keeps the class
     procedure TestDeleteClassAsksFirst;
     // New and Open ask about the changes of the model before
@@ -79,6 +84,28 @@ begin
   for i := 0 to AModel.Classes.Count - 1 do
     if AModel.Classes[i].Name = AName then
       Exit(AModel.Classes[i] as TUMLClass);
+end;
+
+{ The feature AName of AClass; nil when it has none }
+function FeatureNamed(AClass: TUMLClass; const AName: string): TUMLFeature;
+var
+  i: Integer;
+begin
+  for i := 0 to AClass.feature.Count - 1 do
+    if AClass.feature[i].name = AName then
+      Exit(AClass.feature[i]);
+  Result := nil;
+end;
+
+{ The role AName that AClass navigates; nil when it has none }
+function RoleNamed(AClass: TUMLClass; const AName: string): TUMLAssociationEnd;
+var
+  i: Integer;
+begin
+  for i := 0 to AClass.associationEnd.Count - 1 do
+    if Assigned(AClass.associationEnd[i].otherEnd) and (AClass.associationEnd[i].otherEnd.name = AName) then
+      Exit(AClass.associationEnd[i].otherEnd);
+  Result := nil;
 end;
 
 { TTestBoldModelEditorCommands }
@@ -169,6 +196,35 @@ begin
   Assert.AreEqual('Bill', FData.CurrentClass.name, 'the class has the name of the dialog');
 end;
 
+procedure TTestBoldModelEditorCommands.TestAddClassGivesTheDialogsNameAndSuperclass;
+begin
+  OpenInvoicing;
+  FDialogs.NewName := 'Reminder';
+  FDialogs.NewSuperclass := 'Customer';
+  FCommands.AddClass;
+  Assert.IsNotNull(FData.CurrentClass, 'the new class is selected');
+  Assert.AreEqual('Reminder', FData.CurrentClass.name, 'with the name of the dialog');
+  Assert.AreEqual('Customer', FData.ClassValues(FData.CurrentClass).Superclass, 'under the superclass of the dialog');
+end;
+
+procedure TTestBoldModelEditorCommands.TestEditRoleAndMethodGiveTheDialogsName;
+var
+  Invoice: TUMLClass;
+begin
+  OpenInvoicing;
+  SelectClassNamed('Invoice');
+  Invoice := FData.CurrentClass;
+  Assert.IsTrue(FData.SelectRole(RoleNamed(Invoice, 'Payments')), 'the role Payments');
+  FDialogs.NewName := 'Settlements';
+  FCommands.EditRole;
+  Assert.AreEqual('Settlements', FData.CurrentRole.name, 'the role has the name of the dialog');
+  Assert.IsTrue(FData.SelectOperation(FeatureNamed(Invoice, 'Post') as TUMLOperation), 'the method Post');
+  FDialogs.NewName := 'Book';
+  FCommands.EditMethod;
+  Assert.AreEqual('Edit method Post', FDialogs.LastCaption, 'the caption names the method');
+  Assert.AreEqual('Book', FData.CurrentOperation.name, 'the method has the name of the dialog');
+end;
+
 procedure TTestBoldModelEditorCommands.TestCancelChangesNothing;
 begin
   OpenInvoicing;
@@ -178,9 +234,36 @@ begin
   FCommands.EditClass;
   FCommands.AddClass;
   FCommands.AddMethod;
+  FCommands.AddAssociation;
   Assert.AreEqual('Invoice', FData.CurrentClass.name, 'the class keeps its name');
   Assert.IsFalse(HasClass('Bill'), 'no class was added');
   Assert.IsFalse(FData.Modified, 'the model has no change');
+end;
+
+procedure TTestBoldModelEditorCommands.TestTheDialogOfAnInheritedMemberIsForItsOwner;
+var
+  Customer: TUMLClass;
+begin
+  OpenInvoicing;
+  Customer := ClassNamed(FData.Document.UMLModel, 'Customer');
+  SelectClassNamed('Company');
+  FData.ShowInherited := True;
+  Assert.IsTrue(FData.SelectAttribute(FeatureNamed(Customer, 'Email') as TUMLAttribute), 'the inherited attribute Email');
+  FDialogs.NewName := 'EmailAddress';
+  FCommands.EditAttribute;
+  Assert.AreEqual('Customer', FDialogs.LastDialogClass, 'its dialog is for Customer');
+  Assert.IsNotNull(FeatureNamed(Customer, 'EmailAddress'), 'it is renamed in Customer');
+  FDialogs.NewName := '';
+  FDialogs.DialogOK := False;
+  Assert.IsTrue(FData.SelectRole(RoleNamed(Customer, 'Invoices')), 'the inherited role Invoices');
+  FCommands.EditRole;
+  Assert.AreEqual('Customer', FDialogs.LastDialogClass, 'its dialog is for Customer, which navigates it');
+  Assert.IsTrue(FData.SelectOperation(FeatureNamed(Customer, 'NewInvoice') as TUMLOperation),
+    'the inherited method NewInvoice');
+  FCommands.EditMethod;
+  Assert.AreEqual('Customer', FDialogs.LastDialogClass, 'its dialog is for Customer, which declares it');
+  FCommands.AddAttribute;
+  Assert.AreEqual('Company', FDialogs.LastDialogClass, 'a new attribute is for the selected class');
 end;
 
 procedure TTestBoldModelEditorCommands.TestDeleteClassAsksFirst;

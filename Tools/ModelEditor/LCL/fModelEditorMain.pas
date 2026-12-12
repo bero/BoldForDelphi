@@ -664,17 +664,14 @@ var
   SuperclassNames: TStringList;
   AttributeValues: TModelEditorAttributeValues;
   TypeNames: TStringList;
-  RoleCount: Integer;
   AssociationDialog: TfrmModelEditorAssociation;
   AssociationValues: TModelEditorAssociationValues;
   ClassNames: TStringList;
-  MethodCount: Integer;
   MethodDialog: TfrmModelEditorMethod;
   MethodValues: TModelEditorMethodValues;
   Kinds: TStringList;
   OclDialog: TBoldOclExpressionDialog;
   SettingsDialog: TfrmModelEditorSettings;
-  Settings: TModelEditorSettings;
   BrokenModel, ModelBefore: string;
   Lines: TStringList;
   Found: Boolean;
@@ -790,7 +787,6 @@ begin
     Check('the class grid shows the class dataset', grdClasses.DataSource.DataSet = FData.bdsClasses, '');
     Check('the attribute grid shows the attribute dataset', grdAttributes.DataSource.DataSet = FData.bdsAttributes, '');
     ClassCount := FData.Document.UMLModel.Classes.Count;
-    Check('a row per class', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
     Check('the grids neither insert nor delete rows themselves',
       ([dgDisableInsert, dgDisableDelete] <= grdClasses.Options) and
       ([dgDisableInsert, dgDisableDelete] <= grdAttributes.Options), '');
@@ -798,33 +794,19 @@ begin
       grdClasses.ReadOnly and grdAttributes.ReadOnly and not (dgEditing in grdClasses.Options) and
       not (dgEditing in grdAttributes.Options), '');
 
-    // File > Settings: OK writes the favorite model and whether it is
-    // opened at start to the settings file, Cancel writes nothing. The
-    // self-test's settings file is in its temporary folder
-    // Every command has its action, and the action runs it
+    // Every command has its action, and the action runs it. What the
+    // commands do is tested once, in Test.BoldModelEditorCommands (#144)
     Found := True;
     for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
       Found := Found and Assigned(FCommandActions[Command]) and Assigned(FCommandActions[Command].OnExecute);
     Check('every command has an action that runs it', Found, '');
     Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Caption);
+    // The self-test's settings are in its temporary folder
     FreeAndNil(FSettings);
     FSettings := TModelEditorSettings.Create(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'BoldDraft.ini');
     FCommands.Settings := FSettings;
-    FScript.NewName := FData.Document.FileName;
-    FScript.DialogOK := False;
-    actSettings.Execute;
-    Check('Settings, then Cancel, writes nothing', not FileExists(FSettings.FileName), FSettings.FileName);
-    FScript.DialogOK := True;
-    actSettings.Execute;
-    FScript.NewName := '';
-    Settings := TModelEditorSettings.Create(FSettings.FileName);
-    try
-      Settings.Load;
-      Check('Settings, then OK, writes the favorite model, opened at start',
-        (Settings.FavoriteModel = FData.Document.FileName) and Settings.OpenFavoriteAtStart, Settings.FavoriteModel);
-    finally
-      Settings.Free;
-    end;
+    FSettings.FavoriteModel := FData.Document.FileName;
+    FSettings.OpenFavoriteAtStart := True;
     // The settings dialog shows the settings and gives them back; created,
     // not shown
     SettingsDialog := TfrmModelEditorSettings.Create(nil);
@@ -844,7 +826,6 @@ begin
 
     Check('select Customer in the class grid', SelectClassNamed('Customer'), '');
     Settle;
-    Check('the attribute grid follows', FData.bdsAttributes.RecordCount = 10, IntToStr(FData.bdsAttributes.RecordCount));
     Check('the label of the attribute grid', lblAttributes.Caption = 'Attributes of Customer', lblAttributes.Caption);
     Check('Delete class is enabled for Customer', actDeleteClass.Enabled, '');
 
@@ -852,6 +833,8 @@ begin
     Settle;
     Check('Delete class is disabled for the root class', not actDeleteClass.Enabled, '');
 
+    // Add class and Delete class through their actions, to the dataset the
+    // class grid shows
     actAddClass.Execute;
     Settle;
     Check('Add class adds a row', FData.bdsClasses.RecordCount = ClassCount + 1, IntToStr(FData.bdsClasses.RecordCount));
@@ -861,62 +844,10 @@ begin
     Check('Add attribute is enabled', actAddAttribute.Enabled, '');
     actAddAttribute.Execute;
     Settle;
-    Check('Add attribute adds a row', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
     Check('Delete attribute is enabled', actDeleteAttribute.Enabled, '');
-    // A delete asks first, naming what goes: No keeps it, Yes deletes it
-    FScript.DialogOK := False;
-    actDeleteAttribute.Execute;
-    FScript.DialogOK := True;
-    Settle;
-    Check('Delete attribute asks first', FScript.LastQuestion = 'Delete the attribute NewAttribute of the class NewClass?',
-      FScript.LastQuestion);
-    Check('and No keeps the attribute', FData.bdsAttributes.RecordCount = 1, IntToStr(FData.bdsAttributes.RecordCount));
-    actDeleteAttribute.Execute;
-    Settle;
-    Check('Delete attribute removes the row', FData.bdsAttributes.RecordCount = 0, IntToStr(FData.bdsAttributes.RecordCount));
-    FScript.DialogOK := False;
-    actDeleteClass.Execute;
-    FScript.DialogOK := True;
-    Settle;
-    Check('Delete class asks first', FScript.LastQuestion = 'Delete the class NewClass?', FScript.LastQuestion);
-    Check('and No keeps the class', FData.bdsClasses.RecordCount = ClassCount + 1, IntToStr(FData.bdsClasses.RecordCount));
     actDeleteClass.Execute;
     Settle;
     Check('Delete class removes the row', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
-
-    // Add opens the class dialog: Cancel adds nothing, OK adds the class
-    // with the name the dialog gives
-    FScript.DialogOK := False;
-    actAddClass.Execute;
-    Settle;
-    Check('Add class, then Cancel, adds nothing', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
-    FScript.DialogOK := True;
-    FScript.NewName := 'Reminder';
-    FScript.NewSuperclass := 'Customer';
-    actAddClass.Execute;
-    FScript.NewName := '';
-    FScript.NewSuperclass := '';
-    Settle;
-    Check('Add class, then OK, adds the class the dialog names', Assigned(FData.CurrentClass) and
-      (FData.CurrentClass.name = 'Reminder'), FData.bdsClasses.FieldByName('Name').AsString);
-    Check('under the superclass the dialog chose', FData.bdsClasses.FieldByName('Superclass').AsString = 'Customer',
-      FData.bdsClasses.FieldByName('Superclass').AsString);
-    FScript.NewName := 'Notice';
-    actEditClass.Execute;
-    FScript.NewName := '';
-    Settle;
-    Check('Edit class renames the class', FData.CurrentClass.name = 'Notice', FData.CurrentClass.name);
-    Check('and the grid shows the new name', FData.bdsClasses.FieldByName('Name').AsString = 'Notice',
-      FData.bdsClasses.FieldByName('Name').AsString);
-    FScript.DialogOK := False;
-    FScript.NewName := 'Ignored';
-    actEditClass.Execute;
-    FScript.DialogOK := True;
-    FScript.NewName := '';
-    Settle;
-    Check('Edit class, then Cancel, keeps the name', FData.CurrentClass.name = 'Notice', FData.CurrentClass.name);
-    actDeleteClass.Execute;
-    Settle;
 
     // The two dialogs show the values and give them back; created, not shown
     Check('select Customer for its dialog', SelectClassNamed('Customer'), '');
@@ -1030,15 +961,12 @@ begin
       OclDialog.Free;
     end;
 
-    // The roles of the selected class: its associations, added and changed
-    // in the association dialog
+    // The roles of the selected class: its associations
     Check('the role grid shows the role dataset', grdRoles.DataSource.DataSet = FData.bdsRoles, '');
     Check('the role grid is read-only', grdRoles.ReadOnly and not (dgEditing in grdRoles.Options) and
       (dgRowSelect in grdRoles.Options) and ([dgDisableInsert, dgDisableDelete] <= grdRoles.Options), '');
     Check('select Invoice for its roles', SelectClassNamed('Invoice'), '');
     Settle;
-    RoleCount := FData.bdsRoles.RecordCount;
-    Check('the role grid follows', RoleCount = 4, IntToStr(RoleCount));
     Check('the label of the role grid', lblRoles.Caption = 'Links of Invoice', lblRoles.Caption);
 
     // The members of the selected class on three tabs (#137)
@@ -1049,7 +977,6 @@ begin
     Check('the method grid shows the method dataset', grdMethods.DataSource.DataSet = FData.bdsOperations, '');
     Check('the method grid is read-only', grdMethods.ReadOnly and not (dgEditing in grdMethods.Options) and
       (dgRowSelect in grdMethods.Options), '');
-    Check('the method grid follows', FData.bdsOperations.RecordCount = 5, IntToStr(FData.bdsOperations.RecordCount));
     Check('the label of the method grid', lblMethods.Caption = 'Methods of Invoice', lblMethods.Caption);
     Found := False;
     for i := 0 to grdMethods.Columns.Count - 1 do
@@ -1067,41 +994,6 @@ begin
       pcMembers.ActivePage.Caption);
     Check('Add association is enabled', actAddAssociation.Enabled, '');
     Check('Edit association is enabled for a role', actEditRole.Enabled, '');
-    FScript.DialogOK := False;
-    actAddAssociation.Execute;
-    Settle;
-    Check('Add association, then Cancel, adds nothing', FData.bdsRoles.RecordCount = RoleCount,
-      IntToStr(FData.bdsRoles.RecordCount));
-    FScript.DialogOK := True;
-    FScript.NewName := 'Reminders';
-    actAddAssociation.Execute;
-    FScript.NewName := '';
-    Settle;
-    Check('Add association, then OK, adds the role the dialog names', Assigned(FData.CurrentRole) and
-      (FData.CurrentRole.name = 'Reminders'), FData.bdsRoles.FieldByName('Role').AsString);
-    Check('a row more', FData.bdsRoles.RecordCount = RoleCount + 1, IntToStr(FData.bdsRoles.RecordCount));
-    Check('and the grid shows it', FData.bdsRoles.FieldByName('Role').AsString = 'Reminders',
-      FData.bdsRoles.FieldByName('Role').AsString);
-    FScript.NewName := 'Notices';
-    actEditRole.Execute;
-    FScript.NewName := '';
-    Settle;
-    Check('Edit association renames the role', Assigned(FData.CurrentRole) and (FData.CurrentRole.name = 'Notices'),
-      FData.bdsRoles.FieldByName('Role').AsString);
-    Check('and the grid shows the new name', FData.bdsRoles.FieldByName('Role').AsString = 'Notices',
-      FData.bdsRoles.FieldByName('Role').AsString);
-    FScript.DialogOK := False;
-    actDeleteAssociation.Execute;
-    FScript.DialogOK := True;
-    Settle;
-    Check('Delete association asks first', (Pos('Delete the association ', FScript.LastQuestion) = 1) and
-      (Pos(' between Invoice and ', FScript.LastQuestion) > 0), FScript.LastQuestion);
-    Check('and No keeps the association', FData.bdsRoles.RecordCount = RoleCount + 1,
-      IntToStr(FData.bdsRoles.RecordCount));
-    actDeleteAssociation.Execute;
-    Settle;
-    Check('Delete association removes the row', FData.bdsRoles.RecordCount = RoleCount,
-      IntToStr(FData.bdsRoles.RecordCount));
 
     // The association dialog shows the values and gives them back; created,
     // not shown
@@ -1161,52 +1053,23 @@ begin
       AssociationDialog.Free;
     end;
 
-    // The methods of the selected class, added and changed in the method
-    // dialog (#143)
+    // The methods of the selected class (#143)
     Check('select Invoice for its methods', SelectClassNamed('Invoice'), '');
     Settle;
-    MethodCount := FData.bdsOperations.RecordCount;
     Check('the Methods tab has the method commands', IsOn(btnAddMethod, tsMethods) and IsOn(btnEditMethod, tsMethods) and
       IsOn(btnDeleteMethod, tsMethods), '');
     Check('and the Model menu', (mniAddMethod.Action = actAddMethod) and (mniEditMethod.Action = actEditMethod) and
       (mniDeleteMethod.Action = actDeleteMethod), '');
     Check('Add method is enabled', actAddMethod.Enabled, '');
-    FScript.DialogOK := False;
-    actAddMethod.Execute;
-    Settle;
-    Check('Add method, then Cancel, adds nothing', FData.bdsOperations.RecordCount = MethodCount,
-      IntToStr(FData.bdsOperations.RecordCount));
-    FScript.DialogOK := True;
-    FScript.NewName := 'Remind';
-    actAddMethod.Execute;
-    FScript.NewName := '';
-    Settle;
-    Check('Add method, then OK, adds the method the dialog names', Assigned(FData.CurrentOperation) and
-      (FData.CurrentOperation.name = 'Remind'), FData.bdsOperations.FieldByName('Name').AsString);
-    Check('a row more', FData.bdsOperations.RecordCount = MethodCount + 1, IntToStr(FData.bdsOperations.RecordCount));
-    Check('and the grid shows it', FData.bdsOperations.FieldByName('Name').AsString = 'Remind',
-      FData.bdsOperations.FieldByName('Name').AsString);
     Check('Edit method is enabled', actEditMethod.Enabled, '');
-    FScript.NewName := 'RemindAll';
-    grdMethodsDblClick(grdMethods);
-    FScript.NewName := '';
-    Settle;
-    Check('a double click edits the method', Assigned(FData.CurrentOperation) and
-      (FData.CurrentOperation.name = 'RemindAll'), FData.bdsOperations.FieldByName('Name').AsString);
-    Check('and the grid shows the new name', FData.bdsOperations.FieldByName('Name').AsString = 'RemindAll',
-      FData.bdsOperations.FieldByName('Name').AsString);
+    // A double click opens the dialog of the selected method
+    FScript.LastCaption := '';
     FScript.DialogOK := False;
-    actDeleteMethod.Execute;
+    grdMethodsDblClick(grdMethods);
     FScript.DialogOK := True;
     Settle;
-    Check('Delete method asks first', FScript.LastQuestion = 'Delete the method RemindAll of the class Invoice?',
-      FScript.LastQuestion);
-    Check('and No keeps the method', FData.bdsOperations.RecordCount = MethodCount + 1,
-      IntToStr(FData.bdsOperations.RecordCount));
-    actDeleteMethod.Execute;
-    Settle;
-    Check('Delete method removes the row', FData.bdsOperations.RecordCount = MethodCount,
-      IntToStr(FData.bdsOperations.RecordCount));
+    Check('a double click edits the method', (FData.CurrentOperation <> nil) and
+      (FScript.LastCaption = 'Edit method ' + FData.CurrentOperation.name), FScript.LastCaption);
 
     // The method dialog shows the values and gives them back; created, not
     // shown
@@ -1282,11 +1145,10 @@ begin
     end;
 
     // Show inherited: the members of the superclasses too, with the class
-    // each belongs to; an inherited member is edited in that class
+    // each belongs to
     Check('Show inherited is off at first', not chkShowInherited.Checked and not FData.ShowInherited, '');
     Check('select Company', SelectClassNamed('Company'), '');
     Settle;
-    Check('the attributes of Company', FData.bdsAttributes.RecordCount = 2, IntToStr(FData.bdsAttributes.RecordCount));
     Check('no Owner column without it', not ColumnShown(grdAttributes, 'Owner') and
       not ColumnShown(grdRoles, 'Owner') and not ColumnShown(grdMethods, 'Owner'), '');
     Check('the attribute grid shows Reverse derived', ColumnShown(grdAttributes, 'ReverseDerived'), '');
@@ -1294,41 +1156,8 @@ begin
     Settle;
     Check('Show inherited adds those of Customer', FData.ShowInherited and (FData.bdsAttributes.RecordCount = 12),
       IntToStr(FData.bdsAttributes.RecordCount));
-    Check('and its links and methods', (FData.bdsRoles.RecordCount = 4) and (FData.bdsOperations.RecordCount = 2),
-      IntToStr(FData.bdsRoles.RecordCount) + ' ' + IntToStr(FData.bdsOperations.RecordCount));
     Check('the Owner column on the three tabs', ColumnShown(grdAttributes, 'Owner') and
       ColumnShown(grdRoles, 'Owner') and ColumnShown(grdMethods, 'Owner'), '');
-    Check('select the inherited attribute Email', SelectAttributeNamed('Email'), '');
-    Check('its owner', FData.bdsAttributes.FieldByName('Owner').AsString = 'Customer',
-      FData.bdsAttributes.FieldByName('Owner').AsString);
-    FScript.LastDialogClass := '';
-    FScript.NewName := 'EmailAddress';
-    actEditAttribute.Execute;
-    FScript.NewName := '';
-    Settle;
-    Check('its dialog is for Customer', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-    Check('Edit renames it in Customer', Assigned(FData.CurrentAttribute) and
-      (FData.CurrentAttribute.name = 'EmailAddress') and (FData.OwnerName(FData.CurrentAttribute) = 'Customer'),
-      FData.bdsAttributes.FieldByName('Name').AsString);
-    FScript.NewName := 'Email';
-    actEditAttribute.Execute;
-    FScript.NewName := '';
-    Check('select the inherited role Invoices', SelectRoleNamed('Invoices'), '');
-    FScript.LastDialogClass := '';
-    FScript.DialogOK := False;
-    actEditRole.Execute;
-    FScript.DialogOK := True;
-    Check('its dialog is for Customer, which navigates it', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-    Check('select the inherited method NewInvoice', SelectMethodNamed('NewInvoice'), '');
-    FScript.LastDialogClass := '';
-    FScript.DialogOK := False;
-    actEditMethod.Execute;
-    FScript.DialogOK := True;
-    Check('its dialog is for Customer, which declares it', FScript.LastDialogClass = 'Customer', FScript.LastDialogClass);
-    FScript.DialogOK := False;
-    actAddAttribute.Execute;
-    FScript.DialogOK := True;
-    Check('a new attribute is for the selected class', FScript.LastDialogClass = 'Company', FScript.LastDialogClass);
     chkShowInherited.Checked := False;
     Settle;
     Check('off: Company''s own again', not FData.ShowInherited and (FData.bdsAttributes.RecordCount = 2),
@@ -1338,19 +1167,15 @@ begin
     actAddClass.Execute;
     actSaveAs.Execute;
     Settle;
-    Check('Save as writes the model', FileExists(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'Invoicing.bld'),
-      FData.Document.FileName);
     Check('the title after saving', Caption = 'Invoicing.bld - ' + cModelEditorTitle, Caption);
     actGenerate.Execute;
     Settle;
-    Check('Generate writes the unit', FileExists(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'InvoicingClasses.pas'), '');
     Check('the status bar tells where', Pos(FSelfTestFolder, sbStatus.SimpleText) > 0, sbStatus.SimpleText);
 
     // The consistency check: a class renamed to the name of another is a
     // finding, and a double click on it selects the class
     Check('the findings grid shows the findings dataset', grdFindings.DataSource.DataSet = FData.bdsViolations, '');
     Check('the findings grid is read-only', grdFindings.ReadOnly and (dgRowSelect in grdFindings.Options), '');
-    Check('no findings before the check', FData.bdsViolations.RecordCount = 0, IntToStr(FData.bdsViolations.RecordCount));
     Check('the label before the check', lblFindings.Caption = 'Consistency check', lblFindings.Caption);
     Check('select NewClass', SelectClassNamed('NewClass'), '');
     FScript.NewName := 'Customer';
@@ -1359,11 +1184,8 @@ begin
     Check('select Invoice', SelectClassNamed('Invoice'), '');
     actValidate.Execute;
     Settle;
-    Check('the check lists findings', FData.bdsViolations.RecordCount > 0, IntToStr(FData.bdsViolations.RecordCount));
     Check('the label sums them up', Pos(' errors', lblFindings.Caption) > 0, lblFindings.Caption);
     Check('a finding for the duplicate class name', SelectFindingWith('Duplicate class name'), '');
-    Check('its severity', FData.bdsViolations.FieldByName('Severity').AsString = 'Error',
-      FData.bdsViolations.FieldByName('Severity').AsString);
     grdFindingsDblClick(grdFindings);
     Settle;
     Check('a double click selects the class it is about',

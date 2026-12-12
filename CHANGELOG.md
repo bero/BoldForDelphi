@@ -378,8 +378,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   client for its dialogs through `IModelEditorDialogs`, which each main form
   implements with its own controls. `TModelEditorScriptedDialogs` answers
   without a window, for the clients' self-tests and for
-  `Test.BoldModelEditorCommands` (20 tests, in the Delphi and the Free
-  Pascal test program). Core also says which commands are enabled
+  `Test.BoldModelEditorCommands` (23 tests, in the Delphi and the Free
+  Pascal test program). The checks of the two self-tests on the model and
+  the commands moved there, tested once instead of twice; each self-test
+  keeps its checks on its controls, its dialogs and the program. Core also says which commands are enabled
   (`TModelEditorCommand`, `CanExecute`, `Execute`: each client maps its
   actions to the commands, and every such action runs through one
   `CommandExecute`) and what the labels, the status line and the question
