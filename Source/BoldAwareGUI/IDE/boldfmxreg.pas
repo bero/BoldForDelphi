@@ -3,10 +3,11 @@
 unit BoldFMXReg;
 
 { Registers Bold's FMX components in the Delphi IDE; the design package
-  dclBoldFMX contains it (#140 step 6). TBoldGridFMX goes on the Bold
-  Controls page for FMX forms only, and its Items Editor adds Bold columns
-  (TBoldGridColumnFMX). The editors of the columns' BoldProperties are
-  dclBold's, which are registered for every follower controller. }
+  dclBoldFMX contains it (#140 step 6). TBoldGridFMX and TBoldNavigatorFMX
+  (#146) go on the Bold Controls page for FMX forms only, and the grid's
+  Items Editor adds Bold columns (TBoldGridColumnFMX). The editors of the
+  columns' BoldProperties are dclBold's, which are registered for every
+  follower controller. }
 
 interface
 
@@ -21,7 +22,8 @@ uses
   FMX.Design.Items,
   FMX.Editor.Items,
   BoldIDEConsts,
-  BoldGridFMX;
+  BoldGridFMX,
+  BoldNavigatorFMX;
 
 type
   { The Items Editor of TBoldGridFMX: FMX's TGridEditor offers every column
@@ -62,9 +64,10 @@ end;
 
 procedure Register;
 begin
-  // On FMX forms only; a VCL form has TBoldGrid
+  // On FMX forms only; a VCL form has TBoldGrid and TBoldNavigator
   GroupDescendentsWith(TBoldGridFMX, TFmxObject);
-  RegisterComponents(BOLDPAGENAME_CONTROLS, [TBoldGridFMX]);
+  GroupDescendentsWith(TBoldNavigatorFMX, TFmxObject);
+  RegisterComponents(BOLDPAGENAME_CONTROLS, [TBoldGridFMX, TBoldNavigatorFMX]);
   RegisterComponentEditor(TBoldGridFMX, TBoldGridFMXEditor);
 end;
 

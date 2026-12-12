@@ -1,8 +1,9 @@
 ﻿package dclBoldFMX;
 
-{ Bold's FMX components at design time (#140): TBoldGridFMX on the Bold
-  Controls page of FMX forms, with an Items Editor for its columns. It
-  requires dclBold, which has the rest of Bold. }
+{ Bold's FMX components at design time (#140, #146): TBoldGridFMX and
+  TBoldNavigatorFMX on the Bold Controls page of FMX forms, the grid with an
+  Items Editor for its columns. It requires dclBold, which has the rest of
+  Bold. }
 
 {$R *.res}
 {$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
@@ -43,6 +44,7 @@ requires
 
 contains
   BoldGridFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas',
+  BoldNavigatorFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas',
   BoldFMXReg in '..\..\Source\BoldAwareGUI\IDE\boldfmxreg.pas';
 
 end.
