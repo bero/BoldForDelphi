@@ -433,6 +433,17 @@ then the line that called the routine with the bad call: that routine is where t
 is not known. The usual access violation, a read or write through nil or through a freed object, has the
 whole stack, and either way the exception is caught and logged like any other.
 
+Free Pascal for Win64 (x86_64-win64) has a second gap, in its debug information, seen with 3.2.2 and with the
+development version 3.3.1 (#145). With `-gl`, a line of the call stack can name the routine just before the
+right one in the program, with the line of that routine's `end`. It happens when the address lies in the first
+bytes of a routine, as for a `raise` or a call that is the routine's first statement, and the routine before it
+has SEH scopes: a managed local, a try..finally or a try..except. The debug information of that routine then
+reaches 4 + 16·n bytes into the next one, n being its number of scopes. When the first line is wrong, the
+raising routine is the one called at the line that the second line gives. It is a bug in Free Pascal's
+internal assembler, [FPC #39499](https://gitlab.com/freepascal.org/fpc/source/-/work_items/39499); FPC merge
+request [!1877](https://gitlab.com/freepascal.org/fpc/source/-/merge_requests/1877) fixes it, but no released
+version has the fix yet (December 2026). Free Pascal on Linux x86-64 does not have it.
+
 ## Thread Safety
 
 - **Simple**: each log file is protected by a `TCriticalSection`.
