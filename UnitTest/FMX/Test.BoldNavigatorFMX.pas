@@ -51,6 +51,9 @@ type
     // The glyph takes the colour of the style's button text
     procedure TestAStyledButtonColoursItsGlyph;
     procedure TestTheNavigatorSurvivesAFormFile;
+    // An OnClick handler is a method of the form: the form file names it,
+    // and reading the file connects the new form's method
+    procedure TestAnOnClickHandlerSurvivesAFormFile;
   end;
 
 implementation
@@ -66,6 +69,24 @@ uses
 
 const
   cNames: array[0..2] of string = ('one', 'two', 'three');
+
+type
+  { A form in small, as the root of a form file: it owns the navigator and
+    has the handler of its OnClick }
+  TNavigatorRoot = class(TDataModule)
+  private
+    FClicks: Integer;
+  published
+    // As on a form, a published field for the component: reading the file
+    // finds the class of Navigator1 through it
+    Navigator1: TBoldNavigatorFMX;
+    procedure NavigatorClick(Sender: TObject; Button: TBoldNavigatorButton);
+  end;
+
+procedure TNavigatorRoot.NavigatorClick(Sender: TObject; Button: TBoldNavigatorButton);
+begin
+  Inc(FClicks);
+end;
 
 { TTestBoldNavigatorFMX }
 
@@ -282,6 +303,38 @@ begin
       ReadNavigator.Free;
     end;
   finally
+    Stream.Free;
+  end;
+end;
+
+procedure TTestBoldNavigatorFMX.TestAnOnClickHandlerSurvivesAFormFile;
+var
+  Root, ReadRoot: TNavigatorRoot;
+  Navigator, ReadNavigator: TBoldNavigatorFMX;
+  Stream: TMemoryStream;
+begin
+  ReadRoot := nil;
+  Stream := TMemoryStream.Create;
+  // CreateNew: these classes have no form file of their own to load
+  Root := TNavigatorRoot.CreateNew(nil);
+  try
+    Navigator := TBoldNavigatorFMX.Create(Root);
+    Navigator.Name := 'Navigator1';
+    Navigator.OnClick := Root.NavigatorClick;
+    Stream.WriteComponent(Root);
+    Stream.Position := 0;
+    ReadRoot := TNavigatorRoot.CreateNew(nil);
+    Stream.ReadComponent(ReadRoot);
+    ReadNavigator := ReadRoot.FindComponent('Navigator1') as TBoldNavigatorFMX;
+    Assert.IsNotNull(ReadNavigator, 'the navigator is read');
+    Assert.IsTrue(Assigned(ReadNavigator.OnClick), 'with its OnClick');
+    Assert.IsTrue(TMethod(ReadNavigator.OnClick).Data = ReadRoot, 'connected to the form read, not the one written');
+    ReadNavigator.OnClick(ReadNavigator, nbNext);
+    Assert.AreEqual(1, ReadRoot.FClicks, 'and to its NavigatorClick');
+    Assert.AreEqual(0, Root.FClicks, 'not the other form''s');
+  finally
+    ReadRoot.Free;
+    Root.Free;
     Stream.Free;
   end;
 end;
