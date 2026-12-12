@@ -80,6 +80,7 @@
         <DCCReference Include="..\Core\BoldModelEditorCommands.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorDialogModels.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorDialogBinding.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorClient.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>

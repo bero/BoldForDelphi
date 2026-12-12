@@ -395,7 +395,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   controls, which each client wraps in small classes
   (`ModelEditorControlsLCL`, `ModelEditorControlsFMX`); a dialog keeps only
   what its toolkit alone has (`Test.BoldModelEditorDialogBinding`, 6 tests,
-  with fake controls). The clients look and work as before.
+  with fake controls). What the two main forms did alike when they start is
+  written once as well: a `TModelEditorClient` (`BoldModelEditorClient`)
+  holds the data module, the settings and the commands, with scripted
+  dialogs in a self-test run, and each form finds the action of a command by
+  its name. `TModelEditorSelfTest` holds what the two self-tests share: the
+  log, the count of the failed checks, the temporary folder and the checks
+  of exceptions (`Test.BoldModelEditorClient`, 5 tests). The self-tests
+  dropped the dialog checks that those tests cover and keep the ones on
+  their controls and handlers. The clients look and work as before.
 - BoldDraftFMX (`Tools/ModelEditor/FMX`, #128) shows the classes, the
   members of the selected class and the findings in Bold's FMX grid,
   `TBoldGridFMX` (#140), on the list handles of the shared data module,

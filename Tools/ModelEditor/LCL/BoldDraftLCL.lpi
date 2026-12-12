@@ -108,6 +108,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="../Core/BoldModelEditorClient.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="ModelEditorControlsLCL.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

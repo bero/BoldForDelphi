@@ -83,6 +83,17 @@ type
     mcAddAssociation, mcEditRole, mcDeleteAssociation, mcAddMethod,
     mcEditMethod, mcDeleteMethod, mcValidate);
 
+const
+  { The action of each command in both clients' main forms, by its name: a
+    client finds its actions by these names, and its self-test checks that
+    every command has one }
+  cModelEditorCommandActions: array[TModelEditorCommand] of string = ('actNew', 'actOpen', 'actSave',
+    'actSaveAs', 'actGenerate', 'actTypeNames', 'actSettings', 'actAddClass', 'actEditClass',
+    'actDeleteClass', 'actAddAttribute', 'actEditAttribute', 'actDeleteAttribute',
+    'actAddAssociation', 'actEditRole', 'actDeleteAssociation', 'actAddMethod',
+    'actEditMethod', 'actDeleteMethod', 'actValidate');
+
+type
   { The commands of the clients' menus and buttons, by the names of their
     actions. A command that CanExecute disables is not to be called then;
     Edit... does nothing then. }

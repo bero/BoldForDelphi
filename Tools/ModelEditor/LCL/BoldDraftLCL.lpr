@@ -26,6 +26,7 @@ uses
   BoldExceptionLogLCL, // exceptions to BoldDraftLCL.log with their call stacks (#130)
   SysUtils,
   Forms,
+  BoldModelEditorClient,
   fModelEditorMain;
 
 begin

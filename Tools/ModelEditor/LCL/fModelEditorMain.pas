@@ -10,8 +10,10 @@ unit fModelEditorMain;
   data module (../Core/BoldModelEditorData.pas), with the model document,
   the Bold handles and the TBoldDataSets the grids show, and the commands
   (../Core/BoldModelEditorCommands.pas), which the actions call and which
-  ask the form for their dialogs (IModelEditorDialogs, #144). The form adds
-  what is the LCL's: the grids (a TDBGrid on a TDataSource on each
+  ask the form for their dialogs (IModelEditorDialogs, #144). The form
+  holds them and the settings in a TModelEditorClient
+  (../Core/BoldModelEditorClient.pas), as the FMX client does, and its
+  self-test what the two self-tests share. The form adds what is the LCL's: the grids (a TDBGrid on a TDataSource on each
   dataset), an action per command
   with its menu item and button, and the dialogs. File > Settings edits the
   settings the clients share (../Core/BoldModelEditorSettings.pas, kept in
@@ -49,7 +51,8 @@ uses
   BoldUMLModel,
   BoldModelEditorData,
   BoldModelEditorSettings,
-  BoldModelEditorCommands;
+  BoldModelEditorCommands,
+  BoldModelEditorClient;
 
 type
   { The main form, and the dialogs of the commands (IModelEditorDialogs) }
@@ -175,26 +178,20 @@ type
     procedure GridPrepareCanvas(Sender: TObject; DataCol: Integer; Column: TColumn;
       AState: TGridDrawState);
   private
+    // The data module, the settings and the commands; in a self-test run
+    // also the self-test
+    FClient: TModelEditorClient;
+    // FClient's data module, commands and scripted dialogs by shorter
+    // names; they do not change while the form lives
     FData: TdmModelEditor;
-    // BoldDraft.ini next to the program; the self-test's are its own
-    FSettings: TModelEditorSettings;
-    // The model FormCreate found to open at start, for OpenStartModel
-    FStartModel: string;
     // What the actions do, with the dialogs of this form, or of FScript in
     // the self-test
     FCommands: TModelEditorCommands;
+    // The self-test's dialogs: they answer without a window; nil otherwise
+    FScript: TModelEditorScriptedDialogs;
     // The action of each command: alActionsUpdate enables it from
     // FCommands.CanExecute, its OnExecute (CommandExecute) runs it
     FCommandActions: array[TModelEditorCommand] of TAction;
-    FSelfTest: Boolean;
-    // The self-test's dialogs: they answer without a window
-    FScript: TModelEditorScriptedDialogs;
-    // Where the self-test saves and generates, instead of asking
-    FSelfTestFolder: string;
-    // The self-test's own exception in the event loop (#130)
-    FExceptionExpected: Boolean;
-    FExpectedExceptionSeen: Boolean;
-    FExpectedExceptionMessage: string;
     { IModelEditorDialogs: the LCL's dialogs }
     function AskSave(const AQuestion: string): TModelEditorSaveAnswer;
     function ConfirmDelete(const AQuestion: string): Boolean;
@@ -215,7 +212,8 @@ type
       the class AClassName }
     function EditOcl(const AClassName: string; var AExpression: string): Boolean;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
-    { Opens FStartModel, queued by FormCreate (Application.QueueAsyncCall):
+    { Opens the model FClient.Start found, queued by FormCreate
+      (Application.QueueAsyncCall):
       the LCL's event loop gives an exception from it to the global handler,
       which logs it with its call stack and shows it, and BoldDraft goes on
       with no model }
@@ -224,7 +222,6 @@ type
     { Shows the tab of what a finding is about: Attributes, Links or Methods }
     procedure ShowTabFor(AKind: TModelEditorElementKind);
     procedure Settle;
-    procedure SelfTestException(Sender: TObject; E: Exception);
   public
     { Opens the model named on the command line, checks what the grids and
       the commands do, as the lpr's --selftest describes, and returns the
@@ -235,23 +232,12 @@ type
 var
   frmModelEditorMain: TfrmModelEditorMain;
 
-{ True when the command line has --selftest, -selftest or /selftest }
-function IsSelfTestRun: Boolean;
-
-{ Starts BoldDraftLCL.selftest.txt next to the program; the self-test
-  writes its steps there as it goes, so a run that stops shows where }
-procedure StartSelfTestLog;
-procedure SelfTestTrace(const S: string);
-
 implementation
 
 {$R *.lfm}
 
 uses
   BoldEnvironmentLCL, // registers Bold's LCL environment
-  BoldLogInterfaces,
-  BoldLogSinks,
-  BoldExceptionTrace,
   BoldExceptionLog,
   BoldUMLTypes,
   BoldOclExpressionDialogLCL,
@@ -261,118 +247,29 @@ uses
   fModelEditorMethod,
   fModelEditorSettings;
 
-var
-  SelfTestLog: string = '';
-
-function IsSelfTestRun: Boolean;
-var
-  I: Integer;
-  Param: string;
-begin
-  Result := False;
-  for I := 1 to ParamCount do
-  begin
-    Param := ParamStr(I);
-    if SameText(Param, '--selftest') or SameText(Param, '-selftest') or SameText(Param, '/selftest') then
-      Result := True;
-  end;
-end;
-
-procedure WriteLog(const S: string; AAppend: Boolean);
-var
-  Log: TextFile;
-begin
-  AssignFile(Log, SelfTestLog);
-  if AAppend then
-    Append(Log)
-  else
-    Rewrite(Log);
-  try
-    Writeln(Log, S);
-  finally
-    CloseFile(Log);
-  end;
-end;
-
-procedure StartSelfTestLog;
-begin
-  SelfTestLog := ChangeFileExt(ParamStr(0), '.selftest.txt');
-  WriteLog('BoldDraftLCL self-test', False);
-end;
-
-procedure SelfTestTrace(const S: string);
-begin
-  if SelfTestLog <> '' then
-    WriteLog(S, True);
-end;
-
-procedure DeleteFolder(const AFolder: string);
-var
-  Search: TSearchRec;
-begin
-  if FindFirst(IncludeTrailingPathDelimiter(AFolder) + '*', faAnyFile, Search) = 0 then
-  try
-    repeat
-      if (Search.Attr and faDirectory) = 0 then
-        DeleteFile(IncludeTrailingPathDelimiter(AFolder) + Search.Name);
-    until FindNext(Search) <> 0;
-  finally
-    FindClose(Search);
-  end;
-  RemoveDir(AFolder);
-end;
-
 { TfrmModelEditorMain }
 
 procedure TfrmModelEditorMain.FormCreate(Sender: TObject);
+var
+  Command: TModelEditorCommand;
 begin
-  FSelfTest := IsSelfTestRun;
-  FData := TdmModelEditor.Create(Self);
-  if FSelfTest then
-    // The self-test neither reads nor writes the user's settings: it gives
-    // FSettings a file in its temporary folder when it checks them
-    FSettings := TModelEditorSettings.Create('')
-  else
-  begin
-    FSettings := TModelEditorSettings.Create(ModelEditorSettingsFile);
-    FSettings.Load;
-  end;
-  // The action of each command
-  FCommandActions[mcNewModel] := actNew;
-  FCommandActions[mcOpenModel] := actOpen;
-  FCommandActions[mcSaveModel] := actSave;
-  FCommandActions[mcSaveModelAs] := actSaveAs;
-  FCommandActions[mcGenerateCode] := actGenerate;
-  FCommandActions[mcChooseTypeNames] := actTypeNames;
-  FCommandActions[mcEditSettings] := actSettings;
-  FCommandActions[mcAddClass] := actAddClass;
-  FCommandActions[mcEditClass] := actEditClass;
-  FCommandActions[mcDeleteClass] := actDeleteClass;
-  FCommandActions[mcAddAttribute] := actAddAttribute;
-  FCommandActions[mcEditAttribute] := actEditAttribute;
-  FCommandActions[mcDeleteAttribute] := actDeleteAttribute;
-  FCommandActions[mcAddAssociation] := actAddAssociation;
-  FCommandActions[mcEditRole] := actEditRole;
-  FCommandActions[mcDeleteAssociation] := actDeleteAssociation;
-  FCommandActions[mcAddMethod] := actAddMethod;
-  FCommandActions[mcEditMethod] := actEditMethod;
-  FCommandActions[mcDeleteMethod] := actDeleteMethod;
-  FCommandActions[mcValidate] := actValidate;
-  // The commands set the data module's questions (OnAskSave ...)
-  if FSelfTest then
-  begin
-    FScript := TModelEditorScriptedDialogs.Create;
-    FCommands := TModelEditorCommands.Create(FData, FSettings, FScript);
-  end
-  else
-    FCommands := TModelEditorCommands.Create(FData, FSettings, Self);
+  // The commands set the data module's questions (OnAskSave ...); run with
+  // --selftest they have dialogs that answer without a window
+  FClient := TModelEditorClient.Create(Self, IsSelfTestRun);
+  FData := FClient.Data;
+  FCommands := FClient.Commands;
+  FScript := FClient.Script;
+  // The action of each command, by its name in the form file
+  for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
+    FCommandActions[Command] := FindComponent(cModelEditorCommandActions[Command]) as TAction;
   // Exceptions go to BoldDraftLCL.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogLCL, named in the .lpr (#130)
-  if FSelfTest then
+  if Assigned(FClient.SelfTest) then
   begin
-    // No window to show an error in: the self-test log gets it. The exception
-    // log still logs it first, but not to its file
-    Application.OnException := SelfTestException;
+    // No window to show an error in: the self-test log gets it, and the
+    // self-test fails. The exception log still logs it first, but not to its
+    // file
+    Application.OnException := FClient.SelfTest.HandleException;
     BoldExceptionLogSink.Enabled := False;
   end;
   dsClasses.DataSet := FData.bdsClasses;
@@ -394,8 +291,7 @@ begin
   dlgTypeNames.Filter := sModelEditorFormFilter;
   // The model of the command line, else the favorite model when it is to
   // be opened at start: opened once the event loop runs, not here
-  FStartModel := FCommands.Start(ModelFileFromCommandLine, TypeNamesFileFromCommandLine);
-  if FStartModel <> '' then
+  if FClient.Start then
     Application.QueueAsyncCall(OpenStartModel, 0);
   Application.OnIdle := AppIdle;
   ShowState;
@@ -411,11 +307,11 @@ begin
   dsRoles.DataSet := nil;
   dsAttributes.DataSet := nil;
   dsClasses.DataSet := nil;
-  // The commands first: they hold the dialogs
-  FreeAndNil(FCommands);
-  FreeAndNil(FScript);
-  FreeAndNil(FData);
-  FreeAndNil(FSettings);
+  // FClient frees them, the commands first: they hold the dialogs
+  FCommands := nil;
+  FScript := nil;
+  FData := nil;
+  FreeAndNil(FClient);
 end;
 
 procedure TfrmModelEditorMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -479,7 +375,7 @@ end;
 
 procedure TfrmModelEditorMain.OpenStartModel(AData: PtrInt);
 begin
-  FData.OpenAtStart(FStartModel);
+  FClient.OpenStartModel;
 end;
 
 procedure TfrmModelEditorMain.AppIdle(Sender: TObject; var Done: Boolean);
@@ -612,23 +508,6 @@ begin
   end;
 end;
 
-procedure TfrmModelEditorMain.SelfTestException(Sender: TObject; E: Exception);
-begin
-  if FExceptionExpected then
-  begin
-    FExpectedExceptionSeen := True;
-    FExpectedExceptionMessage := E.Message;
-    Exit;
-  end;
-  SelfTestTrace('EXCEPTION ' + BoldExceptionReport(E));
-end;
-
-{ Raises for the self-test's check of the call stack }
-procedure RaiseForTheSelfTest;
-begin
-  raise Exception.Create('raised for the self-test');
-end;
-
 procedure TfrmModelEditorMain.Settle;
 var
   Start: QWord;
@@ -652,12 +531,8 @@ end;
 
 function TfrmModelEditorMain.RunSelfTest: Integer;
 var
-  Failures: Integer;
-  Guid: TGUID;
+  SelfTest: TModelEditorSelfTest;
   ClassCount: Integer;
-  Report: string;
-  Memory: TBoldMemoryLogSink;
-  MemoryRef: IBoldLogSink;
   ClassDialog: TfrmModelEditorClass;
   AttributeDialog: TfrmModelEditorAttribute;
   ClassValues: TModelEditorClassValues;
@@ -672,21 +547,13 @@ var
   Kinds: TStringList;
   OclDialog: TBoldOclExpressionDialog;
   SettingsDialog: TfrmModelEditorSettings;
-  BrokenModel, ModelBefore: string;
-  Lines: TStringList;
   Found: Boolean;
   Command: TModelEditorCommand;
   i: Integer;
 
   procedure Check(const AWhat: string; APassed: Boolean; const AActual: string);
   begin
-    if APassed then
-      SelfTestTrace('  OK    ' + AWhat + ' = ' + AActual)
-    else
-    begin
-      SelfTestTrace('  FAIL  ' + AWhat + ' = ' + AActual);
-      Inc(Failures);
-    end;
+    SelfTest.Check(AWhat, APassed, AActual);
   end;
 
   function SelectFindingWith(const AText: string): Boolean;
@@ -772,11 +639,7 @@ var
   end;
 
 begin
-  Failures := 0;
-  CreateGUID(Guid);
-  FSelfTestFolder := IncludeTrailingPathDelimiter(GetTempDir) + 'BoldDraftLCL-selftest-' + Copy(GUIDToString(Guid), 2, 36);
-  ForceDirectories(FSelfTestFolder);
-  FScript.Folder := FSelfTestFolder;
+  SelfTest := FClient.SelfTest;
   try
     Settle;
     Check('the model of the command line is open', ExtractFileName(FData.Document.FileName) = 'Invoicing.bld',
@@ -802,24 +665,20 @@ begin
     Check('every command has an action that runs it', Found, '');
     Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Caption);
     // The self-test's settings are in its temporary folder
-    FreeAndNil(FSettings);
-    FSettings := TModelEditorSettings.Create(IncludeTrailingPathDelimiter(FSelfTestFolder) + 'BoldDraft.ini');
-    FCommands.Settings := FSettings;
-    FSettings.FavoriteModel := FData.Document.FileName;
-    FSettings.OpenFavoriteAtStart := True;
+    SelfTest.UseOwnSettings;
     // The settings dialog shows the settings and gives them back; created,
     // not shown
     SettingsDialog := TfrmModelEditorSettings.Create(nil);
     try
-      SettingsDialog.LoadSettings(FSettings, FData.Document.FileName);
-      Check('the settings dialog shows the favorite model', SettingsDialog.edtFavorite.Text = FSettings.FavoriteModel,
-        SettingsDialog.edtFavorite.Text);
+      SettingsDialog.LoadSettings(FClient.Settings, FData.Document.FileName);
+      Check('the settings dialog shows the favorite model',
+        SettingsDialog.edtFavorite.Text = FClient.Settings.FavoriteModel, SettingsDialog.edtFavorite.Text);
       Check('and that it is opened at start', SettingsDialog.chkOpenAtStart.Checked, '');
       SettingsDialog.edtFavorite.Text := '';
       SettingsDialog.chkOpenAtStart.Checked := False;
-      SettingsDialog.SaveSettings(FSettings);
-      Check('the settings dialog gives them back', (FSettings.FavoriteModel = '') and
-        not FSettings.OpenFavoriteAtStart, FSettings.FavoriteModel);
+      SettingsDialog.SaveSettings(FClient.Settings);
+      Check('the settings dialog gives them back', (FClient.Settings.FavoriteModel = '') and
+        not FClient.Settings.OpenFavoriteAtStart, FClient.Settings.FavoriteModel);
     finally
       SettingsDialog.Free;
     end;
@@ -849,7 +708,11 @@ begin
     Settle;
     Check('Delete class removes the row', FData.bdsClasses.RecordCount = ClassCount, IntToStr(FData.bdsClasses.RecordCount));
 
-    // The two dialogs show the values and give them back; created, not shown
+    // The two dialogs show the values and give them back; created, not
+    // shown. The self-test checks that each dialog gives its binder the
+    // right controls and that its handlers reach the binder; the rules of
+    // the dialogs are tested once, in Test.BoldModelEditorDialogModels and
+    // Test.BoldModelEditorDialogBinding (#144)
     Check('select Customer for its dialog', SelectClassNamed('Customer'), '');
     ClassDialog := TfrmModelEditorClass.Create(nil);
     SuperclassNames := TStringList.Create;
@@ -872,12 +735,6 @@ begin
       ClassDialog.SaveValues(ClassValues);
       Check('the class dialog gives the values back', (ClassValues.Name = 'Client') and ClassValues.Abstract and
         (ClassValues.Superclass = 'Invoice'), ClassValues.Name + ' ' + ClassValues.Superclass);
-      Check('select the root class for its dialog', SelectClassNamed('InvoicingRoot'), '');
-      FData.GetSuperclassNames(FData.CurrentClass, SuperclassNames);
-      ClassDialog.LoadValues(FData.ClassValues(FData.CurrentClass), SuperclassNames);
-      Check('the root class has no superclass to pick', not ClassDialog.cbSuperclass.Enabled and
-        (ClassDialog.cbSuperclass.Text = '(none)'), ClassDialog.cbSuperclass.Text);
-      Check('select Customer again', SelectClassNamed('Customer'), '');
     finally
       SuperclassNames.Free;
       ClassDialog.Free;
@@ -922,7 +779,6 @@ begin
         (AttributeDialog.memDerivation.Text = AttributeValues.DerivationOCL), AttributeDialog.memDerivation.Text);
       Check('which a derived attribute can edit', AttributeDialog.memDerivation.Enabled and
         AttributeDialog.btnDerivation.Enabled, '');
-      Check('no note on Delphi code for a derivation in OCL', not AttributeDialog.lblDerivedInCode.Visible, '');
       AttributeDialog.memDerivation.Text := '';
       AttributeDialog.ValuesChange(AttributeDialog.memDerivation);
       Check('an empty derivation is derived in Delphi code', AttributeDialog.lblDerivedInCode.Visible and
@@ -935,11 +791,10 @@ begin
       Check('the OCL editor is asked in the class of the attribute', FScript.LastOclClass = 'Address', FScript.LastOclClass);
       Check('and what it gives goes to the dialog', AttributeDialog.memDerivation.Text = 'city',
         AttributeDialog.memDerivation.Text);
+      // Persistent clears Derived, and Derived Persistent: what the dialog
+      // gives back shows that both boxes reach the binder
       AttributeDialog.chkPersistent.Checked := True;
-      Check('persistent is not derived', not AttributeDialog.chkDerived.Checked and
-        not AttributeDialog.memDerivation.Enabled, '');
       AttributeDialog.chkDerived.Checked := True;
-      Check('derived is not persistent', not AttributeDialog.chkPersistent.Checked, '');
       AttributeDialog.SaveValues(AttributeValues);
       Check('the dialog gives the derivation back', AttributeValues.Derived and not AttributeValues.Persistent and
         (AttributeValues.DerivationOCL = 'city'), AttributeValues.DerivationOCL);
@@ -1023,10 +878,6 @@ begin
       AssociationDialog.cbOtherAggregation.ItemIndex := Ord(akComposite);
       AssociationDialog.cbOtherClass.ItemIndex := AssociationDialog.cbOtherClass.Items.IndexOf('Payment');
       AssociationDialog.ValuesChange(AssociationDialog.cbOtherClass);
-      Check('the boxes follow the other class', AssociationDialog.gbOwn.Caption = 'From Payment to Invoice',
-        AssociationDialog.gbOwn.Caption);
-      Check('a role of an association that is not derived has no derivation',
-        not AssociationDialog.memOtherDerivation.Enabled and not AssociationDialog.btnOwnDerivation.Enabled, '');
       AssociationDialog.chkDerived.Checked := True;
       Check('a role of a derived one has', AssociationDialog.memOtherDerivation.Enabled and
         AssociationDialog.btnOwnDerivation.Enabled, '');
@@ -1121,7 +972,6 @@ begin
         (MethodDialog.lblMissing.Caption = 'Parameter 3 of the method AddLine needs a name'), MethodDialog.lblMissing.Caption);
       MethodDialog.edtParameterName.Text := 'ANote';
       MethodDialog.ParameterChange(MethodDialog.edtParameterName);
-      Check('with a name OK is enabled again', MethodDialog.btnOK.Enabled, MethodDialog.lblMissing.Caption);
       MethodDialog.btnUpParameter.Click;
       Check('Up moves it before AQuantity', (MethodDialog.ParameterIndex = 1) and
         (MethodDialog.grdParameters.Cells[1, 2] = 'ANote') and (MethodDialog.grdParameters.Cells[1, 3] = 'AQuantity'),
@@ -1170,7 +1020,7 @@ begin
     Check('the title after saving', Caption = 'Invoicing.bld - ' + cModelEditorTitle, Caption);
     actGenerate.Execute;
     Settle;
-    Check('the status bar tells where', Pos(FSelfTestFolder, sbStatus.SimpleText) > 0, sbStatus.SimpleText);
+    Check('the status bar tells where', Pos(SelfTest.Folder, sbStatus.SimpleText) > 0, sbStatus.SimpleText);
 
     // The consistency check: a class renamed to the name of another is a
     // finding, and a double click on it selects the class
@@ -1192,78 +1042,15 @@ begin
       Assigned(FData.CurrentClass) and (TObject(FData.CurrentClass) = TObject(FData.CurrentViolation.ModelElement)),
       FData.bdsClasses.FieldByName('Name').AsString);
 
-    // The report of an exception names the routine that raised it: Free
-    // Pascal's own frames, with line information from -gl (#130)
-    Report := '';
-    try
-      RaiseForTheSelfTest;
-    except
-      on E: Exception do
-        Report := BoldExceptionReport(E);
-    end;
-    Check('the report of an exception names the routine that raised it',
-      Pos('RAISEFORTHESELFTEST', UpperCase(Report)) > 0, Report);
-
-    // An exception in the event loop goes to Bold's log with its call
-    // stack, then to the program's own handler, here SelfTestException: the
-    // hook of BoldExceptionLogLCL took that handler over when the event
-    // loop started
-    Memory := TBoldMemoryLogSink.Create;
-    MemoryRef := Memory;
-    BoldLogManager.RegisterSink(MemoryRef);
-    FExceptionExpected := True;
-    try
-      try
-        RaiseForTheSelfTest;
-      except
-        // What the LCL's event loop does with an exception
-        Application.HandleException(Self);
-      end;
-    finally
-      FExceptionExpected := False;
-      BoldLogManager.UnregisterSink(MemoryRef);
-    end;
-    Check('an exception in the event loop goes to the log with its call stack',
-      Pos('RAISEFORTHESELFTEST', UpperCase(Memory.Lines.Text)) > 0, Memory.Lines.Text);
-    MemoryRef := nil;
-    Check('and then to the program''s own handler', FExpectedExceptionSeen, BoolToStr(FExpectedExceptionSeen, True));
-
-    // A model that cannot be opened at start, the command line's or the
-    // favorite, goes to the exception handler with the file in its message,
-    // and BoldDraft goes on with the model it had (at start none), so that
-    // File > Settings can change the favorite
-    BrokenModel := IncludeTrailingPathDelimiter(FSelfTestFolder) + 'Broken.bld';
-    Lines := TStringList.Create;
-    try
-      Lines.Add('not a model');
-      Lines.SaveToFile(BrokenModel);
-    finally
-      Lines.Free;
-    end;
-    ModelBefore := FData.Document.FileName;
-    FStartModel := BrokenModel;
-    FExceptionExpected := True;
-    FExpectedExceptionSeen := False;
-    FExpectedExceptionMessage := '';
-    try
-      try
-        OpenStartModel(0);
-      except
-        // What the LCL's event loop does with an exception from a queued call
-        Application.HandleException(Self);
-      end;
-    finally
-      FExceptionExpected := False;
-    end;
-    Check('a model that cannot be opened at start goes to the exception handler', FExpectedExceptionSeen,
-      BoolToStr(FExpectedExceptionSeen, True));
-    Check('with the file in its message', Pos('Broken.bld', FExpectedExceptionMessage) > 0, FExpectedExceptionMessage);
-    Check('and BoldDraft goes on with the model it had', (FData.Document.FileName = ModelBefore) and
-      FData.bdsClasses.Active, FData.Document.FileName);
+    // The report of an exception, an exception in the event loop, and a
+    // model that cannot be opened at start (#130): the LCL's event loop
+    // gives an exception to Application.HandleException
+    SelfTest.CheckExceptionReport;
+    SelfTest.CheckEventLoopException(Application.HandleException);
+    SelfTest.CheckBrokenStartModel(Application.HandleException);
   finally
-    Result := Failures;
-    SelfTestTrace(Format('%d checks failed', [Failures]));
-    DeleteFolder(FSelfTestFolder);
+    // FClient deletes the temporary folder
+    Result := SelfTest.Finish;
   end;
 end;
 

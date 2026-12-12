@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model), `BoldModelEditorClient.pas` (what a client's main form holds, and what both self-tests share) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh`; `ModelEditorControlsLCL.pas` wraps its controls for the dialog binders |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64); `ModelEditorControlsFMX.pas` wraps its controls for the dialog binders |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -264,8 +264,12 @@ a dialog is what only its toolkit has: focus after Add, the FMX hints,
 completing a typed type, the file dialog. The handlers kept their names,
 so the form files did not change.
 
-A client adds only its controls: the grids bound to the datasets, a menu
-item or button per command, whose action calls the command, and its dialogs:
+Each main form makes a `TModelEditorClient` (`Core/BoldModelEditorClient.pas`)
+in `FormCreate`: the data module, the settings and the commands, with the
+form's dialogs or, run with `--selftest`, scripted ones, and the model to
+open at start. The form finds the action of each command by its name
+(`cModelEditorCommandActions`). A client adds only its controls: the grids
+bound to the datasets, a menu item or button per command, whose action calls the command, and its dialogs:
 the class, attribute, association, method and settings dialogs, the
 questions and the file dialogs.
 
@@ -347,9 +351,16 @@ parameter, and disables OK for a parameter without a name), that a double
 click on a method opens its dialog, and that the check lists a class
 renamed to the name of another, whose double click selects the class. What
 the commands do (add, edit, delete, the questions, save, generate) is
-tested once for both clients, in `Test.BoldModelEditorCommands`. It
-writes the checks to `bin/BoldDraftLCL.selftest.txt` and exits with the
-number of failed checks. Without a display, `QT_QPA_PLATFORM=offscreen`
+tested once for both clients, in `Test.BoldModelEditorCommands`, and the
+rules of the dialogs in `Test.BoldModelEditorDialogModels` and
+`Test.BoldModelEditorDialogBinding`: the self-test checks that each dialog
+gives its binder the right controls and that its handlers reach the binder.
+What the two self-tests share is written once, in `TModelEditorSelfTest`
+(`Core/BoldModelEditorClient.pas`): the count of the failed checks, the
+temporary folder, and the checks of an exception's report, of an exception
+in the event loop and of a model that cannot be opened at start. It
+writes the checks to `bin/BoldDraftLCL.selftest.txt` as it goes and exits
+with the number of failed checks. Without a display, `QT_QPA_PLATFORM=offscreen`
 does for the Qt5 widgetset.
 
 ## The FMX client
@@ -409,7 +420,7 @@ do that (#130; see `docs/concepts/logging.md`, also for where the log goes when
 the program's folder cannot be written). The self-tests write the call stack
 of an exception to their logs, check one, and check that an exception in the
 event loop goes to Bold's log with its call stack and then to their own
-handler.
+handler (`TModelEditorSelfTest`, written once for both).
 
 - The LCL client is compiled with `-gl`, so Free Pascal's frames name routine,
   line and file.
@@ -443,7 +454,9 @@ changes, the file and folder chosen, the status line, the settings saved on
 OK only, the dialog of a member shown with Show inherited for the class that
 owns it; the clients' self-tests check only their controls and dialogs,
 #144), `Test.BoldModelEditorDialogBinding` (the dialogs' binders, with fake
-controls: what they show, read back and enable), `Test.BoldModelEditorDialogModels` (the dialogs' models: the
+controls: what they show, read back and enable), `Test.BoldModelEditorClient`
+(the client of a self-test run and of a user's run, and the self-test's
+count, temporary folder and exceptions), `Test.BoldModelEditorDialogModels` (the dialogs' models: the
 superclasses offered, Persistent and Derived, a derivation in Delphi code,
 the captions that follow the other class, the parameters added, moved and
 deleted, the values given back, the favorite as a full path),

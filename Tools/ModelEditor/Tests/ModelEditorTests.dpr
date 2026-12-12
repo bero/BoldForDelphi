@@ -11,6 +11,7 @@ program ModelEditorTests;
                           [--run:Test.BoldModelEditorCommands.]
                           [--run:Test.BoldModelEditorDialogModels.]
                           [--run:Test.BoldModelEditorDialogBinding.]
+                          [--run:Test.BoldModelEditorClient.]
                           [--run:Test.BoldModelEditorData.]
                           [--run:Test.BoldModelEditorSettings.]
                           [--consolemode:Quiet|Verbose] [--exit:Pause] }
@@ -32,12 +33,14 @@ uses
   BoldModelEditorCommands in '..\Core\BoldModelEditorCommands.pas',
   BoldModelEditorDialogModels in '..\Core\BoldModelEditorDialogModels.pas',
   BoldModelEditorDialogBinding in '..\Core\BoldModelEditorDialogBinding.pas',
+  BoldModelEditorClient in '..\Core\BoldModelEditorClient.pas',
   BoldTestFramework in '..\..\..\UnitTest\Code\Common\BoldTestFramework.pas',
   ModelEditorTestSupport in 'ModelEditorTestSupport.pas',
   Test.BoldModelDocument in 'Test.BoldModelDocument.pas',
   Test.BoldModelEditorCommands in 'Test.BoldModelEditorCommands.pas',
   Test.BoldModelEditorDialogModels in 'Test.BoldModelEditorDialogModels.pas',
   Test.BoldModelEditorDialogBinding in 'Test.BoldModelEditorDialogBinding.pas',
+  Test.BoldModelEditorClient in 'Test.BoldModelEditorClient.pas',
   Test.BoldModelEditorData in 'Test.BoldModelEditorData.pas',
   Test.BoldModelEditorSettings in 'Test.BoldModelEditorSettings.pas';
 

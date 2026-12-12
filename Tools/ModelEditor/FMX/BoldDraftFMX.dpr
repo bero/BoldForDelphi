@@ -37,6 +37,7 @@ uses
   BoldModelEditorCommands in '..\Core\BoldModelEditorCommands.pas',
   BoldModelEditorDialogModels in '..\Core\BoldModelEditorDialogModels.pas',
   BoldModelEditorDialogBinding in '..\Core\BoldModelEditorDialogBinding.pas',
+  BoldModelEditorClient in '..\Core\BoldModelEditorClient.pas',
   fModelEditorMain in 'fModelEditorMain.pas' {frmModelEditorMain},
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},

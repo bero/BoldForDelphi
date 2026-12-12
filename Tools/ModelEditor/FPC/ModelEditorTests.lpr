@@ -14,6 +14,7 @@ uses
   Test.BoldModelEditorCommands,
   Test.BoldModelEditorDialogModels,
   Test.BoldModelEditorDialogBinding,
+  Test.BoldModelEditorClient,
   Test.BoldModelEditorData,
   Test.BoldModelEditorSettings;
 
