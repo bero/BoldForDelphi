@@ -76,7 +76,10 @@
         <DCCReference Include="..\Code\ObjectSpace\jehoBoldTestDataModule.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\boldgridcore.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas"/>
+        <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\boldnavigatorcore.pas"/>
+        <DCCReference Include="..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas"/>
         <DCCReference Include="Test.BoldGridFMX.pas"/>
+        <DCCReference Include="Test.BoldNavigatorFMX.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

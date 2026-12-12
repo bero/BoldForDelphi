@@ -12,7 +12,8 @@
 #     the standalone model editor's FMX client (#128), with the UML model, the
 #     code generator and the data module it shares with the LCL client.
 #   - UnitTestFMX (UnitTest\FMX), FrameworkType=FMX with BOLD_NO_VCL: the DUnitX
-#     tests of Bold's FMX controls (#140), with TBoldGridFMX and its core.
+#     tests of Bold's FMX controls (#140, #146), with TBoldGridFMX, TBoldNavigatorFMX
+#     and their cores.
 # The Bold core links no GUI framework; a VCL application links
 # BoldEnvironmentVCL itself. Run it after a change to Source: the next unit that
 # imports a VCL unit then stops here instead of going unnoticed until an FMX,

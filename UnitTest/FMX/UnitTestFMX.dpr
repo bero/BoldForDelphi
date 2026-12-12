@@ -29,7 +29,10 @@ uses
   jehoBoldTestDataModule in '..\Code\ObjectSpace\jehoBoldTestDataModule.pas',
   BoldGridCore in '..\..\Source\BoldAwareGUI\ControlPacks\boldgridcore.pas',
   BoldGridFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas',
-  Test.BoldGridFMX in 'Test.BoldGridFMX.pas';
+  BoldNavigatorCore in '..\..\Source\BoldAwareGUI\ControlPacks\boldnavigatorcore.pas',
+  BoldNavigatorFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas',
+  Test.BoldGridFMX in 'Test.BoldGridFMX.pas',
+  Test.BoldNavigatorFMX in 'Test.BoldNavigatorFMX.pas';
 
 var
   Runner: ITestRunner;
