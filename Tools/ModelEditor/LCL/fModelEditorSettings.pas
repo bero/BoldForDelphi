@@ -8,8 +8,10 @@ unit fModelEditorSettings;
   (../Core/BoldModelEditorSettings.pas); the client saves them to
   BoldDraft.ini after OK.
   What it does with them comes from TModelEditorSettingsDialogModel
-  (../Core/BoldModelEditorDialogModels.pas), which the FMX client's dialog
-  shares (#144). }
+  (../Core/BoldModelEditorDialogModels.pas), and
+  TModelEditorSettingsDialogBinder (../Core/BoldModelEditorDialogBinding.pas)
+  copies between it and the controls; the FMX client's dialog shares both
+  (#144). The form keeps its file dialog. }
 
 interface
 
@@ -21,7 +23,7 @@ uses
   StdCtrls,
   Dialogs,
   BoldModelEditorSettings,
-  BoldModelEditorDialogModels;
+  BoldModelEditorDialogBinding;
 
 type
   TfrmModelEditorSettings = class(TForm)
@@ -34,9 +36,9 @@ type
     dlgFavorite: TOpenDialog;
     procedure btnBrowseClick(Sender: TObject);
   private
-    FModel: TModelEditorSettingsDialogModel;
-    procedure ReadControls;
+    FBinder: TModelEditorSettingsDialogBinder;
   public
+    constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     { The button's file dialog starts at the folder or the file in the box,
       typed or pasted, or at ACurrentModel, the model file that is open
@@ -52,40 +54,42 @@ function EditModelEditorSettings(ASettings: TModelEditorSettings; const ACurrent
 
 implementation
 
+uses
+  ModelEditorControlsLCL;
+
 {$R *.lfm}
+
+constructor TfrmModelEditorSettings.Create(AOwner: TComponent);
+var
+  Parts: TModelEditorSettingsDialogControls;
+begin
+  inherited Create(AOwner);
+  Parts.FavoriteModel := TModelEditorLCLText.Create(edtFavorite);
+  Parts.OpenAtStart := TModelEditorLCLCheckBox.Create(chkOpenAtStart);
+  FBinder := TModelEditorSettingsDialogBinder.Create(Parts);
+end;
 
 destructor TfrmModelEditorSettings.Destroy;
 begin
-  FModel.Free;
+  FreeAndNil(FBinder);
   inherited;
 end;
 
 procedure TfrmModelEditorSettings.LoadSettings(ASettings: TModelEditorSettings; const ACurrentModel: string);
 begin
-  FreeAndNil(FModel);
-  FModel := TModelEditorSettingsDialogModel.Create(ASettings, ACurrentModel);
-  edtFavorite.Text := FModel.FavoriteModel;
-  chkOpenAtStart.Checked := FModel.OpenAtStart;
-end;
-
-procedure TfrmModelEditorSettings.ReadControls;
-begin
-  FModel.FavoriteModel := edtFavorite.Text;
-  FModel.OpenAtStart := chkOpenAtStart.Checked;
+  FBinder.Load(ASettings, ACurrentModel);
 end;
 
 procedure TfrmModelEditorSettings.SaveSettings(ASettings: TModelEditorSettings);
 begin
-  ReadControls;
-  FModel.SaveTo(ASettings);
+  FBinder.SaveTo(ASettings);
 end;
 
 procedure TfrmModelEditorSettings.btnBrowseClick(Sender: TObject);
 var
   Folder, FileName: string;
 begin
-  ReadControls;
-  FModel.BrowseStart(Folder, FileName);
+  FBinder.BrowseStart(Folder, FileName);
   dlgFavorite.InitialDir := Folder;
   dlgFavorite.FileName := FileName;
   if dlgFavorite.Execute then

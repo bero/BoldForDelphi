@@ -11,7 +11,9 @@ unit Test.BoldModelEditorDialogModels;
 interface
 
 uses
-  BoldTestFramework;
+  Classes,
+  BoldTestFramework,
+  BoldModelEditorData;
 
 type
   TTestBoldModelEditorDialogModels = class(TBoldTestCase)
@@ -37,13 +39,28 @@ type
     procedure TestTheSettingsDialogGivesAFullPath;
   end;
 
+{ Values as the data module gives them, also for the tests of the dialogs'
+  binders (Test.BoldModelEditorDialogBinding) }
+
+{ A list of ANames; the caller frees it }
+function NewStrings(const ANames: array of string): TStringList;
+{ A persistent, not abstract class }
+function ClassValues(const AName, ASuperclass: string): TModelEditorClassValues;
+{ A String attribute }
+function AttributeValues(const AName: string; APersistent, ADerived: Boolean;
+  const ADerivationOCL: string): TModelEditorAttributeValues;
+{ A navigable role without aggregation and derivation }
+function EndValues(const ARoleName, AMultiplicity: string): TModelEditorAssociationEndValues;
+{ InvoiceLines seen from Invoice: the role Lines to InvoiceLine, Invoice back }
+function InvoiceLinesValues: TModelEditorAssociationValues;
+{ AddLine(AProduct: TProduct; AQuantity: Double): TInvoiceLine of Invoice }
+function AddLineValues: TModelEditorMethodValues;
+
 implementation
 
 uses
   SysUtils,
-  Classes,
   BoldUMLTypes,
-  BoldModelEditorData,
   BoldModelEditorSettings,
   BoldModelEditorDialogModels;
 
@@ -83,7 +100,6 @@ begin
   Result.DerivationOCL := '';
 end;
 
-{ InvoiceLines seen from Invoice: the role Lines to InvoiceLine, Invoice back }
 function InvoiceLinesValues: TModelEditorAssociationValues;
 begin
   Result.Name := 'InvoiceLines';
@@ -93,7 +109,6 @@ begin
   Result.Own := EndValues('Invoice', '1');
 end;
 
-{ AddLine(AProduct: TProduct; AQuantity: Double): TInvoiceLine of Invoice }
 function AddLineValues: TModelEditorMethodValues;
 begin
   Result.Name := 'AddLine';

@@ -13,6 +13,7 @@ uses
   Test.BoldModelDocument,
   Test.BoldModelEditorCommands,
   Test.BoldModelEditorDialogModels,
+  Test.BoldModelEditorDialogBinding,
   Test.BoldModelEditorData,
   Test.BoldModelEditorSettings;
 

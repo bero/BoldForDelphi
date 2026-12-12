@@ -19,9 +19,9 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
-| `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh` |
-| `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
+| `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh`; `ModelEditorControlsLCL.pas` wraps its controls for the dialog binders |
+| `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64); `ModelEditorControlsFMX.pas` wraps its controls for the dialog binders |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
 | `FPC` | the Free Pascal test program `ModelEditorTests.lpr` with `build.sh` |
 
@@ -247,11 +247,22 @@ and the class each role's derivation is edited in),
 `TModelEditorMethodDialogModel` (the parameters: select, add, delete and
 move, with what is enabled, and what the values lack) and
 `TModelEditorSettingsDialogModel` (where the file dialog starts, and the
-favorite saved as a full path). A dialog's `LoadValues` makes the model and
-copies it to the controls, each change of a control goes to the model and
-the dialog shows what the model says, and `SaveValues` gives back the
-model's `Values`. The handlers keep their names, so the form files did not
-change.
+favorite saved as a full path). A binder per dialog in
+`Core/BoldModelEditorDialogBinding.pas` does the copying, written once for
+both clients: `Load` makes the model and copies it to the controls, each
+change of a control goes to the model through `Changed` (or
+`PersistentChanged`, `ParameterSelected` ...), and the binder then shows
+what the model says; `Values` gives back the model's values. It sees the
+controls through small abstract classes, `TModelEditorTextControl` (an
+edit, a memo, a label or a group box), `TModelEditorCheckControl`,
+`TModelEditorChoiceControl` (a combo box), `TModelEditorGridControl` (the
+parameter grid) and `TModelEditorControl` (a button). Each client wraps its
+own controls in them (`LCL/ModelEditorControlsLCL.pas`,
+`FMX/ModelEditorControlsFMX.pas`) and hands them to the binder when the
+dialog is created; its event handlers call the binder, and what is left in
+a dialog is what only its toolkit has: focus after Add, the FMX hints,
+completing a typed type, the file dialog. The handlers kept their names,
+so the form files did not change.
 
 A client adds only its controls: the grids bound to the datasets, a menu
 item or button per command, whose action calls the command, and its dialogs:
@@ -431,7 +442,8 @@ is for, OK and Cancel, the question before a delete and about unsaved
 changes, the file and folder chosen, the status line, the settings saved on
 OK only, the dialog of a member shown with Show inherited for the class that
 owns it; the clients' self-tests check only their controls and dialogs,
-#144), `Test.BoldModelEditorDialogModels` (the dialogs' models: the
+#144), `Test.BoldModelEditorDialogBinding` (the dialogs' binders, with fake
+controls: what they show, read back and enable), `Test.BoldModelEditorDialogModels` (the dialogs' models: the
 superclasses offered, Persistent and Derived, a derivation in Delphi code,
 the captions that follow the other class, the parameters added, moved and
 deleted, the values given back, the favorite as a full path),

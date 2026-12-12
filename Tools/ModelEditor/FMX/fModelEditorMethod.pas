@@ -20,9 +20,11 @@
   typing (OnChangeTracking), and a text set in code calls the handler
   itself.
   What it shows and allows comes from TModelEditorMethodDialogModel
-  (../Core/BoldModelEditorDialogModels.pas), which the LCL client's dialog
-  shares (#144): the dialog copies it to its controls and gives it every
-  change. }
+  (../Core/BoldModelEditorDialogModels.pas), and TModelEditorMethodDialogBinder
+  (../Core/BoldModelEditorDialogBinding.pas) copies between it and the
+  controls; the LCL client's dialog shares both (#144). The form hands its
+  controls to the binder and calls it from its event handlers; it keeps
+  what only FMX has: the hints, focus after Add and completing a typed type. }
 
 interface
 
@@ -43,7 +45,7 @@ uses
   FMX.ScrollBox,
   FMX.Controls.Presentation,
   BoldModelEditorData,
-  BoldModelEditorDialogModels;
+  BoldModelEditorDialogBinding;
 
 type
   TfrmModelEditorMethod = class(TForm)
@@ -82,15 +84,10 @@ type
     // A typed beginning of a type is completed ignoring case
     procedure TypeBoxTyping(Sender: TObject);
   private
-    FModel: TModelEditorMethodDialogModel;
-    FLoading: Boolean;
+    FBinder: TModelEditorMethodDialogBinder;
     function GetParameterIndex: Integer;
-    procedure ReadControls;
-    procedure ShowParameter(AIndex: Integer);
-    { Shows the parameters of the model in the grid, with its selected one }
-    procedure ShowParameters;
-    procedure LoadParameterFields;
   public
+    constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     { ATypeNames are the types the type boxes offer, AKinds the kinds }
     procedure LoadValues(const AValues: TModelEditorMethodValues; ATypeNames, AKinds: TStrings);
@@ -109,7 +106,8 @@ implementation
 {$R *.fmx}
 
 uses
-  ModelEditorAutoCompleteFMX;
+  ModelEditorAutoCompleteFMX,
+  ModelEditorControlsFMX;
 
 resourcestring
   sAddParameterHint = 'Add a parameter after the others';
@@ -128,22 +126,11 @@ begin
   AControl.ShowHint := True;
 end;
 
-destructor TfrmModelEditorMethod.Destroy;
+constructor TfrmModelEditorMethod.Create(AOwner: TComponent);
+var
+  Parts: TModelEditorMethodDialogControls;
 begin
-  FModel.Free;
-  inherited;
-end;
-
-function TfrmModelEditorMethod.GetParameterIndex: Integer;
-begin
-  if Assigned(FModel) then
-    Result := FModel.ParameterIndex
-  else
-    Result := -1;
-end;
-
-procedure TfrmModelEditorMethod.LoadValues(const AValues: TModelEditorMethodValues; ATypeNames, AKinds: TStrings);
-begin
+  inherited Create(AOwner);
   SetControlHint(btnAddParameter, sAddParameterHint);
   SetControlHint(btnDeleteParameter, sDeleteParameterHint);
   SetControlHint(btnUpParameter, sUpParameterHint);
@@ -153,114 +140,60 @@ begin
   SetControlHint(cbParameterType, sParameterTypeHint);
   SetControlHint(cbReturnType, sReturnTypeHint);
   SetControlHint(cbKind, sKindHint);
-  FreeAndNil(FModel);
-  FModel := TModelEditorMethodDialogModel.Create(AValues, ATypeNames, AKinds);
-  FLoading := True;
-  try
-    edtName.Text := FModel.Name;
-    cbKeyword.Items.Assign(FModel.Keywords);
-    cbParameterType.Items.Assign(FModel.TypeNames);
-    cbReturnType.Items.Assign(FModel.TypeNames);
-    chkFunction.IsChecked := FModel.IsFunction;
-    cbReturnType.Text := FModel.ReturnType;
-    cbVisibility.Items.Assign(FModel.Visibilities);
-    cbVisibility.ItemIndex := FModel.VisibilityIndex;
-    chkClassMethod.IsChecked := FModel.ClassMethod;
-    cbKind.Items.Assign(FModel.Kinds);
-    cbKind.ItemIndex := FModel.KindIndex;
-  finally
-    FLoading := False;
-  end;
-  ShowParameters;
+  Parts.Name := TModelEditorFMXText.Create(edtName);
+  Parts.Parameters := TModelEditorFMXGrid.Create(grdParameters);
+  Parts.Keyword := TModelEditorFMXComboBox.Create(cbKeyword);
+  Parts.ParameterName := TModelEditorFMXText.Create(edtParameterName);
+  Parts.ParameterType := TModelEditorFMXComboEdit.Create(cbParameterType);
+  Parts.DeleteButton := TModelEditorFMXControl.Create(btnDeleteParameter);
+  Parts.UpButton := TModelEditorFMXControl.Create(btnUpParameter);
+  Parts.DownButton := TModelEditorFMXControl.Create(btnDownParameter);
+  Parts.IsFunction := TModelEditorFMXCheckBox.Create(chkFunction);
+  Parts.ReturnType := TModelEditorFMXComboEdit.Create(cbReturnType);
+  Parts.Visibility := TModelEditorFMXComboBox.Create(cbVisibility);
+  Parts.ClassMethod := TModelEditorFMXCheckBox.Create(chkClassMethod);
+  Parts.Kind := TModelEditorFMXComboBox.Create(cbKind);
+  Parts.Missing := TModelEditorFMXText.Create(lblMissing);
+  Parts.OK := TModelEditorFMXControl.Create(btnOK);
+  FBinder := TModelEditorMethodDialogBinder.Create(Parts);
 end;
 
-procedure TfrmModelEditorMethod.ReadControls;
+destructor TfrmModelEditorMethod.Destroy;
 begin
-  FModel.Name := edtName.Text;
-  FModel.IsFunction := chkFunction.IsChecked;
-  FModel.ReturnType := cbReturnType.Text;
-  FModel.VisibilityIndex := cbVisibility.ItemIndex;
-  FModel.ClassMethod := chkClassMethod.IsChecked;
-  FModel.KindIndex := cbKind.ItemIndex;
+  FreeAndNil(FBinder);
+  inherited;
+end;
+
+function TfrmModelEditorMethod.GetParameterIndex: Integer;
+begin
+  Result := FBinder.ParameterIndex;
+end;
+
+procedure TfrmModelEditorMethod.LoadValues(const AValues: TModelEditorMethodValues; ATypeNames, AKinds: TStrings);
+begin
+  FBinder.Load(AValues, ATypeNames, AKinds);
 end;
 
 procedure TfrmModelEditorMethod.SaveValues(var AValues: TModelEditorMethodValues);
 begin
-  ReadControls;
-  AValues := FModel.Values;
-end;
-
-procedure TfrmModelEditorMethod.ShowParameter(AIndex: Integer);
-begin
-  grdParameters.Cells[0, AIndex] := FModel.KeywordText(AIndex);
-  grdParameters.Cells[1, AIndex] := FModel.Parameters[AIndex].Name;
-  grdParameters.Cells[2, AIndex] := FModel.Parameters[AIndex].TypeName;
-end;
-
-procedure TfrmModelEditorMethod.ShowParameters;
-var
-  i: Integer;
-begin
-  FLoading := True;
-  try
-    grdParameters.RowCount := FModel.ParameterCount;
-    for i := 0 to FModel.ParameterCount - 1 do
-      ShowParameter(i);
-    if FModel.HasParameter then
-      grdParameters.SelectRow(FModel.ParameterIndex);
-    LoadParameterFields;
-  finally
-    FLoading := False;
-  end;
-  ValuesChange(grdParameters);
-end;
-
-procedure TfrmModelEditorMethod.LoadParameterFields;
-begin
-  if FModel.HasParameter then
-  begin
-    cbKeyword.ItemIndex := Ord(FModel.Parameters[FModel.ParameterIndex].Keyword);
-    edtParameterName.Text := FModel.Parameters[FModel.ParameterIndex].Name;
-    cbParameterType.Text := FModel.Parameters[FModel.ParameterIndex].TypeName;
-  end
-  else
-  begin
-    cbKeyword.ItemIndex := -1;
-    edtParameterName.Text := '';
-    cbParameterType.Text := '';
-  end;
+  AValues := FBinder.Values;
 end;
 
 procedure TfrmModelEditorMethod.grdParametersSelChanged(Sender: TObject);
 begin
-  if FLoading or not Assigned(FModel) or (grdParameters.Row < 0) or
-    (grdParameters.Row >= FModel.ParameterCount) then
-    Exit;
-  FModel.SelectParameter(grdParameters.Row);
-  FLoading := True;
-  try
-    LoadParameterFields;
-  finally
-    FLoading := False;
-  end;
-  ValuesChange(grdParameters);
+  if Assigned(FBinder) then
+    FBinder.ParameterSelected(grdParameters.Row);
 end;
 
 procedure TfrmModelEditorMethod.ParameterChange(Sender: TObject);
 begin
-  if FLoading or not Assigned(FModel) or not FModel.HasParameter then
-    Exit;
-  FModel.SetParameterKeyword(cbKeyword.ItemIndex);
-  FModel.SetParameterName(edtParameterName.Text);
-  FModel.SetParameterType(cbParameterType.Text);
-  ShowParameter(FModel.ParameterIndex);
-  ValuesChange(Sender);
+  if Assigned(FBinder) then
+    FBinder.ParameterChanged;
 end;
 
 procedure TfrmModelEditorMethod.btnAddParameterClick(Sender: TObject);
 begin
-  FModel.AddParameter;
-  ShowParameters;
+  FBinder.AddParameter;
   if Visible and edtParameterName.CanFocus then
   begin
     edtParameterName.SetFocus;
@@ -270,22 +203,17 @@ end;
 
 procedure TfrmModelEditorMethod.btnDeleteParameterClick(Sender: TObject);
 begin
-  if not FModel.HasParameter then
-    Exit;
-  FModel.DeleteParameter;
-  ShowParameters;
+  FBinder.DeleteParameter;
 end;
 
 procedure TfrmModelEditorMethod.btnUpParameterClick(Sender: TObject);
 begin
-  FModel.MoveParameter(-1);
-  ShowParameters;
+  FBinder.MoveParameter(-1);
 end;
 
 procedure TfrmModelEditorMethod.btnDownParameterClick(Sender: TObject);
 begin
-  FModel.MoveParameter(1);
-  ShowParameters;
+  FBinder.MoveParameter(1);
 end;
 
 procedure TfrmModelEditorMethod.TypeBoxTyping(Sender: TObject);
@@ -295,19 +223,9 @@ end;
 
 procedure TfrmModelEditorMethod.ValuesChange(Sender: TObject);
 begin
-  // Also while the form is read, before LoadValues
-  if FLoading or not Assigned(FModel) then
-    Exit;
-  ReadControls;
-  cbKeyword.Enabled := FModel.HasParameter;
-  edtParameterName.Enabled := FModel.HasParameter;
-  cbParameterType.Enabled := FModel.HasParameter;
-  btnDeleteParameter.Enabled := FModel.HasParameter;
-  btnUpParameter.Enabled := FModel.CanMoveUp;
-  btnDownParameter.Enabled := FModel.CanMoveDown;
-  cbReturnType.Enabled := FModel.CanChooseReturnType;
-  lblMissing.Text := FModel.Missing;
-  btnOK.Enabled := FModel.CanOK;
+  // Also while the form is read, before there is a binder
+  if Assigned(FBinder) then
+    FBinder.Changed;
 end;
 
 function EditMethodValues(const ACaption: string; ATypeNames, AKinds: TStrings;

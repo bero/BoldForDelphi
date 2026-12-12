@@ -75,6 +75,7 @@
         <DCCReference Include="..\Core\BoldModelEditorSettings.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorCommands.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorDialogModels.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorDialogBinding.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>
@@ -84,6 +85,7 @@
         <DCCReference Include="Test.BoldModelDocument.pas"/>
         <DCCReference Include="Test.BoldModelEditorCommands.pas"/>
         <DCCReference Include="Test.BoldModelEditorDialogModels.pas"/>
+        <DCCReference Include="Test.BoldModelEditorDialogBinding.pas"/>
         <DCCReference Include="ModelEditorTestSupport.pas"/>
         <DCCReference Include="Test.BoldModelEditorData.pas"/>
         <DCCReference Include="Test.BoldModelEditorSettings.pas"/>

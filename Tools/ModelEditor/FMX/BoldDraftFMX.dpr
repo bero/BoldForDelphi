@@ -36,12 +36,14 @@ uses
   BoldModelEditorSettings in '..\Core\BoldModelEditorSettings.pas',
   BoldModelEditorCommands in '..\Core\BoldModelEditorCommands.pas',
   BoldModelEditorDialogModels in '..\Core\BoldModelEditorDialogModels.pas',
+  BoldModelEditorDialogBinding in '..\Core\BoldModelEditorDialogBinding.pas',
   fModelEditorMain in 'fModelEditorMain.pas' {frmModelEditorMain},
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},
   fModelEditorAssociation in 'fModelEditorAssociation.pas' {frmModelEditorAssociation},
   fModelEditorMethod in 'fModelEditorMethod.pas' {frmModelEditorMethod},
   ModelEditorAutoCompleteFMX in 'ModelEditorAutoCompleteFMX.pas',
+  ModelEditorControlsFMX in 'ModelEditorControlsFMX.pas',
   fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds

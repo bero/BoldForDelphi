@@ -15,8 +15,10 @@ unit fModelEditorAssociation;
   or AddAssociation. OK is enabled while the association and both roles have
   a name and an other class is chosen.
   What it shows and allows comes from TModelEditorAssociationDialogModel
-  (../Core/BoldModelEditorDialogModels.pas), which the FMX client's dialog
-  shares (#144). }
+  (../Core/BoldModelEditorDialogModels.pas), and TModelEditorAssociationDialogBinder
+  (../Core/BoldModelEditorDialogBinding.pas) copies between it and the
+  controls; the FMX client's dialog shares both (#144). The form only hands
+  its controls to the binder and calls it from its event handlers. }
 
 interface
 
@@ -27,7 +29,7 @@ uses
   Controls,
   StdCtrls,
   BoldModelEditorData,
-  BoldModelEditorDialogModels;
+  BoldModelEditorDialogBinding;
 
 type
   TfrmModelEditorAssociation = class(TForm)
@@ -66,14 +68,10 @@ type
     procedure btnOtherDerivationClick(Sender: TObject);
     procedure btnOwnDerivationClick(Sender: TObject);
   private
-    FModel: TModelEditorAssociationDialogModel;
-    FLoading: Boolean;
+    FBinder: TModelEditorAssociationDialogBinder;
     FOnEditOcl: TModelEditorEditOclEvent;
-    procedure ReadControls;
-    { Edits the derivation of the role AEnd, in the memo AMemo, with the OCL
-      editor }
-    procedure EditDerivation(AEnd: TModelEditorAssociationEndModel; AMemo: TMemo);
   public
+    constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     { AClassName is the selected class, AClassNames the classes the other
       class box offers }
@@ -91,112 +89,73 @@ function EditAssociationValues(const ACaption, AClassName: string; AClassNames: 
 
 implementation
 
+uses
+  ModelEditorControlsLCL;
+
 {$R *.lfm}
 
-procedure ShowEnd(AModel: TModelEditorAssociationDialogModel; AEnd: TModelEditorAssociationEndModel;
-  AMultiplicity, AAggregation: TComboBox; ANavigable: TCheckBox; ARole: TEdit; ADerivation: TMemo);
+function EndControls(ABox: TGroupBox; ARole: TEdit; AMultiplicity: TComboBox; ANavigable: TCheckBox;
+  AAggregation: TComboBox; ADerivation: TMemo; ADerivationButton: TButton;
+  ADerivedInCode: TLabel): TModelEditorAssociationEndControls;
 begin
-  ARole.Text := AEnd.RoleName;
-  AMultiplicity.Items.Assign(AModel.Multiplicities);
-  AMultiplicity.Text := AEnd.Multiplicity;
-  ANavigable.Checked := AEnd.Navigable;
-  AAggregation.Items.Assign(AModel.Aggregations);
-  AAggregation.ItemIndex := AEnd.AggregationIndex;
-  ADerivation.Text := AEnd.Derivation;
+  Result.Box := TModelEditorLCLText.Create(ABox);
+  Result.RoleName := TModelEditorLCLText.Create(ARole);
+  Result.Multiplicity := TModelEditorLCLComboBox.Create(AMultiplicity);
+  Result.Navigable := TModelEditorLCLCheckBox.Create(ANavigable);
+  Result.Aggregation := TModelEditorLCLComboBox.Create(AAggregation);
+  Result.Derivation := TModelEditorLCLText.Create(ADerivation);
+  Result.DerivationButton := TModelEditorLCLControl.Create(ADerivationButton);
+  Result.DerivedInCode := TModelEditorLCLText.Create(ADerivedInCode);
 end;
 
-procedure ReadEnd(AEnd: TModelEditorAssociationEndModel; AMultiplicity, AAggregation: TComboBox;
-  ANavigable: TCheckBox; ARole: TEdit; ADerivation: TMemo);
+constructor TfrmModelEditorAssociation.Create(AOwner: TComponent);
+var
+  Parts: TModelEditorAssociationDialogControls;
 begin
-  AEnd.RoleName := ARole.Text;
-  AEnd.Multiplicity := AMultiplicity.Text;
-  AEnd.Navigable := ANavigable.Checked;
-  AEnd.AggregationIndex := AAggregation.ItemIndex;
-  AEnd.Derivation := ADerivation.Text;
+  inherited Create(AOwner);
+  Parts.Name := TModelEditorLCLText.Create(edtName);
+  Parts.OtherClass := TModelEditorLCLComboBox.Create(cbOtherClass);
+  Parts.Derived := TModelEditorLCLCheckBox.Create(chkDerived);
+  Parts.Other := EndControls(gbOther, edtOtherRole, cbOtherMultiplicity, chkOtherNavigable, cbOtherAggregation,
+    memOtherDerivation, btnOtherDerivation, lblOtherDerivedInCode);
+  Parts.Own := EndControls(gbOwn, edtOwnRole, cbOwnMultiplicity, chkOwnNavigable, cbOwnAggregation,
+    memOwnDerivation, btnOwnDerivation, lblOwnDerivedInCode);
+  Parts.OK := TModelEditorLCLControl.Create(btnOK);
+  FBinder := TModelEditorAssociationDialogBinder.Create(Parts);
 end;
 
 destructor TfrmModelEditorAssociation.Destroy;
 begin
-  FModel.Free;
+  FreeAndNil(FBinder);
   inherited;
 end;
 
 procedure TfrmModelEditorAssociation.LoadValues(const AClassName: string;
   const AValues: TModelEditorAssociationValues; AClassNames: TStrings);
 begin
-  FreeAndNil(FModel);
-  FModel := TModelEditorAssociationDialogModel.Create(AClassName, AValues, AClassNames, Assigned(FOnEditOcl));
-  FLoading := True;
-  try
-    edtName.Text := FModel.Name;
-    cbOtherClass.Items.Assign(FModel.ClassNames);
-    cbOtherClass.ItemIndex := FModel.OtherClassIndex;
-    chkDerived.Checked := FModel.Derived;
-    ShowEnd(FModel, FModel.Other, cbOtherMultiplicity, cbOtherAggregation, chkOtherNavigable, edtOtherRole,
-      memOtherDerivation);
-    ShowEnd(FModel, FModel.Own, cbOwnMultiplicity, cbOwnAggregation, chkOwnNavigable, edtOwnRole,
-      memOwnDerivation);
-  finally
-    FLoading := False;
-  end;
-  ValuesChange(edtName);
-end;
-
-procedure TfrmModelEditorAssociation.ReadControls;
-begin
-  FModel.Name := edtName.Text;
-  FModel.OtherClassIndex := cbOtherClass.ItemIndex;
-  FModel.Derived := chkDerived.Checked;
-  ReadEnd(FModel.Other, cbOtherMultiplicity, cbOtherAggregation, chkOtherNavigable, edtOtherRole, memOtherDerivation);
-  ReadEnd(FModel.Own, cbOwnMultiplicity, cbOwnAggregation, chkOwnNavigable, edtOwnRole, memOwnDerivation);
+  FBinder.Load(AClassName, AValues, AClassNames, Assigned(FOnEditOcl));
 end;
 
 procedure TfrmModelEditorAssociation.SaveValues(var AValues: TModelEditorAssociationValues);
 begin
-  ReadControls;
-  AValues := FModel.Values;
-end;
-
-procedure TfrmModelEditorAssociation.EditDerivation(AEnd: TModelEditorAssociationEndModel; AMemo: TMemo);
-var
-  Expression: string;
-begin
-  ReadControls;
-  Expression := AMemo.Text;
-  if Assigned(FOnEditOcl) and FOnEditOcl(FModel.OclClass(AEnd), Expression) then
-  begin
-    AMemo.Text := Expression;
-    ValuesChange(AMemo);
-  end;
-end;
-
-procedure TfrmModelEditorAssociation.btnOtherDerivationClick(Sender: TObject);
-begin
-  EditDerivation(FModel.Other, memOtherDerivation);
-end;
-
-procedure TfrmModelEditorAssociation.btnOwnDerivationClick(Sender: TObject);
-begin
-  EditDerivation(FModel.Own, memOwnDerivation);
+  AValues := FBinder.Values;
 end;
 
 procedure TfrmModelEditorAssociation.ValuesChange(Sender: TObject);
 begin
-  // Also while the form is read, before LoadValues
-  if FLoading or not Assigned(FModel) then
-    Exit;
-  ReadControls;
-  gbOther.Caption := FModel.OtherCaption;
-  gbOwn.Caption := FModel.OwnCaption;
-  memOtherDerivation.Enabled := FModel.CanEditDerivations;
-  memOwnDerivation.Enabled := FModel.CanEditDerivations;
-  btnOtherDerivation.Enabled := FModel.CanUseOclEditor(FModel.Other);
-  btnOwnDerivation.Enabled := FModel.CanUseOclEditor(FModel.Own);
-  lblOtherDerivedInCode.Caption := FModel.Other.DerivedInCodeNote;
-  lblOtherDerivedInCode.Visible := FModel.IsDerivedInCode(FModel.Other);
-  lblOwnDerivedInCode.Caption := FModel.Own.DerivedInCodeNote;
-  lblOwnDerivedInCode.Visible := FModel.IsDerivedInCode(FModel.Own);
-  btnOK.Enabled := FModel.CanOK;
+  // Also while the form is read, before there is a binder
+  if Assigned(FBinder) then
+    FBinder.Changed;
+end;
+
+procedure TfrmModelEditorAssociation.btnOtherDerivationClick(Sender: TObject);
+begin
+  FBinder.EditOtherDerivation(FOnEditOcl);
+end;
+
+procedure TfrmModelEditorAssociation.btnOwnDerivationClick(Sender: TObject);
+begin
+  FBinder.EditOwnDerivation(FOnEditOcl);
 end;
 
 function EditAssociationValues(const ACaption, AClassName: string; AClassNames: TStrings;
