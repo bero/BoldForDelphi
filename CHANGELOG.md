@@ -385,7 +385,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`TModelEditorCommand`, `CanExecute`, `Execute`: each client maps its
   actions to the commands, and every such action runs through one
   `CommandExecute`) and what the labels, the status line and the question
-  about unsaved changes say. The clients look and work as before.
+  about unsaved changes say, and a small model per dialog
+  (`BoldModelEditorDialogModels`: class, attribute, association, method and
+  settings) holds the dialog's values and says what it allows and what is
+  missing; each dialog of the two clients only copies values between its
+  controls and its model (`Test.BoldModelEditorDialogModels`, 10 tests). The
+  clients look and work as before.
 - BoldDraftFMX (`Tools/ModelEditor/FMX`, #128) shows the classes, the
   members of the selected class and the findings in Bold's FMX grid,
   `TBoldGridFMX` (#140), on the list handles of the shared data module,

@@ -12,6 +12,7 @@ uses
   consoletestrunner,
   Test.BoldModelDocument,
   Test.BoldModelEditorCommands,
+  Test.BoldModelEditorDialogModels,
   Test.BoldModelEditorData,
   Test.BoldModelEditorSettings;
 

@@ -13,7 +13,10 @@
   (AttributeValues, NewAttributeValues); the client gives them back to
   ApplyAttributeValues or AddAttribute. OK is enabled while the attribute has
   a name and a type: ValuesChange follows the typing (OnChangeTracking), and
-  a text set in code calls it itself. }
+  a text set in code calls it itself.
+  What it shows and allows comes from TModelEditorAttributeDialogModel
+  (../Core/BoldModelEditorDialogModels.pas), which the LCL client's dialog
+  shares (#144). }
 
 interface
 
@@ -31,7 +34,8 @@ uses
   FMX.Memo.Types,
   FMX.ScrollBox,
   FMX.Controls.Presentation,
-  BoldModelEditorData;
+  BoldModelEditorData,
+  BoldModelEditorDialogModels;
 
 type
   TfrmModelEditorAttribute = class(TForm)
@@ -54,11 +58,14 @@ type
     // A typed beginning of a type is completed ignoring case
     procedure TypeBoxTyping(Sender: TObject);
   private
-    FClassName: string;
-    FDerivationOCL: string;
+    FModel: TModelEditorAttributeDialogModel;
     FLoading: Boolean;
     FOnEditOcl: TModelEditorEditOclEvent;
+    procedure ReadControls;
+    { The boxes as the model has them: setting one clears the other }
+    procedure ShowChecks;
   public
+    destructor Destroy; override;
     { AClassName is the class of the attribute, ATypeNames the types the type
       box offers }
     procedure LoadValues(const AClassName: string; const AValues: TModelEditorAttributeValues;
@@ -83,57 +90,87 @@ uses
 resourcestring
   sEditDerivationHint = 'Edit the derivation with the OCL editor, in the class of the attribute';
 
+destructor TfrmModelEditorAttribute.Destroy;
+begin
+  FModel.Free;
+  inherited;
+end;
+
 procedure TfrmModelEditorAttribute.LoadValues(const AClassName: string;
   const AValues: TModelEditorAttributeValues; ATypeNames: TStrings);
 begin
-  FClassName := AClassName;
-  FDerivationOCL := AValues.DerivationOCL;
+  FreeAndNil(FModel);
+  FModel := TModelEditorAttributeDialogModel.Create(AClassName, AValues, ATypeNames, Assigned(FOnEditOcl));
   btnDerivation.Hint := sEditDerivationHint;
   btnDerivation.ShowHint := True;
   // As read, also a model that is both persistent and derived
   FLoading := True;
   try
-    edtName.Text := AValues.Name;
-    cbType.Items.Assign(ATypeNames);
-    cbType.Text := AValues.TypeName;
-    chkPersistent.IsChecked := AValues.Persistent;
-    chkDerived.IsChecked := AValues.Derived;
-    memDerivation.Text := AValues.DerivationOCL;
+    edtName.Text := FModel.Name;
+    cbType.Items.Assign(FModel.TypeNames);
+    cbType.Text := FModel.TypeName;
+    memDerivation.Text := FModel.Derivation;
   finally
     FLoading := False;
   end;
+  ShowChecks;
   ValuesChange(edtName);
+end;
+
+procedure TfrmModelEditorAttribute.ReadControls;
+begin
+  FModel.Name := edtName.Text;
+  FModel.TypeName := cbType.Text;
+  FModel.Persistent := chkPersistent.IsChecked;
+  FModel.Derived := chkDerived.IsChecked;
+  FModel.Derivation := memDerivation.Text;
+end;
+
+procedure TfrmModelEditorAttribute.ShowChecks;
+begin
+  FLoading := True;
+  try
+    chkPersistent.IsChecked := FModel.Persistent;
+    chkDerived.IsChecked := FModel.Derived;
+  finally
+    FLoading := False;
+  end;
 end;
 
 procedure TfrmModelEditorAttribute.SaveValues(var AValues: TModelEditorAttributeValues);
 begin
-  AValues.Name := Trim(edtName.Text);
-  AValues.TypeName := Trim(cbType.Text);
-  AValues.Persistent := chkPersistent.IsChecked;
-  AValues.Derived := chkDerived.IsChecked;
-  AValues.DerivationOCL := ModelEditorExpressionText(memDerivation.Text, FDerivationOCL);
+  ReadControls;
+  AValues := FModel.Values;
 end;
 
 procedure TfrmModelEditorAttribute.ValuesChange(Sender: TObject);
 begin
-  memDerivation.Enabled := chkDerived.IsChecked;
-  btnDerivation.Enabled := chkDerived.IsChecked and Assigned(FOnEditOcl);
-  lblDerivedInCode.Text := ModelEditorDerivedInCodeNote(Trim(edtName.Text));
-  lblDerivedInCode.Visible := chkDerived.IsChecked and (Trim(memDerivation.Text) = '');
-  btnOK.Enabled := (Trim(edtName.Text) <> '') and (Trim(cbType.Text) <> '');
+  // Also while the form is read, before LoadValues
+  if FLoading or not Assigned(FModel) then
+    Exit;
+  ReadControls;
+  memDerivation.Enabled := FModel.CanEditDerivation;
+  btnDerivation.Enabled := FModel.CanUseOclEditor;
+  lblDerivedInCode.Text := FModel.DerivedInCodeNote;
+  lblDerivedInCode.Visible := FModel.IsDerivedInCode;
+  btnOK.Enabled := FModel.CanOK;
 end;
 
 procedure TfrmModelEditorAttribute.chkPersistentChange(Sender: TObject);
 begin
-  if not FLoading and chkPersistent.IsChecked then
-    chkDerived.IsChecked := False;
+  if FLoading or not Assigned(FModel) then
+    Exit;
+  FModel.Persistent := chkPersistent.IsChecked;
+  ShowChecks;
   ValuesChange(Sender);
 end;
 
 procedure TfrmModelEditorAttribute.chkDerivedChange(Sender: TObject);
 begin
-  if not FLoading and chkDerived.IsChecked then
-    chkPersistent.IsChecked := False;
+  if FLoading or not Assigned(FModel) then
+    Exit;
+  FModel.Derived := chkDerived.IsChecked;
+  ShowChecks;
   ValuesChange(Sender);
 end;
 
@@ -142,7 +179,7 @@ var
   Expression: string;
 begin
   Expression := memDerivation.Text;
-  if Assigned(FOnEditOcl) and FOnEditOcl(FClassName, Expression) then
+  if Assigned(FOnEditOcl) and FOnEditOcl(FModel.OclClass, Expression) then
   begin
     memDerivation.Text := Expression;
     ValuesChange(memDerivation);

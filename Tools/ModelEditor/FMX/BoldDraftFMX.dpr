@@ -35,6 +35,7 @@ uses
   BoldModelEditorData in '..\Core\BoldModelEditorData.pas' {dmModelEditor: TDataModule},
   BoldModelEditorSettings in '..\Core\BoldModelEditorSettings.pas',
   BoldModelEditorCommands in '..\Core\BoldModelEditorCommands.pas',
+  BoldModelEditorDialogModels in '..\Core\BoldModelEditorDialogModels.pas',
   fModelEditorMain in 'fModelEditorMain.pas' {frmModelEditorMain},
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},

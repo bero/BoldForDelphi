@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh` |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64) |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -235,6 +235,24 @@ main form implements the interface with its own controls.
 notes what it was asked (the caption, the class, the question): the clients'
 self-tests run the commands with it, and so does `Test.BoldModelEditorCommands`.
 
+Each dialog has a small model in `Core/BoldModelEditorDialogModels.pas`
+(#144), which holds its values and says what the dialog shows and allows:
+`TModelEditorClassDialogModel` (the superclass items, `(none)` for none, and
+OK while the class has a name), `TModelEditorAttributeDialogModel`
+(Persistent and Derived exclude each other, the derivation and the OCL
+editor enabled for a derived attribute, the note on a derivation in Delphi
+code), `TModelEditorAssociationDialogModel` (the captions of the two boxes,
+which follow the other class, a `TModelEditorAssociationEndModel` per role,
+and the class each role's derivation is edited in),
+`TModelEditorMethodDialogModel` (the parameters: select, add, delete and
+move, with what is enabled, and what the values lack) and
+`TModelEditorSettingsDialogModel` (where the file dialog starts, and the
+favorite saved as a full path). A dialog's `LoadValues` makes the model and
+copies it to the controls, each change of a control goes to the model and
+the dialog shows what the model says, and `SaveValues` gives back the
+model's `Values`. The handlers keep their names, so the form files did not
+change.
+
 A client adds only its controls: the grids bound to the datasets, a menu
 item or button per command, whose action calls the command, and its dialogs:
 the class, attribute, association, method and settings dialogs, the
@@ -413,7 +431,11 @@ is for, OK and Cancel, the question before a delete and about unsaved
 changes, the file and folder chosen, the status line, the settings saved on
 OK only, the dialog of a member shown with Show inherited for the class that
 owns it; the clients' self-tests check only their controls and dialogs,
-#144), `Test.BoldModelEditorData` (the shared data module, with no user interface:
+#144), `Test.BoldModelEditorDialogModels` (the dialogs' models: the
+superclasses offered, Persistent and Derived, a derivation in Delphi code,
+the captions that follow the other class, the parameters added, moved and
+deleted, the values given back, the favorite as a full path),
+`Test.BoldModelEditorData` (the shared data module, with no user interface:
 its datasets, its commands, the values of the class and attribute dialogs,
 the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what

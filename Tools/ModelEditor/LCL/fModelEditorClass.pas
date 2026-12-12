@@ -8,7 +8,10 @@ unit fModelEditorClass;
   class of a boldified model has none to pick, and the box is disabled. It
   edits the values the data module gives (ClassValues, NewClassValues); the
   client gives them back to ApplyClassValues or AddClass. OK is enabled
-  while the class has a name. }
+  while the class has a name.
+  What it shows and allows comes from TModelEditorClassDialogModel
+  (../Core/BoldModelEditorDialogModels.pas), which the FMX client's dialog
+  shares (#144). }
 
 interface
 
@@ -18,7 +21,8 @@ uses
   Forms,
   Controls,
   StdCtrls,
-  BoldModelEditorData;
+  BoldModelEditorData,
+  BoldModelEditorDialogModels;
 
 type
   TfrmModelEditorClass = class(TForm)
@@ -31,7 +35,12 @@ type
     btnOK: TButton;
     btnCancel: TButton;
     procedure edtNameChange(Sender: TObject);
+  private
+    FModel: TModelEditorClassDialogModel;
+    FLoading: Boolean;
+    procedure ReadControls;
   public
+    destructor Destroy; override;
     { ASuperclassNames are the superclasses the box offers, an empty name
       for none }
     procedure LoadValues(const AValues: TModelEditorClassValues; ASuperclassNames: TStrings);
@@ -43,59 +52,55 @@ type
 function EditClassValues(const ACaption: string; ASuperclassNames: TStrings;
   var AValues: TModelEditorClassValues): Boolean;
 
-{ What the superclass box shows for a superclass name: "(none)" for none }
-function SuperclassText(const AName: string): string;
-
 implementation
 
 {$R *.lfm}
 
-resourcestring
-  sNoSuperclass = '(none)';
-
-function SuperclassText(const AName: string): string;
+destructor TfrmModelEditorClass.Destroy;
 begin
-  if AName = '' then
-    Result := sNoSuperclass
-  else
-    Result := AName;
+  FModel.Free;
+  inherited;
 end;
 
 procedure TfrmModelEditorClass.LoadValues(const AValues: TModelEditorClassValues; ASuperclassNames: TStrings);
-var
-  i: Integer;
 begin
-  edtName.Text := AValues.Name;
-  cbSuperclass.Items.Clear;
-  for i := 0 to ASuperclassNames.Count - 1 do
-    cbSuperclass.Items.Add(SuperclassText(ASuperclassNames[i]));
-  // The root class: its superclass (none) shown, nothing to pick
-  cbSuperclass.Enabled := cbSuperclass.Items.Count > 0;
-  if not cbSuperclass.Enabled then
-    cbSuperclass.Items.Add(SuperclassText(AValues.Superclass));
-  cbSuperclass.ItemIndex := cbSuperclass.Items.IndexOf(SuperclassText(AValues.Superclass));
-  chkPersistent.Checked := AValues.Persistent;
-  chkAbstract.Checked := AValues.Abstract;
+  FreeAndNil(FModel);
+  FModel := TModelEditorClassDialogModel.Create(AValues, ASuperclassNames);
+  FLoading := True;
+  try
+    edtName.Text := FModel.Name;
+    cbSuperclass.Items.Assign(FModel.SuperclassItems);
+    cbSuperclass.Enabled := FModel.CanPickSuperclass;
+    cbSuperclass.ItemIndex := FModel.SuperclassIndex;
+    chkPersistent.Checked := FModel.Persistent;
+    chkAbstract.Checked := FModel.Abstract;
+  finally
+    FLoading := False;
+  end;
   edtNameChange(edtName);
+end;
+
+procedure TfrmModelEditorClass.ReadControls;
+begin
+  FModel.Name := edtName.Text;
+  FModel.SuperclassIndex := cbSuperclass.ItemIndex;
+  FModel.Persistent := chkPersistent.Checked;
+  FModel.Abstract := chkAbstract.Checked;
 end;
 
 procedure TfrmModelEditorClass.SaveValues(var AValues: TModelEditorClassValues);
 begin
-  AValues.Name := Trim(edtName.Text);
-  if cbSuperclass.Enabled and (cbSuperclass.ItemIndex >= 0) then
-  begin
-    if cbSuperclass.Items[cbSuperclass.ItemIndex] = sNoSuperclass then
-      AValues.Superclass := ''
-    else
-      AValues.Superclass := cbSuperclass.Items[cbSuperclass.ItemIndex];
-  end;
-  AValues.Persistent := chkPersistent.Checked;
-  AValues.Abstract := chkAbstract.Checked;
+  ReadControls;
+  AValues := FModel.Values;
 end;
 
 procedure TfrmModelEditorClass.edtNameChange(Sender: TObject);
 begin
-  btnOK.Enabled := Trim(edtName.Text) <> '';
+  // Also while the form is read, before LoadValues
+  if FLoading or not Assigned(FModel) then
+    Exit;
+  ReadControls;
+  btnOK.Enabled := FModel.CanOK;
 end;
 
 function EditClassValues(const ACaption: string; ASuperclassNames: TStrings;

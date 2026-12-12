@@ -99,6 +99,10 @@
         <Filename Value="../Core/BoldModelEditorCommands.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
+      <Unit>
+        <Filename Value="../Core/BoldModelEditorDialogModels.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
