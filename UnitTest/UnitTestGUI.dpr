@@ -132,6 +132,7 @@ uses
   Test.BoldDataSet in 'Code\Handles\Test.BoldDataSet.pas',
   Test.BoldGrid in 'Code\Handles\Test.BoldGrid.pas',
   Test.BoldGridCore in 'Code\Handles\Test.BoldGridCore.pas',
+  Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
   Test.BoldSortedHandle in 'Code\Handles\Test.BoldSortedHandle.pas',
   Test.BoldFilteredHandle in 'Code\Handles\Test.BoldFilteredHandle.pas',
   Test.BoldOclVariables in 'Code\Handles\Test.BoldOclVariables.pas',

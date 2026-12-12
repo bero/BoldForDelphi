@@ -40,6 +40,10 @@
         <UnitName Value="BoldGridCore"/>
       </Item>
       <Item>
+        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldnavigatorcore.pas"/>
+        <UnitName Value="BoldNavigatorCore"/>
+      </Item>
+      <Item>
         <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldlistlistcontrolpack.pas"/>
         <UnitName Value="BoldListListControlPack"/>
       </Item>

@@ -234,6 +234,7 @@ contains
   BoldListHandle in '..\..\Source\Handles\Core\BoldListHandle.pas',
   BoldListHandleFollower in '..\..\Source\BoldAwareGUI\ControlPacks\BoldListHandleFollower.pas',
   BoldGridCore in '..\..\Source\BoldAwareGUI\ControlPacks\boldgridcore.pas',
+  BoldNavigatorCore in '..\..\Source\BoldAwareGUI\ControlPacks\boldnavigatorcore.pas',
   BoldListListControlPack in '..\..\Source\BoldAwareGUI\ControlPacks\BoldListListControlPack.pas',
   BoldListenerCOM in '..\..\Source\Persistence\Propagation\BoldListenerCOM.pas',
   BoldListenerHandle in '..\..\Source\Persistence\Propagation\BoldListenerHandle.pas',

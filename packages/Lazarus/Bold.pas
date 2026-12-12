@@ -9,7 +9,7 @@ interface
 
 uses
   BoldDataSet, BoldControllerListControlPack, BoldListControlPack, 
-  BoldListHandleFollower, BoldGridCore, BoldListListControlPack, 
+  BoldListHandleFollower, BoldGridCore, BoldNavigatorCore, BoldListListControlPack, 
   BoldStringControlPack, BoldExceptionHandlers, BoldGUI, 
   BoldGuiResourceStrings, BoldBase, BoldContainers, BoldDefs, BoldStreams, 
   BoldThreadSafeQueue, BoldEnvironment, BoldExceptionLog, BoldExceptionTrace, 

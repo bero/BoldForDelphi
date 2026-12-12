@@ -32,6 +32,7 @@ uses
   Test.BoldContainers,
   Test.BoldDataSet,
   Test.BoldGridCore,
+  Test.BoldNavigatorCore,
   Test.BoldDbCopy,
   Test.BoldDbEvolutor,
   Test.BoldDBInterfacesLogging,
