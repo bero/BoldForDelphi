@@ -20,7 +20,9 @@
   BoldDraft.ini next to the program) in fModelEditorSettings: a favorite
   model, opened at start when it is to be and the command line names no
   model, and the style, light or dark (#147), which the form applies when
-  it is made and after OK in the dialog (ModelEditorStyleFMX). The model to open at start is opened once the event loop runs
+  it is made and after OK in the dialog (ModelEditorStyleFMX). The File and
+  Model menus are a TMenuBar, which the style draws, not Windows' or GTK's
+  own menu (TMainMenu), so that they are dark in the dark style. The model to open at start is opened once the event loop runs
   (OpenStartModel), so that an error in it goes to the global exception
   handler with the window up and BoldDraft goes on without it. The grids get their handles in
   FormCreate, as the data module is made there. A click on a header sorts
@@ -68,7 +70,7 @@ uses
 type
   { The main form, and the dialogs of the commands (IModelEditorDialogs) }
   TfrmModelEditorMain = class(TForm, IModelEditorDialogs)
-    mnuMain: TMainMenu;
+    mnuMain: TMenuBar;
     mnuFile: TMenuItem;
     mniNew: TMenuItem;
     mniOpen: TMenuItem;
@@ -1347,9 +1349,16 @@ begin
     end;
     Check('the dark style has none, they are mild', StrongBlues(TStyleManager.ActiveStyle(nil)) = 0,
       IntToStr(StrongBlues(TStyleManager.ActiveStyle(nil))));
+    {$IFDEF MSWINDOWS}
+    // Windows draws the title bar; the dark style asks it for a dark one
+    Check('the dark style gives the window a dark title bar', ModelEditorDarkTitleBar(Self), '');
+    {$ENDIF}
     ApplyModelEditorStyle(msLight);
     Check('and the light style is back', (ModelEditorStyle = msLight) and (StyleBackground <> $FF252525),
       IntToHex(StyleBackground, 8));
+    {$IFDEF MSWINDOWS}
+    Check('with a light title bar', not ModelEditorDarkTitleBar(Self), '');
+    {$ENDIF}
   finally
     // FClient deletes the temporary folder
     Result := SelfTest.Finish;

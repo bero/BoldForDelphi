@@ -413,9 +413,14 @@ in the dpr links it. Delphi's licence lets a program ship Delphi's styles in
 its executable, not as source, so the repository has no copy of the style
 and `.gitignore` keeps the `.dres` out. A Delphi without the file fails the
 build; a dpr without `{$R *.dres}` builds a program without the dark style,
-which the self-test's last check finds. On Windows the title bar, the
-File and Model menus (a native `TMainMenu`) and the file and message
-dialogs are drawn by Windows and stay light.
+which the self-test's last checks find. The File and Model menus are a
+`TMenuBar`, drawn by the style in both styles, not the native menu of
+Windows or GTK (`TMainMenu`), which no FMX style reaches. On Windows the
+dark style also asks Windows for a dark title bar on every window, dialogs
+included (the DWM attribute `DWMWA_USE_IMMERSIVE_DARK_MODE`, Windows 10
+20H1 and later; Windows 10 draws it black, not in the style's grey). The
+file and message dialogs are Windows' own and stay light. On Linux GNOME
+draws the title bar in its own theme.
 
 ```text
 BoldDraftFMX [--typenames=form.dfm] [model.bld]
@@ -431,7 +436,8 @@ delete (No to the question keeps the row), that the title and the status
 follow (after Save as and Generate into a temporary folder), and that the
 check finds a duplicate class name whose double
 click selects the class, and last that the dark style is in the program,
-that its blues are mild, and that the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
+that its blues are mild, that on Windows it gives the window a dark title
+bar, and that the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
 #128), fixed with its tests in `UnitTest/Code/Handles/Test.BoldDataSet.pas`.
