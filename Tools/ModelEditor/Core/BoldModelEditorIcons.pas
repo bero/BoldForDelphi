@@ -5,10 +5,15 @@ unit BoldModelEditorIcons;
   commands. The icons are from Microsoft's Fluent UI System Icons
   (https://github.com/microsoft/fluentui-system-icons), the 24 pixel regular
   ones that Roland chose: their SVG path data as Microsoft gives it, one
-  path each, in a box of 24 by 24, to be filled in one colour. A client
-  draws them with its own toolkit; the FMX client fills an FMX TPath in the
-  colour its style gives a button's text (ModelEditorSidebarFMX).
-  Framework neutral, so that both test programs test it.
+  path each, in a box of 24 by 24, to be filled in one colour. Each icon
+  has a colour of its own, as Roland chose them: New and Check consistency
+  green, Open amber, Save and Save as blue, Generate code purple, Exit red,
+  and Settings the colour of the style's text. Each colour has a darker
+  shade for a light style and a lighter one for a dark style, so that it
+  reads on both; a style is dark when its text is light. A client draws the
+  icons with its own toolkit; the FMX client fills an FMX TPath
+  (ModelEditorSidebarFMX). Framework neutral, so that both test programs
+  test it.
 
   Fluent UI System Icons comes with this licence:
 
@@ -47,6 +52,11 @@ const
 
 { AIcon's path data, in SVG's syntax }
 function ModelEditorIconPath(AIcon: TModelEditorIcon): string;
+
+{ AIcon's colour, $AARRGGBB, in a style whose text has ATextColor: its
+  lighter shade when that text is light, a dark style, else its darker
+  shade; ATextColor for an icon without a colour of its own }
+function ModelEditorIconColor(AIcon: TModelEditorIcon; ATextColor: Cardinal): Cardinal;
 
 { The name of a command for a hint, from its caption in the menu: without
   the '&' of its access key ('&&' is an '&') and the '...' of a command that
@@ -195,9 +205,36 @@ const
     'C16.7626 17.0732 17.2374 17.0732 17.5303 16.7803L21.7803 12.5303' +
     'C22.0732 12.2374 22.0732 11.7626 21.7803 11.4697L17.5303 7.21967Z');
 
+const
+  { The colours, for a light style and for a dark style; 0 is the colour of
+    the style's text }
+  cIconColors: array[TModelEditorIcon, Boolean] of Cardinal = (
+    ($FF2E7D32, $FF86C98E),  // New: green
+    ($FFB7791F, $FFE6C07B),  // Open: amber, as a folder
+    ($FF1F6FB2, $FF8BB4D9),  // Save: blue
+    ($FF1F6FB2, $FF8BB4D9),  // Save as: blue
+    ($FF6B4FBB, $FFB9A6E3),  // Generate code: purple
+    ($FF2E7D32, $FF86C98E),  // Check consistency: green
+    (0, 0),                  // Settings: the text's colour
+    ($FFC62828, $FFE89090)); // Exit: red
+
 function ModelEditorIconPath(AIcon: TModelEditorIcon): string;
 begin
   Result := cIconPaths[AIcon];
+end;
+
+{ AColor is light: its luma (ITU-R BT.601, red, green and blue as the eye
+  weighs them) above half }
+function IsLight(AColor: Cardinal): Boolean;
+begin
+  Result := ((AColor shr 16 and $FF) * 299 + (AColor shr 8 and $FF) * 587 + (AColor and $FF) * 114) div 1000 > 127;
+end;
+
+function ModelEditorIconColor(AIcon: TModelEditorIcon; ATextColor: Cardinal): Cardinal;
+begin
+  Result := cIconColors[AIcon, IsLight(ATextColor)];
+  if Result = 0 then
+    Result := ATextColor;
 end;
 
 function ModelEditorCommandName(const ACaption: string): string;

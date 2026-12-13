@@ -4,9 +4,10 @@
   an icon without text, whose hint is the command's name. A button runs its
   action and follows it as the menu does: enabled while the action is. The
   icons are Microsoft's Fluent UI System Icons
-  (../Core/BoldModelEditorIcons.pas), each filled in the colour the style
-  gives a button's text, so that they are light in the dark style and dark
-  in the light one, as TBoldNavigatorFMX's glyphs are. }
+  (../Core/BoldModelEditorIcons.pas), each in a colour of its own, in the
+  shade for the style: the lighter one when the style gives a button light
+  text, the dark style, else the darker one. Settings has the colour of the
+  text, as TBoldNavigatorFMX's glyphs have. }
 
 interface
 
@@ -87,8 +88,9 @@ end;
 procedure TModelEditorSideButtonFMX.ApplyStyle;
 begin
   inherited;
-  // The icon in the colour the style gives a button's text
-  FGlyph.Fill.Color := ResultingTextSettings.FontColor;
+  // The icon's colour, in the shade for the colour the style gives a
+  // button's text
+  FGlyph.Fill.Color := ModelEditorIconColor(FIcon, ResultingTextSettings.FontColor);
 end;
 
 function AddModelEditorSideButton(AParent: TControl; AAction: TCustomAction; AIcon: TModelEditorIcon;

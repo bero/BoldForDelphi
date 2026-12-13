@@ -790,7 +790,7 @@ var
   Shipped: TFmxObject;
   SideHints: string;
   SideButton: TModelEditorSideButtonFMX;
-  LightIcon, DarkIcon: TAlphaColor;
+  LightIcon, DarkIcon, LightSettings, DarkSettings: TAlphaColor;
   Found: Boolean;
   Command: TModelEditorCommand;
   i: Integer;
@@ -1422,19 +1422,25 @@ begin
 
     // The dark style is in the program (#147): AquaGraphite's background;
     // a dpr without {$R *.dres} builds a program without it. Last, so that
-    // no check before it sees controls restyled. A sidebar icon is in the
-    // colour the style gives a button's text: dark in the light style,
-    // light in the dark one
+    // no check before it sees controls restyled. A sidebar icon has its
+    // colour in the style's shade: New green, darker in the light style and
+    // lighter in the dark one; Settings in the colour of the style's text
     SideButton := laySideTop.Children[0] as TModelEditorSideButtonFMX;
     SideButton.ApplyStyleLookup;
     LightIcon := SideButton.Glyph.Fill.Color;
+    (laySideBottom.Children[0] as TModelEditorSideButtonFMX).ApplyStyleLookup;
+    LightSettings := (laySideBottom.Children[0] as TModelEditorSideButtonFMX).Glyph.Fill.Color;
     ApplyModelEditorStyle(msDark);
     Check('the dark style is AquaGraphite', StyleBackground = $FF252525, IntToHex(StyleBackground, 8));
     SideButton.ApplyStyleLookup;
     DarkIcon := SideButton.Glyph.Fill.Color;
-    Check('the icons are dark in the light style and light in the dark one',
-      (TAlphaColorRec(LightIcon).G < $80) and (TAlphaColorRec(DarkIcon).G > $80),
-      IntToHex(LightIcon, 8) + ', ' + IntToHex(DarkIcon, 8));
+    (laySideBottom.Children[0] as TModelEditorSideButtonFMX).ApplyStyleLookup;
+    DarkSettings := (laySideBottom.Children[0] as TModelEditorSideButtonFMX).Glyph.Fill.Color;
+    Check('the icons have their colours, in the light and the dark shade',
+      (LightIcon = $FF2E7D32) and (DarkIcon = $FF86C98E), IntToHex(LightIcon, 8) + ', ' + IntToHex(DarkIcon, 8));
+    Check('and Settings the colour of the text, dark and then light',
+      (TAlphaColorRec(LightSettings).G < $80) and (TAlphaColorRec(DarkSettings).G > $80),
+      IntToHex(LightSettings, 8) + ', ' + IntToHex(DarkSettings, 8));
     // Its blues are mild: AquaGraphite as the program carries it has strong
     // blues, the style the program uses none
     Shipped := TStyleStreaming.LoadFromResource(HInstance, cModelEditorDarkStyle, RT_RCDATA);
