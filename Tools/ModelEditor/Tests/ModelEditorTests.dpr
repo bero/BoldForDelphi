@@ -15,6 +15,7 @@ program ModelEditorTests;
                           [--run:Test.BoldModelEditorData.]
                           [--run:Test.BoldModelEditorSettings.]
                           [--run:Test.BoldModelEditorStyleColors.]
+                          [--run:Test.BoldModelEditorIcons.]
                           [--consolemode:Quiet|Verbose] [--exit:Pause] }
 
 {$APPTYPE CONSOLE}
@@ -36,6 +37,7 @@ uses
   BoldModelEditorDialogBinding in '..\Core\BoldModelEditorDialogBinding.pas',
   BoldModelEditorClient in '..\Core\BoldModelEditorClient.pas',
   BoldModelEditorStyleColors in '..\Core\BoldModelEditorStyleColors.pas',
+  BoldModelEditorIcons in '..\Core\BoldModelEditorIcons.pas',
   BoldTestFramework in '..\..\..\UnitTest\Code\Common\BoldTestFramework.pas',
   ModelEditorTestSupport in 'ModelEditorTestSupport.pas',
   Test.BoldModelDocument in 'Test.BoldModelDocument.pas',
@@ -45,7 +47,8 @@ uses
   Test.BoldModelEditorClient in 'Test.BoldModelEditorClient.pas',
   Test.BoldModelEditorData in 'Test.BoldModelEditorData.pas',
   Test.BoldModelEditorSettings in 'Test.BoldModelEditorSettings.pas',
-  Test.BoldModelEditorStyleColors in 'Test.BoldModelEditorStyleColors.pas';
+  Test.BoldModelEditorStyleColors in 'Test.BoldModelEditorStyleColors.pas',
+  Test.BoldModelEditorIcons in 'Test.BoldModelEditorIcons.pas';
 
 var
   Runner: ITestRunner;

@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model), `BoldModelEditorClient.pas` (what a client's main form holds, and what both self-tests share), `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) and `BoldModelEditorStyleColors.pas` (the mild blue of the FMX client's dark style) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model), `BoldModelEditorClient.pas` (what a client's main form holds, and what both self-tests share), `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`), `BoldModelEditorStyleColors.pas` (the mild blue of the FMX client's dark style) and `BoldModelEditorIcons.pas` (the FMX client's sidebar icons, from Microsoft's Fluent UI System Icons) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh`; `ModelEditorControlsLCL.pas` wraps its controls for the dialog binders |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64); `ModelEditorControlsFMX.pas` wraps its controls for the dialog binders |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -422,6 +422,17 @@ included (the DWM attribute `DWMWA_USE_IMMERSIVE_DARK_MODE`, Windows 10
 file and message dialogs are Windows' own and stay light. On Linux GNOME
 draws the title bar in its own theme.
 
+The menu bar is in a header bar with the model's title on its right. A
+sidebar on the left has a button with an icon for New, Open, Save, Save as,
+Generate code and Check consistency, and at its bottom for Settings and
+Exit (`ModelEditorSidebarFMX`, #147); its hints name the commands. The
+buttons run the same actions as the menu and are enabled as they are; they
+are not in the Tab order, as the menu and the shortcuts serve the keyboard.
+The icons are Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons),
+24 pixel regular, under the MIT licence, which `Core/BoldModelEditorIcons.pas`
+quotes with Microsoft's copyright: their SVG path data in an FMX `TPath`,
+filled in the colour the style gives a button's text.
+
 ```text
 BoldDraftFMX [--typenames=form.dfm] [model.bld]
 BoldDraftFMX --selftest --typenames=examples\Simple\ObjectSpace\CustomAttributes\MainForm.dfm examples\Compound\Invoicing\Model\Invoicing.bld
@@ -435,9 +446,11 @@ row that is shown, that the grids follow what the commands add, rename and
 delete (No to the question keeps the row), that the title and the status
 follow (after Save as and Generate into a temporary folder), and that the
 check finds a duplicate class name whose double
-click selects the class, and last that the dark style is in the program,
-that its blues are mild, that on Windows it gives the window a dark title
-bar, and that the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
+click selects the class, that the sidebar has its commands and its
+buttons follow their actions, that the header shows the title, and last
+that the dark style is in the program, that its blues are mild, that the
+icons are light in it and dark in the light one, that on Windows it gives
+the window a dark title bar, and that the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
 #128), fixed with its tests in `UnitTest/Code/Handles/Test.BoldDataSet.pas`.
@@ -500,7 +513,8 @@ the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what
 they are about), `Test.BoldModelEditorStyleColors` (the mild blue: AquaGraphite's
 blues as Delphi computes them, other colours kept, the colours of a style
-text) and `Test.BoldModelEditorSettings` (the settings: saved and
+text), `Test.BoldModelEditorIcons` (the sidebar's icons whole, the
+commands' names in its hints) and `Test.BoldModelEditorSettings` (the settings: saved and
 read back, the defaults without a file, and which model a client opens at
 start). The models are the Invoicing example's and the Master-Detail
 demos', found by walking up from the test program to the repository.

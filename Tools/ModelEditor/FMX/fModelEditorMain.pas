@@ -22,11 +22,15 @@
   model, and the style, light or dark (#147), which the form applies when
   it is made and after OK in the dialog (ModelEditorStyleFMX). The File and
   Model menus are a TMenuBar, which the style draws, not Windows' or GTK's
-  own menu (TMainMenu), so that they are dark in the dark style. The model to open at start is opened once the event loop runs
-  (OpenStartModel), so that an error in it goes to the global exception
-  handler with the window up and BoldDraft goes on without it. The grids get their handles in
-  FormCreate, as the data module is made there. A click on a header sorts
-  by the column, and the class grid has a filter row. The grids show and
+  own menu (TMainMenu), so that they are dark in the dark style; it is in a
+  header bar with the model's title (lblHeader). A sidebar on the left has
+  a button with an icon for the commands used most (ModelEditorSidebarFMX,
+  made in MakeSidebar). The model to open at start is opened once the event
+  loop runs (OpenStartModel), so that an error in it goes to the global
+  exception handler with the window up and BoldDraft goes on without it.
+  The grids get their handles in FormCreate, as the data module is made
+  there. A click on a header sorts by the column, and the class grid has a
+  filter row. The grids show and
   select: a selected row is the handle's current element, which is what the
   data module's commands act on;
   a class, an attribute, an association or a method is added and changed in
@@ -123,8 +127,12 @@ type
     actEditMethod: TAction;
     actDeleteMethod: TAction;
     actValidate: TAction;
-    layToolbar: TLayout;
-    btnOpen: TButton;
+    layHeader: TLayout;
+    layHeaderTitle: TLayout;
+    lblHeader: TLabel;
+    pnlSidebar: TPanel;
+    laySideTop: TLayout;
+    laySideBottom: TLayout;
     layClasses: TLayout;
     layClassBar: TLayout;
     lblClasses: TLabel;
@@ -256,6 +264,9 @@ type
       global handler logs it with its call stack and shows it, and BoldDraft
       goes on with no model }
     procedure OpenStartModel;
+    { The sidebar's buttons: the commands used most, Settings and Exit at
+      its bottom (#147) }
+    procedure MakeSidebar;
     procedure ShowState;
     { Shows the tab of what a finding is about: Attributes, Links or Methods }
     procedure ShowTabFor(AKind: TModelEditorElementKind);
@@ -288,6 +299,8 @@ uses
   fModelEditorMethod,
   ModelEditorAutoCompleteFMX,
   ModelEditorStyleFMX,
+  ModelEditorSidebarFMX,
+  BoldModelEditorIcons,
   BoldModelEditorStyleColors,
   BoldModelEditorDialogModels,
   fModelEditorSettings;
@@ -310,6 +323,7 @@ begin
   // The action of each command, by its name in the form file
   for Command := Low(TModelEditorCommand) to High(TModelEditorCommand) do
     FCommandActions[Command] := FindComponent(cModelEditorCommandActions[Command]) as TAction;
+  MakeSidebar;
   // Exceptions go to BoldDraftFMX.log next to the program with their call
   // stacks, then to the user: BoldExceptionLogFMX, named in the .dpr (#130)
   if Assigned(FClient.SelfTest) then
@@ -337,6 +351,8 @@ begin
   lblMethods.TextSettings.Font.Style := [TFontStyle.fsBold];
   lblFindings.StyledSettings := lblFindings.StyledSettings - [TStyledSetting.Style];
   lblFindings.TextSettings.Font.Style := [TFontStyle.fsBold];
+  lblHeader.StyledSettings := lblHeader.StyledSettings - [TStyledSetting.Style];
+  lblHeader.TextSettings.Font.Style := [TFontStyle.fsBold];
   dlgOpen.Filter := sModelEditorModelFilter;
   dlgSave.Filter := dlgOpen.Filter;
   dlgTypeNames.Filter := sModelEditorFormFilter;
@@ -440,6 +456,18 @@ begin
   Done := True;
 end;
 
+procedure TfrmModelEditorMain.MakeSidebar;
+begin
+  AddModelEditorSideButton(laySideTop, actNew, icNew, 0);
+  AddModelEditorSideButton(laySideTop, actOpen, icOpen, 1);
+  AddModelEditorSideButton(laySideTop, actSave, icSave, 2);
+  AddModelEditorSideButton(laySideTop, actSaveAs, icSaveAs, 3);
+  AddModelEditorSideButton(laySideTop, actGenerate, icGenerate, 4);
+  AddModelEditorSideButton(laySideTop, actValidate, icCheck, 5);
+  AddModelEditorSideButton(laySideBottom, actSettings, icSettings, 0);
+  AddModelEditorSideButton(laySideBottom, actExit, icExit, 1);
+end;
+
 procedure TfrmModelEditorMain.ShowState;
 begin
   // Nothing before FormCreate made the commands, after FormDestroy freed
@@ -447,6 +475,7 @@ begin
   if not Assigned(FCommands) then
     Exit;
   Caption := FData.Title;
+  lblHeader.Text := FData.Title;
   lblAttributes.Text := FCommands.AttributesCaption;
   lblRoles.Text := FCommands.RolesCaption;
   lblMethods.Text := FCommands.MethodsCaption;
@@ -616,6 +645,38 @@ var
     Result := Parent = ATab;
   end;
 
+  { The hints of the sidebar's buttons on AParent, in their order }
+  function SideButtonHints(AParent: TControl): string;
+  var
+    i: Integer;
+  begin
+    Result := '';
+    for i := 0 to AParent.ChildrenCount - 1 do
+      if AParent.Children[i] is TModelEditorSideButtonFMX then
+      begin
+        if Result <> '' then
+          Result := Result + ', ';
+        Result := Result + TModelEditorSideButtonFMX(AParent.Children[i]).Hint;
+      end;
+  end;
+
+  { Every sidebar button on AParent has an action, an icon and no text, and
+    is enabled as its action is }
+  function SideButtonsWhole(AParent: TControl): Boolean;
+  var
+    i: Integer;
+    Button: TModelEditorSideButtonFMX;
+  begin
+    Result := True;
+    for i := 0 to AParent.ChildrenCount - 1 do
+      if AParent.Children[i] is TModelEditorSideButtonFMX then
+      begin
+        Button := TModelEditorSideButtonFMX(AParent.Children[i]);
+        Result := Result and (Button.Action is TCustomAction) and (Button.Text = '') and
+          (Button.Glyph.Data.Data <> '') and (Button.Enabled = TCustomAction(Button.Action).Enabled);
+      end;
+  end;
+
   function ColumnIndex(AGrid: TBoldGridFMX; const AHeader: string): Integer;
   var
     Col: Integer;
@@ -727,6 +788,9 @@ var
   OclDialog: TBoldOclExpressionDialogFMX;
   SettingsDialog: TfrmModelEditorSettings;
   Shipped: TFmxObject;
+  SideHints: string;
+  SideButton: TModelEditorSideButtonFMX;
+  LightIcon, DarkIcon: TAlphaColor;
   Found: Boolean;
   Command: TModelEditorCommand;
   i: Integer;
@@ -766,6 +830,18 @@ begin
       Found := Found and Assigned(FCommandActions[Command]) and Assigned(FCommandActions[Command].OnExecute);
     Check('every command has an action that runs it', Found, '');
     Check('File > Settings', mniSettings.Action = actSettings, mniSettings.Text);
+    // The sidebar (#147): its commands by the names in their hints, and its
+    // buttons whole; with Save's action turned the other way for a moment,
+    // so that its button is seen to follow it
+    SideHints := SideButtonHints(laySideTop) + ' | ' + SideButtonHints(laySideBottom);
+    Check('the sidebar has its commands, Settings and Exit at the bottom',
+      SideHints = 'New, Open, Save, Save as, Generate code, Check consistency | Settings, Exit', SideHints);
+    actSave.Enabled := not actSave.Enabled;
+    Found := SideButtonsWhole(laySideTop);
+    actSave.Enabled := not actSave.Enabled;
+    Check('a sidebar button has an icon and no text, and is enabled as its action is',
+      Found and SideButtonsWhole(laySideTop) and SideButtonsWhole(laySideBottom), '');
+    Check('the header shows the model''s title', lblHeader.Text = Caption, lblHeader.Text);
     // The self-test's settings are in its temporary folder
     SelfTest.UseOwnSettings;
     // The settings dialog shows the settings and gives them back; created,
@@ -1346,9 +1422,19 @@ begin
 
     // The dark style is in the program (#147): AquaGraphite's background;
     // a dpr without {$R *.dres} builds a program without it. Last, so that
-    // no check before it sees controls restyled
+    // no check before it sees controls restyled. A sidebar icon is in the
+    // colour the style gives a button's text: dark in the light style,
+    // light in the dark one
+    SideButton := laySideTop.Children[0] as TModelEditorSideButtonFMX;
+    SideButton.ApplyStyleLookup;
+    LightIcon := SideButton.Glyph.Fill.Color;
     ApplyModelEditorStyle(msDark);
     Check('the dark style is AquaGraphite', StyleBackground = $FF252525, IntToHex(StyleBackground, 8));
+    SideButton.ApplyStyleLookup;
+    DarkIcon := SideButton.Glyph.Fill.Color;
+    Check('the icons are dark in the light style and light in the dark one',
+      (TAlphaColorRec(LightIcon).G < $80) and (TAlphaColorRec(DarkIcon).G > $80),
+      IntToHex(LightIcon, 8) + ', ' + IntToHex(DarkIcon, 8));
     // Its blues are mild: AquaGraphite as the program carries it has strong
     // blues, the style the program uses none
     Shipped := TStyleStreaming.LoadFromResource(HInstance, cModelEditorDarkStyle, RT_RCDATA);

@@ -11,133 +11,159 @@ object frmModelEditorMain: TfrmModelEditorMain
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   DesignerMasterStyle = 0
-  object mnuMain: TMenuBar
-    Align = Top
+  object layHeader: TLayout
+    Align = MostTop
     Size.Width = 1000.000000000000000000
-    Size.Height = 24.000000000000000000
+    Size.Height = 32.000000000000000000
     Size.PlatformDefault = False
-    object mnuFile: TMenuItem
-      Text = '&File'
-      object mniNew: TMenuItem
-        Action = actNew
+    object mnuMain: TMenuBar
+      Align = Client
+      Size.Width = 1000.000000000000000000
+      Size.Height = 32.000000000000000000
+      Size.PlatformDefault = False
+      object mnuFile: TMenuItem
+        Text = '&File'
+        object mniNew: TMenuItem
+          Action = actNew
+        end
+        object mniOpen: TMenuItem
+          Action = actOpen
+        end
+        object mniSave: TMenuItem
+          Action = actSave
+        end
+        object mniSaveAs: TMenuItem
+          Action = actSaveAs
+        end
+        object mniFileSep1: TMenuItem
+          Text = '-'
+        end
+        object mniGenerate: TMenuItem
+          Action = actGenerate
+        end
+        object mniTypeNames: TMenuItem
+          Action = actTypeNames
+        end
+        object mniFileSep2: TMenuItem
+          Text = '-'
+        end
+        object mniSettings: TMenuItem
+          Action = actSettings
+        end
+        object mniFileSep3: TMenuItem
+          Text = '-'
+        end
+        object mniExit: TMenuItem
+          Action = actExit
+        end
       end
-      object mniOpen: TMenuItem
-        Action = actOpen
-      end
-      object mniSave: TMenuItem
-        Action = actSave
-      end
-      object mniSaveAs: TMenuItem
-        Action = actSaveAs
-      end
-      object mniFileSep1: TMenuItem
-        Text = '-'
-      end
-      object mniGenerate: TMenuItem
-        Action = actGenerate
-      end
-      object mniTypeNames: TMenuItem
-        Action = actTypeNames
-      end
-      object mniFileSep2: TMenuItem
-        Text = '-'
-      end
-      object mniSettings: TMenuItem
-        Action = actSettings
-      end
-      object mniFileSep3: TMenuItem
-        Text = '-'
-      end
-      object mniExit: TMenuItem
-        Action = actExit
+      object mnuModel: TMenuItem
+        Text = '&Model'
+        object mniAddClass: TMenuItem
+          Action = actAddClass
+        end
+        object mniEditClass: TMenuItem
+          Action = actEditClass
+        end
+        object mniDeleteClass: TMenuItem
+          Action = actDeleteClass
+        end
+        object mniModelSep1: TMenuItem
+          Text = '-'
+        end
+        object mniAddAttribute: TMenuItem
+          Action = actAddAttribute
+        end
+        object mniEditAttribute: TMenuItem
+          Action = actEditAttribute
+        end
+        object mniDeleteAttribute: TMenuItem
+          Action = actDeleteAttribute
+        end
+        object mniModelSep3: TMenuItem
+          Text = '-'
+        end
+        object mniAddAssociation: TMenuItem
+          Action = actAddAssociation
+        end
+        object mniEditRole: TMenuItem
+          Action = actEditRole
+        end
+        object mniDeleteAssociation: TMenuItem
+          Action = actDeleteAssociation
+        end
+        object mniModelSep4: TMenuItem
+          Text = '-'
+        end
+        object mniAddMethod: TMenuItem
+          Action = actAddMethod
+        end
+        object mniEditMethod: TMenuItem
+          Action = actEditMethod
+        end
+        object mniDeleteMethod: TMenuItem
+          Action = actDeleteMethod
+        end
+        object mniModelSep2: TMenuItem
+          Text = '-'
+        end
+        object mniValidate: TMenuItem
+          Action = actValidate
+        end
       end
     end
-    object mnuModel: TMenuItem
-      Text = '&Model'
-      object mniAddClass: TMenuItem
-        Action = actAddClass
-      end
-      object mniEditClass: TMenuItem
-        Action = actEditClass
-      end
-      object mniDeleteClass: TMenuItem
-        Action = actDeleteClass
-      end
-      object mniModelSep1: TMenuItem
-        Text = '-'
-      end
-      object mniAddAttribute: TMenuItem
-        Action = actAddAttribute
-      end
-      object mniEditAttribute: TMenuItem
-        Action = actEditAttribute
-      end
-      object mniDeleteAttribute: TMenuItem
-        Action = actDeleteAttribute
-      end
-      object mniModelSep3: TMenuItem
-        Text = '-'
-      end
-      object mniAddAssociation: TMenuItem
-        Action = actAddAssociation
-      end
-      object mniEditRole: TMenuItem
-        Action = actEditRole
-      end
-      object mniDeleteAssociation: TMenuItem
-        Action = actDeleteAssociation
-      end
-      object mniModelSep4: TMenuItem
-        Text = '-'
-      end
-      object mniAddMethod: TMenuItem
-        Action = actAddMethod
-      end
-      object mniEditMethod: TMenuItem
-        Action = actEditMethod
-      end
-      object mniDeleteMethod: TMenuItem
-        Action = actDeleteMethod
-      end
-      object mniModelSep2: TMenuItem
-        Text = '-'
-      end
-      object mniValidate: TMenuItem
-        Action = actValidate
+    object layHeaderTitle: TLayout
+      Align = Contents
+      HitTest = False
+      Size.Width = 1000.000000000000000000
+      Size.Height = 32.000000000000000000
+      Size.PlatformDefault = False
+      object lblHeader: TLabel
+        Align = Right
+        HitTest = False
+        Margins.Right = 12.000000000000000000
+        Position.X = 588.000000000000000000
+        Size.Width = 400.000000000000000000
+        Size.Height = 32.000000000000000000
+        Size.PlatformDefault = False
+        TextSettings.HorzAlign = Trailing
+        TextSettings.WordWrap = False
+        TextSettings.Trimming = Character
+        Text = 'BoldDraft'
       end
     end
   end
-  object layToolbar: TLayout
-    Align = Top
-    Position.Y = 24.000000000000000000
-    Size.Width = 1000.000000000000000000
-    Size.Height = 40.000000000000000000
+  object pnlSidebar: TPanel
+    Align = MostLeft
+    Position.Y = 32.000000000000000000
+    Size.Width = 48.000000000000000000
+    Size.Height = 812.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 0
-    object btnOpen: TButton
-      Action = actOpen
-      Align = Left
-      Margins.Left = 4.000000000000000000
-      Margins.Top = 4.000000000000000000
-      Margins.Right = 4.000000000000000000
-      Margins.Bottom = 4.000000000000000000
-      Size.Width = 100.000000000000000000
-      Size.Height = 28.000000000000000000
+    object laySideTop: TLayout
+      Align = Top
+      Size.Width = 48.000000000000000000
+      Size.Height = 268.000000000000000000
       Size.PlatformDefault = False
-      TabOrder = 0
-      ShowHint = True
+    end
+    object laySideBottom: TLayout
+      Align = Bottom
+      Position.Y = 720.000000000000000000
+      Size.Width = 48.000000000000000000
+      Size.Height = 92.000000000000000000
+      Size.PlatformDefault = False
     end
   end
   object layClasses: TLayout
     Align = Top
-    Position.Y = 64.000000000000000000
-    Size.Width = 1000.000000000000000000
+    Position.X = 48.000000000000000000
+    Position.Y = 32.000000000000000000
+    Size.Width = 952.000000000000000000
     Size.Height = 280.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 1
     object layClassBar: TLayout
       Align = Top
-      Size.Width = 1000.000000000000000000
+      Size.Width = 952.000000000000000000
       Size.Height = 36.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 0
@@ -247,8 +273,9 @@ object frmModelEditorMain: TfrmModelEditorMain
     Align = Top
     Cursor = crVSplit
     MinSize = 80.000000000000000000
-    Position.Y = 344.000000000000000000
-    Size.Width = 1000.000000000000000000
+    Position.X = 48.000000000000000000
+    Position.Y = 312.000000000000000000
+    Size.Width = 952.000000000000000000
     Size.Height = 6.000000000000000000
     Size.PlatformDefault = False
   end
@@ -256,21 +283,23 @@ object frmModelEditorMain: TfrmModelEditorMain
     Align = Bottom
     Cursor = crVSplit
     MinSize = 80.000000000000000000
+    Position.X = 48.000000000000000000
     Position.Y = 658.000000000000000000
-    Size.Width = 1000.000000000000000000
+    Size.Width = 952.000000000000000000
     Size.Height = 6.000000000000000000
     Size.PlatformDefault = False
   end
   object layFindings: TLayout
     Align = Bottom
+    Position.X = 48.000000000000000000
     Position.Y = 664.000000000000000000
-    Size.Width = 1000.000000000000000000
+    Size.Width = 952.000000000000000000
     Size.Height = 150.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 4
     object layFindingBar: TLayout
       Align = Top
-      Size.Width = 1000.000000000000000000
+      Size.Width = 952.000000000000000000
       Size.Height = 36.000000000000000000
       Size.PlatformDefault = False
       TabOrder = 0
@@ -330,8 +359,9 @@ object frmModelEditorMain: TfrmModelEditorMain
   end
   object layStatus: TLayout
     Align = Bottom
+    Position.X = 48.000000000000000000
     Position.Y = 814.000000000000000000
-    Size.Width = 1000.000000000000000000
+    Size.Width = 952.000000000000000000
     Size.Height = 30.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 5
@@ -346,8 +376,10 @@ object frmModelEditorMain: TfrmModelEditorMain
   end
   object tcMembers: TTabControl
     Align = Client
-    Size.Width = 1000.000000000000000000
-    Size.Height = 324.000000000000000000
+    Position.X = 48.000000000000000000
+    Position.Y = 318.000000000000000000
+    Size.Width = 952.000000000000000000
+    Size.Height = 340.000000000000000000
     Size.PlatformDefault = False
     TabIndex = 0
     TabOrder = 2
@@ -366,7 +398,7 @@ object frmModelEditorMain: TfrmModelEditorMain
         TabOrder = 0
         object layAttributeBar: TLayout
           Align = Top
-          Size.Width = 1000.000000000000000000
+          Size.Width = 952.000000000000000000
           Size.Height = 36.000000000000000000
           Size.PlatformDefault = False
           TabOrder = 0
@@ -606,13 +638,13 @@ object frmModelEditorMain: TfrmModelEditorMain
       Text = 'Methods'
       object layMethods: TLayout
         Align = Client
-        Size.Width = 1000.000000000000000000
+        Size.Width = 952.000000000000000000
         Size.Height = 298.000000000000000000
         Size.PlatformDefault = False
         TabOrder = 0
         object layMethodBar: TLayout
           Align = Top
-          Size.Width = 1000.000000000000000000
+          Size.Width = 952.000000000000000000
           Size.Height = 36.000000000000000000
           Size.PlatformDefault = False
           TabOrder = 0
@@ -763,7 +795,7 @@ object frmModelEditorMain: TfrmModelEditorMain
     end
     object actSettings: TAction
       Text = 'Sett&ings...'
-      Hint = 'A favorite model, and whether BoldDraft opens it when it starts'
+      Hint = 'A favorite model, whether BoldDraft opens it when it starts, and the style'
       OnExecute = CommandExecute
     end
     object actExit: TAction

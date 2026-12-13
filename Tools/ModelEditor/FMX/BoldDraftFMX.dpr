@@ -39,6 +39,7 @@ uses
   BoldModelEditorDialogBinding in '..\Core\BoldModelEditorDialogBinding.pas',
   BoldModelEditorClient in '..\Core\BoldModelEditorClient.pas',
   BoldModelEditorStyleColors in '..\Core\BoldModelEditorStyleColors.pas',
+  BoldModelEditorIcons in '..\Core\BoldModelEditorIcons.pas',
   fModelEditorMain in 'fModelEditorMain.pas' {frmModelEditorMain},
   fModelEditorClass in 'fModelEditorClass.pas' {frmModelEditorClass},
   fModelEditorAttribute in 'fModelEditorAttribute.pas' {frmModelEditorAttribute},
@@ -47,6 +48,7 @@ uses
   ModelEditorAutoCompleteFMX in 'ModelEditorAutoCompleteFMX.pas',
   ModelEditorControlsFMX in 'ModelEditorControlsFMX.pas',
   ModelEditorStyleFMX in 'ModelEditorStyleFMX.pas',
+  ModelEditorSidebarFMX in 'ModelEditorSidebarFMX.pas',
   fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds

@@ -17,7 +17,8 @@ uses
   Test.BoldModelEditorClient,
   Test.BoldModelEditorData,
   Test.BoldModelEditorSettings,
-  Test.BoldModelEditorStyleColors;
+  Test.BoldModelEditorStyleColors,
+  Test.BoldModelEditorIcons;
 
 var
   App: TTestRunner;

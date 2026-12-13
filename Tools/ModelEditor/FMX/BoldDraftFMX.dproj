@@ -82,6 +82,7 @@
         <DCCReference Include="..\Core\BoldModelEditorDialogBinding.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorClient.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorStyleColors.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorIcons.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>
@@ -110,6 +111,7 @@
         <DCCReference Include="ModelEditorAutoCompleteFMX.pas"/>
         <DCCReference Include="ModelEditorControlsFMX.pas"/>
         <DCCReference Include="ModelEditorStyleFMX.pas"/>
+        <DCCReference Include="ModelEditorSidebarFMX.pas"/>
         <DCCReference Include="fModelEditorSettings.pas">
             <Form>frmModelEditorSettings</Form>
             <FormType>fmx</FormType>
