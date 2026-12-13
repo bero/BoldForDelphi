@@ -66,6 +66,8 @@ begin
   inherited Create(AOwner);
   Parts.FavoriteModel := TModelEditorLCLText.Create(edtFavorite);
   Parts.OpenAtStart := TModelEditorLCLCheckBox.Create(chkOpenAtStart);
+  // No dark style in the LCL client yet (#147): the style stays as it is
+  Parts.Style := nil;
   FBinder := TModelEditorSettingsDialogBinder.Create(Parts);
 end;
 

@@ -37,6 +37,9 @@ type
     procedure TestAProcedureHasNoReturnType;
     // The settings dialog gives the favorite model back as a full path
     procedure TestTheSettingsDialogGivesAFullPath;
+    // The style box lists Light and Dark in the order of TModelEditorStyle;
+    // no item keeps the style (#147)
+    procedure TestTheSettingsDialogChoosesTheStyle;
   end;
 
 { Values as the data module gives them, also for the tests of the dialogs'
@@ -390,6 +393,36 @@ begin
     Model.Free;
     Kinds.Free;
     TypeNames.Free;
+  end;
+end;
+
+procedure TTestBoldModelEditorDialogModels.TestTheSettingsDialogChoosesTheStyle;
+var
+  Settings: TModelEditorSettings;
+  Model: TModelEditorSettingsDialogModel;
+begin
+  // Not saved: the name of its file is never used
+  Settings := TModelEditorSettings.Create('BoldDraft.ini');
+  try
+    Settings.Style := msDark;
+    Model := TModelEditorSettingsDialogModel.Create(Settings, '');
+    try
+      Assert.AreEqual(2, Model.Styles.Count, 'two styles');
+      Assert.AreEqual(sModelEditorStyleLight, Model.Styles[Ord(msLight)], 'Light');
+      Assert.AreEqual(sModelEditorStyleDark, Model.Styles[Ord(msDark)], 'Dark');
+      Assert.IsTrue(Model.StyleIndex = Ord(msDark), 'the dark style chosen');
+      Model.StyleIndex := Ord(msLight);
+      Model.SaveTo(Settings);
+      Assert.IsTrue(Settings.Style = msLight, 'now light');
+      Settings.Style := msDark;
+      Model.StyleIndex := -1;
+      Model.SaveTo(Settings);
+      Assert.IsTrue(Settings.Style = msDark, 'no item keeps it');
+    finally
+      Model.Free;
+    end;
+  finally
+    Settings.Free;
   end;
 end;
 

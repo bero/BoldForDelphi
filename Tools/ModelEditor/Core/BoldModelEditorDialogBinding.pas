@@ -262,6 +262,9 @@ type
   TModelEditorSettingsDialogControls = record
     FavoriteModel: TModelEditorTextControl;
     OpenAtStart: TModelEditorCheckControl;
+    { The box for the style; nil in a client that has none, which keeps the
+      style (the LCL client, #147) }
+    Style: TModelEditorChoiceControl;
   end;
 
   { The settings dialog }
@@ -805,6 +808,8 @@ begin
   FParts := AParts;
   Own(FParts.FavoriteModel);
   Own(FParts.OpenAtStart);
+  if FParts.Style <> nil then
+    Own(FParts.Style);
 end;
 
 destructor TModelEditorSettingsDialogBinder.Destroy;
@@ -819,12 +824,19 @@ begin
   FModel := TModelEditorSettingsDialogModel.Create(ASettings, ACurrentModel);
   FParts.FavoriteModel.Text := FModel.FavoriteModel;
   FParts.OpenAtStart.Checked := FModel.OpenAtStart;
+  if FParts.Style <> nil then
+  begin
+    FParts.Style.SetItems(FModel.Styles);
+    FParts.Style.ItemIndex := FModel.StyleIndex;
+  end;
 end;
 
 procedure TModelEditorSettingsDialogBinder.ReadControls;
 begin
   FModel.FavoriteModel := FParts.FavoriteModel.Text;
   FModel.OpenAtStart := FParts.OpenAtStart.Checked;
+  if FParts.Style <> nil then
+    FModel.StyleIndex := FParts.Style.ItemIndex;
 end;
 
 procedure TModelEditorSettingsDialogBinder.BrowseStart(out AFolder, AFileName: string);

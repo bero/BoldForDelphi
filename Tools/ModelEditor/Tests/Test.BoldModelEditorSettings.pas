@@ -25,13 +25,16 @@ type
     procedure TearDown; override;
   published
     // A file that is not there gives the defaults: no favorite model, not
-    // opened at start
+    // opened at start, the light style
     procedure TestNoFileGivesTheDefaults;
     // What Save writes Load reads back, a path with a character that no ANSI
     // code page has among it
     procedure TestSaveThenLoadGivesTheSettingsBack;
     // The file is the ini file the README shows, in UTF-8
     procedure TestTheFileHasTheFavoriteSection;
+    // The style by its name in the file, case ignored; a name BoldDraft does
+    // not know gives the light style (#147)
+    procedure TestTheStyleIsReadByItsName;
     // The model a client opens when it starts
     procedure TestTheCommandLineModelComesFirst;
     procedure TestTheFavoriteIsOpenedAtStartWhenChecked;
@@ -99,9 +102,11 @@ procedure TTestBoldModelEditorSettings.TestNoFileGivesTheDefaults;
 begin
   FSettings.FavoriteModel := 'Before.bld';
   FSettings.OpenFavoriteAtStart := True;
+  FSettings.Style := msDark;
   FSettings.Load;
   Assert.AreEqual('', FSettings.FavoriteModel, 'no favorite model');
   Assert.IsFalse(FSettings.OpenFavoriteAtStart, 'not opened at start');
+  Assert.IsTrue(FSettings.Style = msLight, 'the light style');
 end;
 
 procedure TTestBoldModelEditorSettings.TestSaveThenLoadGivesTheSettingsBack;
@@ -112,12 +117,14 @@ begin
   Path := TempFile('Mod' + cOmega + 'ell' + PathDelim + 'Fl' + cADiaeresis + 'kt.bld');
   FSettings.FavoriteModel := Path;
   FSettings.OpenFavoriteAtStart := True;
+  FSettings.Style := msDark;
   FSettings.Save;
   Loaded := TModelEditorSettings.Create(FSettings.FileName);
   try
     Loaded.Load;
     Assert.AreEqual(Path, Loaded.FavoriteModel, 'the favorite model');
     Assert.IsTrue(Loaded.OpenFavoriteAtStart, 'opened at start');
+    Assert.IsTrue(Loaded.Style = msDark, 'the dark style');
     Loaded.OpenFavoriteAtStart := False;
     Loaded.Save;
   finally
@@ -141,6 +148,33 @@ begin
   Assert.Contains(Text, '[Favorite]', Text);
   Assert.Contains(Text, 'Model=' + Path, Text);
   Assert.Contains(Text, 'OpenAtStart=1', Text);
+  Assert.Contains(Text, '[Appearance]', Text);
+  Assert.Contains(Text, 'Style=Light', Text);
+end;
+
+procedure TTestBoldModelEditorSettings.TestTheStyleIsReadByItsName;
+
+  function StyleIn(const ALine: string): TModelEditorStyle;
+  var
+    Lines: TStringList;
+  begin
+    Lines := TStringList.Create;
+    try
+      Lines.Add('[Appearance]');
+      Lines.Add(ALine);
+      Lines.SaveToFile(FSettings.FileName);
+    finally
+      Lines.Free;
+    end;
+    FSettings.Load;
+    Result := FSettings.Style;
+  end;
+
+begin
+  Assert.IsTrue(StyleIn('Style=Dark') = msDark, 'Dark');
+  Assert.IsTrue(StyleIn('Style=dark') = msDark, 'dark, case ignored');
+  Assert.IsTrue(StyleIn('Style=Light') = msLight, 'Light');
+  Assert.IsTrue(StyleIn('Style=Blue') = msLight, 'a style BoldDraft does not know');
 end;
 
 procedure TTestBoldModelEditorSettings.TestTheCommandLineModelComesFirst;

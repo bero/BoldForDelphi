@@ -267,16 +267,19 @@ type
     property KindIndex: Integer read FKindIndex write FKindIndex;
   end;
 
-  { The settings dialog, opened by File > Settings: the favorite model and
-    whether BoldDraft opens it when it starts }
+  { The settings dialog, opened by File > Settings: the favorite model,
+    whether BoldDraft opens it when it starts, and the style (#147) }
   TModelEditorSettingsDialogModel = class
   private
     FFavoriteModel: string;
     FOpenAtStart: Boolean;
     FCurrentModel: string;
+    FStyles: TStrings;
+    FStyleIndex: Integer;
   public
     { ACurrentModel is the model file that is open, empty for none }
     constructor Create(ASettings: TModelEditorSettings; const ACurrentModel: string);
+    destructor Destroy; override;
     { Where the file dialog of the browse button starts: at the folder or the
       file in the box, typed or pasted, or at the model that is open while
       the box is empty (ModelEditorBrowseStart) }
@@ -286,6 +289,10 @@ type
     procedure SaveTo(ASettings: TModelEditorSettings);
     property FavoriteModel: string read FFavoriteModel write FFavoriteModel;
     property OpenAtStart: Boolean read FOpenAtStart write FOpenAtStart;
+    { The items of the style box, in the order of TModelEditorStyle }
+    property Styles: TStrings read FStyles;
+    { The item of the style box; -1 for none keeps the style }
+    property StyleIndex: Integer read FStyleIndex write FStyleIndex;
   end;
 
 resourcestring
@@ -295,6 +302,8 @@ resourcestring
   sModelEditorAggregationNone = 'none';
   sModelEditorAggregationAggregate = 'aggregate';
   sModelEditorAggregationComposite = 'composite';
+  sModelEditorStyleLight = 'Light';
+  sModelEditorStyleDark = 'Dark';
 
 implementation
 
@@ -739,6 +748,16 @@ begin
   FFavoriteModel := ASettings.FavoriteModel;
   FOpenAtStart := ASettings.OpenFavoriteAtStart;
   FCurrentModel := ACurrentModel;
+  FStyles := TStringList.Create;
+  FStyles.Add(sModelEditorStyleLight);
+  FStyles.Add(sModelEditorStyleDark);
+  FStyleIndex := Ord(ASettings.Style);
+end;
+
+destructor TModelEditorSettingsDialogModel.Destroy;
+begin
+  FStyles.Free;
+  inherited;
 end;
 
 procedure TModelEditorSettingsDialogModel.BrowseStart(out AFolder, AFileName: string);
@@ -755,6 +774,8 @@ begin
     FileName := ExpandFileName(FileName);
   ASettings.FavoriteModel := FileName;
   ASettings.OpenFavoriteAtStart := FOpenAtStart;
+  if (FStyleIndex >= Ord(Low(TModelEditorStyle))) and (FStyleIndex <= Ord(High(TModelEditorStyle))) then
+    ASettings.Style := TModelEditorStyle(FStyleIndex);
 end;
 
 end.

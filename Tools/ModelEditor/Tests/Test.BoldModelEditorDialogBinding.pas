@@ -36,6 +36,8 @@ type
     // The grid lists the parameters, the fields edit the selected one
     procedure TestTheMethodBinderShowsTheParametersInTheGrid;
     procedure TestTheSettingsBinderReadsItsControls;
+    // A client without a style box (the LCL client) keeps the style (#147)
+    procedure TestTheSettingsBinderWithoutAStyleBoxKeepsTheStyle;
   end;
 
 implementation
@@ -579,6 +581,7 @@ var
 begin
   Parts.FavoriteModel := TFakeText.Create;
   Parts.OpenAtStart := TFakeCheck.Create;
+  Parts.Style := TFakeChoice.Create;
   Settings := TModelEditorSettings.Create('');
   Binder := TModelEditorSettingsDialogBinder.Create(Parts);
   try
@@ -586,11 +589,37 @@ begin
     Binder.Load(Settings, '');
     Assert.AreEqual(Settings.FavoriteModel, Parts.FavoriteModel.Text, 'the favorite shown');
     Assert.IsFalse(Parts.OpenAtStart.Checked, 'not opened at start');
+    Assert.AreEqual(2, TFakeChoice(Parts.Style).Items.Count, 'the styles listed');
+    Assert.IsTrue(Parts.Style.ItemIndex = Ord(msLight), 'the light style shown');
     Parts.FavoriteModel.Text := ' Demo.bld ';
     Parts.OpenAtStart.Checked := True;
+    Parts.Style.ItemIndex := Ord(msDark);
     Binder.SaveTo(Settings);
     Assert.AreEqual(ExpandFileName('Demo.bld'), Settings.FavoriteModel, 'the typed favorite as a full path');
     Assert.IsTrue(Settings.OpenFavoriteAtStart, 'opened at start');
+    Assert.IsTrue(Settings.Style = msDark, 'the dark style chosen');
+  finally
+    Binder.Free;
+    Settings.Free;
+  end;
+end;
+
+procedure TTestBoldModelEditorDialogBinding.TestTheSettingsBinderWithoutAStyleBoxKeepsTheStyle;
+var
+  Parts: TModelEditorSettingsDialogControls;
+  Settings: TModelEditorSettings;
+  Binder: TModelEditorSettingsDialogBinder;
+begin
+  Parts.FavoriteModel := TFakeText.Create;
+  Parts.OpenAtStart := TFakeCheck.Create;
+  Parts.Style := nil;
+  Settings := TModelEditorSettings.Create('');
+  Binder := TModelEditorSettingsDialogBinder.Create(Parts);
+  try
+    Settings.Style := msDark;
+    Binder.Load(Settings, '');
+    Binder.SaveTo(Settings);
+    Assert.IsTrue(Settings.Style = msDark, 'still dark');
   finally
     Binder.Free;
     Settings.Free;
