@@ -428,6 +428,8 @@ Generate code and Check consistency, and at its bottom for Settings and
 Exit (`ModelEditorSidebarFMX`, #147); its hints name the commands. The
 buttons run the same actions as the menu and are enabled as they are; they
 are not in the Tab order, as the menu and the shortcuts serve the keyboard.
+They are drawn as the style's ordinary button, with a frame in every style:
+Windows' own style draws a speed button flat until the mouse is over it.
 The icons are Microsoft's [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons),
 24 pixel regular, under the MIT licence, which `Core/BoldModelEditorIcons.pas`
 quotes with Microsoft's copyright: their SVG path data in an FMX `TPath`.

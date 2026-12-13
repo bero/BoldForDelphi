@@ -26,8 +26,12 @@ type
     action is set, in ActionChange (TTextControl); this button keeps no text
     and takes the command's name as its hint there. The action's Enabled
     and Visible reach it later through the action link, which does not call
-    ActionChange again. Not in the Tab order, as a TSpeedButton is not:
-    the menu and the shortcuts serve the keyboard. }
+    ActionChange again. Drawn as the style's ordinary button, the one of
+    a TButton, which has a frame in every style: Windows' own style draws
+    a speed button flat, with a frame only under the mouse, so the icons
+    stood on the bare window there, where GNOME's style framed them.
+    Not in the Tab order, as a TSpeedButton is not: the menu and the
+    shortcuts serve the keyboard. }
   TModelEditorSideButtonFMX = class(TSpeedButton)
   private
     FIcon: TModelEditorIcon;
@@ -35,6 +39,7 @@ type
   protected
     procedure ActionChange(Sender: TBasicAction; CheckDefaults: Boolean); override;
     procedure ApplyStyle; override;
+    function GetDefaultStyleLookupName: string; override;
   public
     constructor CreateIcon(AOwner: TComponent; AIcon: TModelEditorIcon);
     property Icon: TModelEditorIcon read FIcon;
@@ -83,6 +88,11 @@ begin
     Hint := ModelEditorCommandName(TCustomAction(Sender).Text);
     Text := '';
   end;
+end;
+
+function TModelEditorSideButtonFMX.GetDefaultStyleLookupName: string;
+begin
+  Result := 'buttonstyle';
 end;
 
 procedure TModelEditorSideButtonFMX.ApplyStyle;
