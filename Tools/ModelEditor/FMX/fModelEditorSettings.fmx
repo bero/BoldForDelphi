@@ -56,13 +56,25 @@ object frmModelEditorSettings: TfrmModelEditorSettings
     Size.PlatformDefault = False
     Text = 'Style'
   end
-  object cbStyle: TComboBox
+  object rbStyleLight: TRadioButton
+    GroupName = 'Style'
     Position.X = 76.000000000000000000
-    Position.Y = 112.000000000000000000
-    Size.Width = 160.000000000000000000
-    Size.Height = 26.000000000000000000
+    Position.Y = 115.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
     Size.PlatformDefault = False
     TabOrder = 3
+    Text = 'Light'
+  end
+  object rbStyleDark: TRadioButton
+    GroupName = 'Style'
+    Position.X = 176.000000000000000000
+    Position.Y = 115.000000000000000000
+    Size.Width = 90.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 4
+    Text = 'Dark'
   end
   object btnOK: TButton
     Default = True
@@ -72,7 +84,7 @@ object frmModelEditorSettings: TfrmModelEditorSettings
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 4
+    TabOrder = 5
     Text = 'OK'
   end
   object btnCancel: TButton
@@ -83,7 +95,7 @@ object frmModelEditorSettings: TfrmModelEditorSettings
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 5
+    TabOrder = 6
     Text = 'Cancel'
   end
   object dlgFavorite: TOpenDialog

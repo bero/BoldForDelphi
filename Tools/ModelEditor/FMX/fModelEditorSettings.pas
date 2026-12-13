@@ -26,7 +26,6 @@ uses
   FMX.Forms,
   FMX.StdCtrls,
   FMX.Edit,
-  FMX.ListBox,
   FMX.Dialogs,
   FMX.Controls.Presentation,
   BoldModelEditorSettings,
@@ -39,7 +38,8 @@ type
     btnBrowse: TButton;
     chkOpenAtStart: TCheckBox;
     lblStyle: TLabel;
-    cbStyle: TComboBox;
+    rbStyleLight: TRadioButton;
+    rbStyleDark: TRadioButton;
     btnOK: TButton;
     btnCancel: TButton;
     dlgFavorite: TOpenDialog;
@@ -75,7 +75,8 @@ begin
   inherited Create(AOwner);
   Parts.FavoriteModel := TModelEditorFMXText.Create(edtFavorite);
   Parts.OpenAtStart := TModelEditorFMXCheckBox.Create(chkOpenAtStart);
-  Parts.Style := TModelEditorFMXComboBox.Create(cbStyle);
+  // One button per style, in the order of TModelEditorStyle
+  Parts.Style := TModelEditorFMXRadioButtons.Create([rbStyleLight, rbStyleDark]);
   FBinder := TModelEditorSettingsDialogBinder.Create(Parts);
 end;
 

@@ -289,6 +289,7 @@ uses
   ModelEditorAutoCompleteFMX,
   ModelEditorStyleFMX,
   BoldModelEditorStyleColors,
+  BoldModelEditorDialogModels,
   fModelEditorSettings;
 
 resourcestring
@@ -780,8 +781,17 @@ begin
       SettingsDialog.SaveSettings(FClient.Settings);
       Check('the settings dialog gives them back', (FClient.Settings.FavoriteModel = '') and
         not FClient.Settings.OpenFavoriteAtStart, FClient.Settings.FavoriteModel);
-      Check('the settings dialog lists the styles, light shown', (SettingsDialog.cbStyle.Count = 2) and
-        (SettingsDialog.cbStyle.ItemIndex = Ord(msLight)), IntToStr(SettingsDialog.cbStyle.Count));
+      Check('the settings dialog has a button per style, light checked',
+        (SettingsDialog.rbStyleLight.Text = sModelEditorStyleLight) and
+        (SettingsDialog.rbStyleDark.Text = sModelEditorStyleDark) and SettingsDialog.rbStyleLight.IsChecked and
+        not SettingsDialog.rbStyleDark.IsChecked, SettingsDialog.rbStyleLight.Text + ', ' +
+        SettingsDialog.rbStyleDark.Text);
+      // Dark checked is the dark style given back
+      SettingsDialog.rbStyleDark.IsChecked := True;
+      SettingsDialog.SaveSettings(FClient.Settings);
+      Check('Dark checked gives the dark style', (FClient.Settings.Style = msDark) and
+        not SettingsDialog.rbStyleLight.IsChecked, '');
+      FClient.Settings.Style := msLight;
     finally
       SettingsDialog.Free;
     end;

@@ -100,6 +100,28 @@ type
     procedure SetItems(AItems: TStrings); override;
   end;
 
+  { Radio buttons, one per item: the item picked is the button checked.
+    The buttons share a GroupName, so that checking one unchecks the
+    others. }
+  TModelEditorFMXRadioButtons = class(TModelEditorChoiceControl)
+  private
+    FButtons: TArray<TRadioButton>;
+  protected
+    function GetEnabled: Boolean; override;
+    procedure SetEnabled(AValue: Boolean); override;
+    function GetVisible: Boolean; override;
+    procedure SetVisible(AValue: Boolean); override;
+    function GetText: string; override;
+    procedure SetText(const AValue: string); override;
+    function GetItemIndex: Integer; override;
+    procedure SetItemIndex(AValue: Integer); override;
+  public
+    { The buttons in the order of the items }
+    constructor Create(const AButtons: array of TRadioButton);
+    { The texts of the buttons; the items beyond the buttons have none }
+    procedure SetItems(AItems: TStrings); override;
+  end;
+
   { A TStringGrid without fixed rows }
   TModelEditorFMXGrid = class(TModelEditorGridControl)
   private
@@ -351,6 +373,95 @@ end;
 procedure TModelEditorFMXComboEdit.SetItems(AItems: TStrings);
 begin
   FComboEdit.Items.Assign(AItems);
+end;
+
+{ TModelEditorFMXRadioButtons }
+
+constructor TModelEditorFMXRadioButtons.Create(const AButtons: array of TRadioButton);
+var
+  i: Integer;
+begin
+  inherited Create;
+  SetLength(FButtons, Length(AButtons));
+  for i := 0 to High(AButtons) do
+    FButtons[i] := AButtons[i];
+end;
+
+function TModelEditorFMXRadioButtons.GetEnabled: Boolean;
+begin
+  Result := (Length(FButtons) > 0) and FButtons[0].Enabled;
+end;
+
+procedure TModelEditorFMXRadioButtons.SetEnabled(AValue: Boolean);
+var
+  Button: TRadioButton;
+begin
+  for Button in FButtons do
+    Button.Enabled := AValue;
+end;
+
+function TModelEditorFMXRadioButtons.GetVisible: Boolean;
+begin
+  Result := (Length(FButtons) > 0) and FButtons[0].Visible;
+end;
+
+procedure TModelEditorFMXRadioButtons.SetVisible(AValue: Boolean);
+var
+  Button: TRadioButton;
+begin
+  for Button in FButtons do
+    Button.Visible := AValue;
+end;
+
+function TModelEditorFMXRadioButtons.GetText: string;
+var
+  Index: Integer;
+begin
+  Index := GetItemIndex;
+  if Index >= 0 then
+    Result := FButtons[Index].Text
+  else
+    Result := '';
+end;
+
+procedure TModelEditorFMXRadioButtons.SetText(const AValue: string);
+var
+  i, Index: Integer;
+begin
+  Index := -1;
+  for i := 0 to High(FButtons) do
+    if FButtons[i].Text = AValue then
+      Index := i;
+  SetItemIndex(Index);
+end;
+
+function TModelEditorFMXRadioButtons.GetItemIndex: Integer;
+var
+  i: Integer;
+begin
+  Result := -1;
+  for i := 0 to High(FButtons) do
+    if FButtons[i].IsChecked then
+      Result := i;
+end;
+
+procedure TModelEditorFMXRadioButtons.SetItemIndex(AValue: Integer);
+var
+  i: Integer;
+begin
+  for i := 0 to High(FButtons) do
+    FButtons[i].IsChecked := i = AValue;
+end;
+
+procedure TModelEditorFMXRadioButtons.SetItems(AItems: TStrings);
+var
+  i: Integer;
+begin
+  for i := 0 to High(FButtons) do
+    if i < AItems.Count then
+      FButtons[i].Text := AItems[i]
+    else
+      FButtons[i].Text := '';
 end;
 
 { TModelEditorFMXGrid }
