@@ -19,7 +19,7 @@ an FMX client built with Delphi, both for Windows and Linux.
 
 | Folder | What it holds |
 | --- | --- |
-| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model), `BoldModelEditorClient.pas` (what a client's main form holds, and what both self-tests share) and `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) |
+| `Core` | what both clients share: `BoldModelDocument.pas` (open a `.bld` file, save it, generate the business classes), `BoldModelEditorData.pas` (the handles, the datasets and what changes the model), `BoldModelEditorCommands.pas` (what the clients' actions do, and the dialogs they ask the clients for), `BoldModelEditorDialogModels.pas` (what each dialog holds, allows and gives back), `BoldModelEditorDialogBinding.pas` (what copies between a dialog's controls and its model), `BoldModelEditorClient.pas` (what a client's main form holds, and what both self-tests share), `BoldModelEditorSettings.pas` (the settings in `BoldDraft.ini`) and `BoldModelEditorStyleColors.pas` (the mild blue of the FMX client's dark style) |
 | `LCL` | the LCL client, `BoldDraftLCL.lpi`, with `build.sh`; `ModelEditorControlsLCL.pas` wraps its controls for the dialog binders |
 | `FMX` | the FMX client, `BoldDraftFMX.dproj` (Win64, Linux64); `ModelEditorControlsFMX.pas` wraps its controls for the dialog binders |
 | `Tests` | the tests and the Delphi test program `ModelEditorTests.dpr` with `build.ps1` |
@@ -401,7 +401,11 @@ selection, on an Ubuntu session.
 The style is Light or Dark, chosen in File > Settings and applied when the
 window is made and after OK (`ModelEditorStyleFMX`, #147). Light is the
 platform's own style, the GNOME style on Linux. Dark is Delphi's
-AquaGraphite style, on Windows and Linux alike. The build takes it from the
+AquaGraphite style, on Windows and Linux alike, with its blues made mild:
+every colour of hue 190 to 215 degrees and saturation above 0.35 gets 0.30
+of its saturation and 0.16 more lightness (`BoldModelEditorStyleColors` in
+Core). The program reads the style text out of its resource, changes the
+colours in memory and loads the result. The build takes it from the
 Delphi that builds BoldDraftFMX: an `RcItem` in `BoldDraftFMX.dproj`
 names `$(BDS)\Redist\styles\Fmx\AquaGraphite.style`, MSBuild compiles it
 into `BoldDraftFMX.dres` as the resource `BOLDDRAFTDARK`, and `{$R *.dres}`
@@ -426,8 +430,8 @@ row that is shown, that the grids follow what the commands add, rename and
 delete (No to the question keeps the row), that the title and the status
 follow (after Save as and Generate into a temporary folder), and that the
 check finds a duplicate class name whose double
-click selects the class, and last that the dark style is in the program and
-the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
+click selects the class, and last that the dark style is in the program,
+that its blues are mild, and that the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
 #128), fixed with its tests in `UnitTest/Code/Handles/Test.BoldDataSet.pas`.
@@ -488,7 +492,9 @@ deleted, the values given back, the favorite as a full path),
 its datasets, its commands, the values of the class and attribute dialogs,
 the question about unsaved changes, a change made through a dialog's values
 saved and generated, the findings of the check and the selection of what
-they are about) and `Test.BoldModelEditorSettings` (the settings: saved and
+they are about), `Test.BoldModelEditorStyleColors` (the mild blue: AquaGraphite's
+blues as Delphi computes them, other colours kept, the colours of a style
+text) and `Test.BoldModelEditorSettings` (the settings: saved and
 read back, the defaults without a file, and which model a client opens at
 start). The models are the Invoicing example's and the Master-Detail
 demos', found by walking up from the test program to the repository.

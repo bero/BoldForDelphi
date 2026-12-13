@@ -77,6 +77,7 @@
         <DCCReference Include="..\Core\BoldModelEditorDialogModels.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorDialogBinding.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorClient.pas"/>
+        <DCCReference Include="..\Core\BoldModelEditorStyleColors.pas"/>
         <DCCReference Include="..\Core\BoldModelEditorData.pas">
             <Form>dmModelEditor</Form>
             <FormType>dfm</FormType>
@@ -91,6 +92,7 @@
         <DCCReference Include="ModelEditorTestSupport.pas"/>
         <DCCReference Include="Test.BoldModelEditorData.pas"/>
         <DCCReference Include="Test.BoldModelEditorSettings.pas"/>
+        <DCCReference Include="Test.BoldModelEditorStyleColors.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

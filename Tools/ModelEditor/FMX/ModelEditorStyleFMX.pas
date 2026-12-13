@@ -2,7 +2,10 @@
 
 { The style of BoldDraft's FMX client (#147), chosen in File > Settings:
   light, the platform's own style (on Linux FmxLinux's GNOME style, see
-  BoldStyleFMX), or dark, Delphi's AquaGraphite style.
+  BoldStyleFMX), or dark, Delphi's AquaGraphite style with its blues made
+  mild, lighter and less saturated, as Roland chose them
+  (BoldModelEditorStyleColors): the program reads the style text out of
+  its resource, changes the colours in memory and loads the result.
 
   The build puts AquaGraphite into the program as the resource
   BOLDDRAFTDARK, from the Redist folder of the Delphi that builds it: an
@@ -20,8 +23,8 @@ uses
   BoldModelEditorSettings;
 
 { Gives the program the style AStyle; nothing when it has it already. The
-  program starts with the light style. Raises when the program has no dark
-  style. }
+  program starts with the light style. Raises EResNotFound when the program
+  has no dark style. }
 procedure ApplyModelEditorStyle(AStyle: TModelEditorStyle);
 
 { The style the program has }
@@ -35,14 +38,39 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.Types,
   FMX.Styles,
-  BoldStyleFMX;
-
-resourcestring
-  sNoDarkStyle = 'This BoldDraft has no dark style: its build did not link the resource %s';
+  BoldStyleFMX,
+  BoldModelEditorStyleColors;
 
 var
   CurrentStyle: TModelEditorStyle = msLight;
+
+{ AquaGraphite from the resource, its blues mild }
+procedure SetDarkStyle;
+var
+  Resource: TResourceStream;
+  Text: TBytes;
+  Stream: TBytesStream;
+begin
+  Resource := TResourceStream.Create(HInstance, cModelEditorDarkStyle, RT_RCDATA);
+  try
+    SetLength(Text, Resource.Size);
+    if Length(Text) > 0 then
+      Resource.ReadBuffer(Text[0], Length(Text));
+  finally
+    Resource.Free;
+  end;
+  ModelEditorMildBlueStyle(Text);
+  Stream := TBytesStream.Create(Text);
+  try
+    // TStyleManager owns the style from here
+    TStyleManager.SetStyle(TStyleStreaming.LoadFromStream(Stream));
+  finally
+    Stream.Free;
+  end;
+end;
 
 procedure ApplyModelEditorStyle(AStyle: TModelEditorStyle);
 begin
@@ -52,8 +80,7 @@ begin
     msLight:
       BoldRestoreDefaultStyleFMX;
     msDark:
-      if not TStyleManager.TrySetStyleFromResource(cModelEditorDarkStyle) then
-        raise Exception.CreateFmt(sNoDarkStyle, [cModelEditorDarkStyle]);
+      SetDarkStyle;
   end;
   CurrentStyle := AStyle;
 end;

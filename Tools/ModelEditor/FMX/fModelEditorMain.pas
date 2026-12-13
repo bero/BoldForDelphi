@@ -286,6 +286,7 @@ uses
   fModelEditorMethod,
   ModelEditorAutoCompleteFMX,
   ModelEditorStyleFMX,
+  BoldModelEditorStyleColors,
   fModelEditorSettings;
 
 resourcestring
@@ -677,6 +678,21 @@ var
       Result := TRectangle(Background).Fill.Color;
   end;
 
+  { The shapes of a style that have a colour the mild blue changes, a blue
+    that is not mild }
+  function StrongBlues(AObject: TFmxObject): Integer;
+  var
+    i: Integer;
+  begin
+    Result := 0;
+    if (AObject is TShape) and
+      ((ModelEditorMildBlue(TShape(AObject).Fill.Color) <> TShape(AObject).Fill.Color) or
+       (ModelEditorMildBlue(TShape(AObject).Stroke.Color) <> TShape(AObject).Stroke.Color)) then
+      Result := 1;
+    for i := 0 to AObject.ChildrenCount - 1 do
+      Inc(Result, StrongBlues(AObject.Children[i]));
+  end;
+
   { The text of a column in the selected row of a grid }
   function SelectedCell(AGrid: TBoldGridFMX; const AHeader: string): string;
   var
@@ -707,6 +723,7 @@ var
   Kinds: TStringList;
   OclDialog: TBoldOclExpressionDialogFMX;
   SettingsDialog: TfrmModelEditorSettings;
+  Shipped: TFmxObject;
   Found: Boolean;
   Command: TModelEditorCommand;
   i: Integer;
@@ -1320,6 +1337,16 @@ begin
     // no check before it sees controls restyled
     ApplyModelEditorStyle(msDark);
     Check('the dark style is AquaGraphite', StyleBackground = $FF252525, IntToHex(StyleBackground, 8));
+    // Its blues are mild: AquaGraphite as the program carries it has strong
+    // blues, the style the program uses none
+    Shipped := TStyleStreaming.LoadFromResource(HInstance, cModelEditorDarkStyle, RT_RCDATA);
+    try
+      Check('AquaGraphite as shipped has strong blues', StrongBlues(Shipped) > 0, IntToStr(StrongBlues(Shipped)));
+    finally
+      Shipped.Free;
+    end;
+    Check('the dark style has none, they are mild', StrongBlues(TStyleManager.ActiveStyle(nil)) = 0,
+      IntToStr(StrongBlues(TStyleManager.ActiveStyle(nil))));
     ApplyModelEditorStyle(msLight);
     Check('and the light style is back', (ModelEditorStyle = msLight) and (StyleBackground <> $FF252525),
       IntToHex(StyleBackground, 8));
