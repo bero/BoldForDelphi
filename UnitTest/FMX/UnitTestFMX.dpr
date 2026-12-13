@@ -31,8 +31,10 @@ uses
   BoldGridFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas',
   BoldNavigatorCore in '..\..\Source\BoldAwareGUI\ControlPacks\boldnavigatorcore.pas',
   BoldNavigatorFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas',
+  BoldStyleFMX in '..\..\Source\Common\UtilsGUI\boldstylefmx.pas',
   Test.BoldGridFMX in 'Test.BoldGridFMX.pas',
-  Test.BoldNavigatorFMX in 'Test.BoldNavigatorFMX.pas';
+  Test.BoldNavigatorFMX in 'Test.BoldNavigatorFMX.pas',
+  Test.BoldStyleFMX in 'Test.BoldStyleFMX.pas';
 
 var
   Runner: ITestRunner;

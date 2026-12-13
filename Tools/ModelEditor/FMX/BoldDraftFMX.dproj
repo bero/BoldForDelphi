@@ -108,10 +108,15 @@
         </DCCReference>
         <DCCReference Include="ModelEditorAutoCompleteFMX.pas"/>
         <DCCReference Include="ModelEditorControlsFMX.pas"/>
+        <DCCReference Include="ModelEditorStyleFMX.pas"/>
         <DCCReference Include="fModelEditorSettings.pas">
             <Form>frmModelEditorSettings</Form>
             <FormType>fmx</FormType>
         </DCCReference>
+        <RcItem Include="$(BDS)\Redist\styles\Fmx\AquaGraphite.style">
+            <ResourceType>RCDATA</ResourceType>
+            <ResourceId>BOLDDRAFTDARK</ResourceId>
+        </RcItem>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

@@ -3,7 +3,7 @@ object frmModelEditorSettings: TfrmModelEditorSettings
   Top = 0
   BorderStyle = Single
   Caption = 'Settings'
-  ClientHeight = 164
+  ClientHeight = 200
   ClientWidth = 560
   Position = OwnerFormCenter
   FormFactor.Width = 320
@@ -48,33 +48,49 @@ object frmModelEditorSettings: TfrmModelEditorSettings
     TabOrder = 2
     Text = 'Open this model when BoldDraft starts'
   end
+  object lblStyle: TLabel
+    Position.X = 12.000000000000000000
+    Position.Y = 115.000000000000000000
+    Size.Width = 60.000000000000000000
+    Size.Height = 20.000000000000000000
+    Size.PlatformDefault = False
+    Text = 'Style'
+  end
+  object cbStyle: TComboBox
+    Position.X = 76.000000000000000000
+    Position.Y = 112.000000000000000000
+    Size.Width = 160.000000000000000000
+    Size.Height = 26.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 3
+  end
   object btnOK: TButton
     Default = True
     ModalResult = 1
     Position.X = 374.000000000000000000
-    Position.Y = 124.000000000000000000
+    Position.Y = 160.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 3
+    TabOrder = 4
     Text = 'OK'
   end
   object btnCancel: TButton
     Cancel = True
     ModalResult = 2
     Position.X = 466.000000000000000000
-    Position.Y = 124.000000000000000000
+    Position.Y = 160.000000000000000000
     Size.Width = 82.000000000000000000
     Size.Height = 28.000000000000000000
     Size.PlatformDefault = False
-    TabOrder = 4
+    TabOrder = 5
     Text = 'Cancel'
   end
   object dlgFavorite: TOpenDialog
     DefaultExt = 'bld'
     Filter = 'Bold models (*.bld)|*.bld|All files|*'
     Title = 'Favorite model'
-    Left = 200
+    Left = 280
     Top = 112
   end
 end

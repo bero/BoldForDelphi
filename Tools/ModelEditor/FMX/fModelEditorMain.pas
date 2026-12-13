@@ -19,7 +19,8 @@
   the clients share (../Core/BoldModelEditorSettings.pas, kept in
   BoldDraft.ini next to the program) in fModelEditorSettings: a favorite
   model, opened at start when it is to be and the command line names no
-  model. The model to open at start is opened once the event loop runs
+  model, and the style, light or dark (#147), which the form applies when
+  it is made and after OK in the dialog (ModelEditorStyleFMX). The model to open at start is opened once the event loop runs
   (OpenStartModel), so that an error in it goes to the global exception
   handler with the window up and BoldDraft goes on without it. The grids get their handles in
   FormCreate, as the data module is made there. A click on a header sorts
@@ -273,6 +274,8 @@ implementation
 
 uses
   FMX.DialogService.Sync,
+  FMX.Objects,
+  FMX.Styles,
   BoldExceptionLog,
   BoldUMLTypes,
   BoldGridCore,
@@ -282,6 +285,7 @@ uses
   fModelEditorAssociation,
   fModelEditorMethod,
   ModelEditorAutoCompleteFMX,
+  ModelEditorStyleFMX,
   fModelEditorSettings;
 
 resourcestring
@@ -332,6 +336,8 @@ begin
   dlgOpen.Filter := sModelEditorModelFilter;
   dlgSave.Filter := dlgOpen.Filter;
   dlgTypeNames.Filter := sModelEditorFormFilter;
+  // The style of the settings; the self-test's settings have the light one
+  ApplyModelEditorStyle(FClient.Settings.Style);
   // The model of the command line, else the favorite model when it is to
   // be opened at start: opened once the event loop runs, not here. FMX has
   // no handler around FormCreate: an exception here ends the program
@@ -493,6 +499,8 @@ end;
 function TfrmModelEditorMain.EditSettings(ASettings: TModelEditorSettings; const AModelFile: string): Boolean;
 begin
   Result := EditModelEditorSettings(ASettings, AModelFile);
+  if Result then
+    ApplyModelEditorStyle(ASettings.Style);
 end;
 
 function TfrmModelEditorMain.EditClass(const ACaption: string; ASuperclassNames: TStrings;
@@ -656,6 +664,19 @@ var
     Result := -1;
   end;
 
+  { The colour of the background in the program's style, 0 when the style
+    draws it with something else than a rectangle (the platform styles on
+    Windows draw bitmaps) }
+  function StyleBackground: TAlphaColor;
+  var
+    Background: TFmxObject;
+  begin
+    Result := 0;
+    Background := TStyleManager.ActiveStyle(nil).FindStyleResource('backgroundstyle');
+    if Background is TRectangle then
+      Result := TRectangle(Background).Fill.Color;
+  end;
+
   { The text of a column in the selected row of a grid }
   function SelectedCell(AGrid: TBoldGridFMX; const AHeader: string): string;
   var
@@ -740,6 +761,8 @@ begin
       SettingsDialog.SaveSettings(FClient.Settings);
       Check('the settings dialog gives them back', (FClient.Settings.FavoriteModel = '') and
         not FClient.Settings.OpenFavoriteAtStart, FClient.Settings.FavoriteModel);
+      Check('the settings dialog lists the styles, light shown', (SettingsDialog.cbStyle.Count = 2) and
+        (SettingsDialog.cbStyle.ItemIndex = Ord(msLight)), IntToStr(SettingsDialog.cbStyle.Count));
     finally
       SettingsDialog.Free;
     end;
@@ -1291,6 +1314,15 @@ begin
     SelfTest.CheckExceptionReport;
     SelfTest.CheckEventLoopException(Application.HandleException);
     SelfTest.CheckBrokenStartModel(Application.HandleException);
+
+    // The dark style is in the program (#147): AquaGraphite's background;
+    // a dpr without {$R *.dres} builds a program without it. Last, so that
+    // no check before it sees controls restyled
+    ApplyModelEditorStyle(msDark);
+    Check('the dark style is AquaGraphite', StyleBackground = $FF252525, IntToHex(StyleBackground, 8));
+    ApplyModelEditorStyle(msLight);
+    Check('and the light style is back', (ModelEditorStyle = msLight) and (StyleBackground <> $FF252525),
+      IntToHex(StyleBackground, 8));
   finally
     // FClient deletes the temporary folder
     Result := SelfTest.Finish;

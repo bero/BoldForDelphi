@@ -3,15 +3,17 @@
 { The settings dialog of the standalone model editor's FMX client (#128),
   the FireMonkey twin of ../LCL/fModelEditorSettings.pas, opened by
   File > Settings: the favorite model, a model file by its full path, typed
-  or chosen with the button next to it, and whether BoldDraft opens it when
-  it starts. It edits the settings the clients share
+  or chosen with the button next to it, whether BoldDraft opens it when it
+  starts, and the style, light or dark (#147; the LCL client has no dark
+  style yet). It edits the settings the clients share
   (../Core/BoldModelEditorSettings.pas); the client saves them to
   BoldDraft.ini after OK.
   What it does with them comes from TModelEditorSettingsDialogModel
   (../Core/BoldModelEditorDialogModels.pas), and
   TModelEditorSettingsDialogBinder (../Core/BoldModelEditorDialogBinding.pas)
   copies between it and the controls; the LCL client's dialog shares both
-  (#144). The form keeps its file dialog. }
+  (#144). The form keeps its file dialog. The client applies the style
+  after OK (ModelEditorStyleFMX). }
 
 interface
 
@@ -24,6 +26,7 @@ uses
   FMX.Forms,
   FMX.StdCtrls,
   FMX.Edit,
+  FMX.ListBox,
   FMX.Dialogs,
   FMX.Controls.Presentation,
   BoldModelEditorSettings,
@@ -35,6 +38,8 @@ type
     edtFavorite: TEdit;
     btnBrowse: TButton;
     chkOpenAtStart: TCheckBox;
+    lblStyle: TLabel;
+    cbStyle: TComboBox;
     btnOK: TButton;
     btnCancel: TButton;
     dlgFavorite: TOpenDialog;
@@ -70,6 +75,7 @@ begin
   inherited Create(AOwner);
   Parts.FavoriteModel := TModelEditorFMXText.Create(edtFavorite);
   Parts.OpenAtStart := TModelEditorFMXCheckBox.Create(chkOpenAtStart);
+  Parts.Style := TModelEditorFMXComboBox.Create(cbStyle);
   FBinder := TModelEditorSettingsDialogBinder.Create(Parts);
 end;
 

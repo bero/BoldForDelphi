@@ -282,7 +282,10 @@ BoldDraft starts. The button's file dialog starts in the folder the box
 names, so a folder pasted there saves clicking through the folders; while
 the box is empty it starts at the model that is open. On a GNOME desktop the
 clients show GTK's file dialog, which takes a pasted path too: Ctrl+L, or
-typing `/`, opens its location box. OK saves them to `BoldDraft.ini` in the folder of the
+typing `/`, opens its location box. In the FMX client the dialog also has
+the style, Light or Dark (#147; see [The FMX client](#the-fmx-client)); the
+LCL client has no dark style yet and keeps the style the file names. OK
+saves them to `BoldDraft.ini` in the folder of the
 program, so two clients built into one folder share them; Cancel changes
 nothing. The file is UTF-8:
 
@@ -290,7 +293,12 @@ nothing. The file is UTF-8:
 [Favorite]
 Model=/home/me/models/Invoicing.bld
 OpenAtStart=1
+
+[Appearance]
+Style=Dark
 ```
+
+A style that BoldDraft does not know, or none, gives the light style.
 
 When a client starts, a model named on the command line comes first; without
 one it opens the favorite model when the box is checked. A favorite model
@@ -390,6 +398,21 @@ style on Linux on every desktop: a row is selected in blue, as on Windows,
 where FmxLinux by itself would choose its Ubuntu style, with a salmon pink
 selection, on an Ubuntu session.
 
+The style is Light or Dark, chosen in File > Settings and applied when the
+window is made and after OK (`ModelEditorStyleFMX`, #147). Light is the
+platform's own style, the GNOME style on Linux. Dark is Delphi's
+AquaGraphite style, on Windows and Linux alike. The build takes it from the
+Delphi that builds BoldDraftFMX: an `RcItem` in `BoldDraftFMX.dproj`
+names `$(BDS)\Redist\styles\Fmx\AquaGraphite.style`, MSBuild compiles it
+into `BoldDraftFMX.dres` as the resource `BOLDDRAFTDARK`, and `{$R *.dres}`
+in the dpr links it. Delphi's licence lets a program ship Delphi's styles in
+its executable, not as source, so the repository has no copy of the style
+and `.gitignore` keeps the `.dres` out. A Delphi without the file fails the
+build; a dpr without `{$R *.dres}` builds a program without the dark style,
+which the self-test's last check finds. On Windows the title bar, the
+File and Model menus (a native `TMainMenu`) and the file and message
+dialogs are drawn by Windows and stay light.
+
 ```text
 BoldDraftFMX [--typenames=form.dfm] [model.bld]
 BoldDraftFMX --selftest --typenames=examples\Simple\ObjectSpace\CustomAttributes\MainForm.dfm examples\Compound\Invoicing\Model\Invoicing.bld
@@ -403,7 +426,8 @@ row that is shown, that the grids follow what the commands add, rename and
 delete (No to the question keeps the row), that the title and the status
 follow (after Save as and Generate into a temporary folder), and that the
 check finds a duplicate class name whose double
-click selects the class; the checks go to `BoldDraftFMX.selftest.txt` next to the
+click selects the class, and last that the dark style is in the program and
+the light style comes back; the checks go to `BoldDraftFMX.selftest.txt` next to the
 program and the exit code is the number of failed checks. It found a bug in
 `TBoldDataSet` (the handle followed every row while LiveBindings filled a grid,
 #128), fixed with its tests in `UnitTest/Code/Handles/Test.BoldDataSet.pas`.

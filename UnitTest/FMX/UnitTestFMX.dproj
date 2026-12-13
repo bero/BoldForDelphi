@@ -78,8 +78,10 @@
         <DCCReference Include="..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\ControlPacks\boldnavigatorcore.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas"/>
+        <DCCReference Include="..\..\Source\Common\UtilsGUI\boldstylefmx.pas"/>
         <DCCReference Include="Test.BoldGridFMX.pas"/>
         <DCCReference Include="Test.BoldNavigatorFMX.pas"/>
+        <DCCReference Include="Test.BoldStyleFMX.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

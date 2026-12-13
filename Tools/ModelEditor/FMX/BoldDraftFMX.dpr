@@ -45,12 +45,17 @@ uses
   fModelEditorMethod in 'fModelEditorMethod.pas' {frmModelEditorMethod},
   ModelEditorAutoCompleteFMX in 'ModelEditorAutoCompleteFMX.pas',
   ModelEditorControlsFMX in 'ModelEditorControlsFMX.pas',
+  ModelEditorStyleFMX in 'ModelEditorStyleFMX.pas',
   fModelEditorSettings in 'fModelEditorSettings.pas' {frmModelEditorSettings};
 
 // The resource file the build makes from the project: on Windows it holds
 // the manifest, whose dependency on the common controls version 6 the hints
 // need (FMX shows them as native tooltips there)
 {$R *.res}
+// The resources of the project's RcItems: the dark style, AquaGraphite from
+// the builder's Delphi (#147, ModelEditorStyleFMX). Without this line the
+// build still succeeds, with a program that has no dark style
+{$R *.dres}
 
 begin
   Application.Initialize;
