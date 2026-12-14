@@ -84,7 +84,6 @@ contains
   BoldCheckboxStateControlPack in '..\..\Source\BoldAwareGUI\ControlPacks\BoldCheckboxStateControlPack.pas',
   BoldClient in '..\..\Source\Common\Connection\BoldClient.pas',
   BoldClientHandles in '..\..\Source\Common\ConnectionHandles\BoldClientHandles.pas',
-  BoldClock in '..\..\Source\Common\Support\BoldClock.pas',
   BoldCodePlugins in '..\..\Source\UMLModel\Plugins\BoldCodePlugins.pas',
   BoldPlatform in '..\..\Source\Common\Support\boldplatform.pas',
   BoldRegEx in '..\..\Source\Common\Support\boldregex.pas',

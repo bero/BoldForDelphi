@@ -69,7 +69,6 @@ BoldClientHandlerExportHandle
 BoldClientHandles
 BoldClientNotifierHandler
 BoldClientQueue
-BoldClock
 BoldCodePlugins
 BoldCollections
 BoldComAdapter

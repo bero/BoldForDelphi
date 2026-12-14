@@ -164,10 +164,6 @@
         <UnitName Value="BoldBase64"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldclock.pas"/>
-        <UnitName Value="BoldClock"/>
-      </Item>
-      <Item>
         <Filename Value="../../Source/Common/Support/boldcollections.pas"/>
         <UnitName Value="BoldCollections"/>
       </Item>

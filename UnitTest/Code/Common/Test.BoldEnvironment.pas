@@ -265,7 +265,8 @@ end;
 
 // A and B are due in the same call and A's OnTimer frees B, as a model change
 // frees a Bold system whose evaluator has a timer. B must not fire: with
-// BoldClock, the alarm of a freed object could still run (#136).
+// BoldClock, Bold's former timer, the alarm of a freed object could still
+// run (#136).
 procedure TTestBoldEnvironment.TestFreestandingTimerFreedByEarlierOnTimerDoesNotFire;
 begin
   fTimerA := StartTimer(1, TimerAFreesB);

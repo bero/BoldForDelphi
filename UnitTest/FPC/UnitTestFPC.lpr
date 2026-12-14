@@ -26,7 +26,6 @@ uses
   Test.BoldBase,
   Test.BoldBase64,
   Test.BoldClientLibrary,
-  Test.BoldClock,
   Test.BoldCollections,
   Test.BoldCondition,
   Test.BoldContainers,

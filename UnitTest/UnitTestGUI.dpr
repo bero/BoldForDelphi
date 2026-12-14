@@ -96,7 +96,6 @@ uses
   Test.BoldQueue in 'Code\Common\Test.BoldQueue.pas',
   Test.BoldRegEx in 'Code\Common\Test.BoldRegEx.pas',
   Test.BoldEnvironment in 'Code\Common\Test.BoldEnvironment.pas',
-  Test.BoldClock in 'Code\Common\Test.BoldClock.pas',
   Test.BoldContainers in 'Code\Common\Test.BoldContainers.pas',
   Test.BoldControlPack in 'Code\Common\Test.BoldControlPack.pas',
   Test.BoldExternalizedReferences in 'Code\Common\Test.BoldExternalizedReferences.pas',
