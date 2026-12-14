@@ -137,6 +137,7 @@ flowchart LR
 
 - In a VCL application, `BoldEnvironmentVCL` processes the queue from the application's idle or message handling.
 - In an LCL application, `BoldEnvironmentLCL` processes it when the application is idle.
+- In an FMX application, `BoldEnvironmentFMX` processes it when the application is idle.
 - Without a GUI framework environment, for example in a console program, the application calls
   `TBoldQueueable.DisplayAll` itself.
 

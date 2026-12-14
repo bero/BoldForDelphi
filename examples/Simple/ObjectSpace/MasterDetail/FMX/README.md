@@ -35,7 +35,8 @@ all instances their root.
 
 The project count next to **Projects** is the OCL expression of the VCL
 demo's `TBoldLabel`, `'(' + Project.allInstances->size.asString + ')'`,
-evaluated from FMX's idle loop, which also drains Bold's display queue.
+evaluated from FMX's idle loop. Bold's display queue is drained there too, by
+`BoldEnvironmentFMX`, which the form names in a uses clause.
 
 ## The data module
 

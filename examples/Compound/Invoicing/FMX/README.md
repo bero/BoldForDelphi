@@ -83,11 +83,17 @@ the grid, so it has no horizontal scroll bar.
 The project defines `BOLD_NO_VCL` (Project Options, Delphi Compiler, Conditional
 defines). Bold's control packs, which `TBoldDataSet` builds on, then compile
 without their VCL parts and link no VCL unit (see `BOLD_VCL` in
-`Source\Common\Include\bold.inc`). Without the VCL environment nothing
-drains Bold's display queue by itself, so the form calls
-`TBoldQueueable.DisplayAll` from `Application.OnIdle`.
+`Source\Common\Include\bold.inc`).
 `UnitTest\check_no_vcl.ps1` builds this project and fails when its map file
 names a `Vcl.*` unit.
+
+## The FMX environment
+
+The form names `BoldEnvironmentFMX` in a uses clause, which registers Bold's
+FMX environment (#136): Bold's display queue is drained from FMX's idle
+handling, Bold's timers are FMX's `TTimer`, and Bold's questions to the user
+are FMX dialogs. Without it Bold runs on its freestanding environment, where
+the application drains the queue itself.
 
 ## Running it
 

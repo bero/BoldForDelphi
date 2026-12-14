@@ -12,8 +12,9 @@
   attributes such as openBalance, grossTotal and status are ordinary columns.
 
   The project defines BOLD_NO_VCL, so Bold's control packs link no VCL unit.
-  Without the VCL environment nothing drains Bold's display queue by itself:
-  AppIdle does it from FMX's idle loop.
+  BoldEnvironmentFMX, named in the uses clause below, makes Bold run on its
+  FMX environment: Bold's display queue is drained from FMX's idle handling,
+  with no code in the form (#136).
 
   All of that is in the form file (fInvoicingMain.fmx): the list handles, the
   datasets with their fields, the bind sources, the bindings and the controls
@@ -134,6 +135,8 @@ type
     FInvoiceToFollow: TObject;
     { What Edit OCL opens with: the expression of the last OK }
     FOclExpression: string;
+    // The ticks of the self-test's Bold timer
+    FTimerTicks: Integer;
     procedure FollowTheInvoice;
     procedure ApplyTheLook;
     procedure UpdateInvoiceControls;
@@ -142,6 +145,7 @@ type
     procedure ShowStatus;
     procedure Settle;
     procedure SelfTestException(Sender: TObject; E: Exception);
+    procedure SelfTestTimer;
   public
     { Checks what the grids show, as the dpr's --selftest describes, and
       returns the number of failed checks, or 100 after an exception }
@@ -177,6 +181,8 @@ uses
   BoldExceptionLog,
   BoldOclExpressionCheck,
   BoldOclExpressionDialogFMX,
+  BoldEnvironment,
+  BoldEnvironmentFMX, // registers Bold's FMX environment
   InvoicingClasses,
   InvoicingScenario;
 
@@ -319,26 +325,33 @@ procedure TfrmInvoicingMain.FollowTheInvoice;
 var
   Invoice: TInvoice;
 begin
-  FFollowQueued := False;
-  if not Assigned(bdsInvoices) or not Assigned(bdsCustomers) or not (FInvoiceToFollow is TInvoice) then
-    Exit;
-  Invoice := TInvoice(FInvoiceToFollow);
-  FInvoiceToFollow := nil;
-  if not Assigned(Invoice.Customer) or (bdsCustomers.ActiveBoldObject = Invoice.Customer) then
-    Exit;
-  // The datasets follow a change when Bold's display queue is drained, which
-  // AppIdle does; here it is drained at once, so that the invoice dataset
-  // has let the invoice go before the customer grid moves
-  TBoldQueueable.DisplayAll;
-  if bdsCustomers.Locate('Number', Invoice.Customer.Number, []) then
-  begin
+  // FFollowQueued stays set until the form has followed: moving the grids
+  // changes the combo box too, and that is no pick to follow. Cleared at the
+  // start, such a change queued a second call for the invoice selected
+  // meanwhile, which moved the form back to the former customer
+  try
+    if not Assigned(bdsInvoices) or not Assigned(bdsCustomers) or not (FInvoiceToFollow is TInvoice) then
+      Exit;
+    Invoice := TInvoice(FInvoiceToFollow);
+    if not Assigned(Invoice.Customer) or (bdsCustomers.ActiveBoldObject = Invoice.Customer) then
+      Exit;
+    // The datasets follow a change when Bold's display queue is drained, which
+    // the idle handling does; here it is drained at once, so that the invoice
+    // dataset has let the invoice go before the customer grid moves
     TBoldQueueable.DisplayAll;
-    // By the object, not by its number: a draft has no number yet
-    bdsInvoices.First;
-    while not bdsInvoices.Eof and (bdsInvoices.ActiveBoldObject <> Invoice) do
-      bdsInvoices.Next;
-    if bdsInvoices.Eof then
+    if bdsCustomers.Locate('Number', Invoice.Customer.Number, []) then
+    begin
+      TBoldQueueable.DisplayAll;
+      // By the object, not by its number: a draft has no number yet
       bdsInvoices.First;
+      while not bdsInvoices.Eof and (bdsInvoices.ActiveBoldObject <> Invoice) do
+        bdsInvoices.Next;
+      if bdsInvoices.Eof then
+        bdsInvoices.First;
+    end;
+  finally
+    FInvoiceToFollow := nil;
+    FFollowQueued := False;
   end;
 end;
 
@@ -470,8 +483,6 @@ end;
 
 procedure TfrmInvoicingMain.AppIdle(Sender: TObject; var Done: Boolean);
 begin
-  // Brings the Bold-aware followers, TBoldDataSet's among them, up to date
-  TBoldQueueable.DisplayAll;
   ApplyTheLook;
   UpdateInvoiceControls;
   ShowStatus;
@@ -622,15 +633,26 @@ begin
   FSelfTestException := True;
 end;
 
+procedure TfrmInvoicingMain.SelfTestTimer;
+begin
+  Inc(FTimerTicks);
+end;
+
 procedure TfrmInvoicingMain.Settle;
 var
   Start: Cardinal;
+  Done: Boolean;
 begin
+  // What Application.Run does, for a while: messages, then the idle handling,
+  // where the FMX environment drains Bold's display queue. FMX's
+  // ProcessMessages does not idle. TBoldDataSet refreshes after a Bold-side
+  // change through BoldSharedClock, which arrives with CheckSynchronize.
   Start := TThread.GetTickCount;
   repeat
-    TBoldQueueable.DisplayAll;
     CheckSynchronize(10);
     Application.ProcessMessages;
+    Done := True;
+    Application.DoIdle(Done);
   until TThread.GetTickCount - Start > 300;
 end;
 
@@ -1031,6 +1053,25 @@ var
       (ShownInTheComboBox = Customer.Name), bdsCustomers.FieldByName('Name').AsString + ', ' + ShownInTheComboBox);
   end;
 
+  { Bold's timers are the framework's own TTimer, which the event loop runs
+    (#136): one with a short interval fires while Settle runs the loop }
+  procedure CheckABoldTimer;
+  var
+    Timer: TBoldTimer;
+  begin
+    FTimerTicks := 0;
+    Timer := BoldEffectiveEnvironment.CreateTimer;
+    try
+      Timer.OnTimer := SelfTestTimer;
+      Timer.Interval := 10;
+      Timer.Enabled := True;
+      Settle;
+    finally
+      Timer.Free;
+    end;
+    Check('a Bold timer fires in the event loop', FTimerTicks > 0, IntToStr(FTimerTicks) + ' ticks');
+  end;
+
 var
   Customer: TCustomer;
   Invoice: TInvoice;
@@ -1074,6 +1115,17 @@ begin
     Check('invoices shown over all customers',
       InvoicesShown = FData.BoldSystem.EvaluateExpressionAsInteger('Invoice.allInstances->size'), IntToStr(InvoicesShown));
     Check('some lines shown', LinesShown > 0, IntToStr(LinesShown));
+
+    // Nothing here calls TBoldQueueable.DisplayAll: the FMX environment drains
+    // Bold's display queue from the idle handling, which Settle runs
+    Check('Bold environment', BoldEffectiveEnvironment.Name = 'FMX', BoldEffectiveEnvironment.Name);
+    bdsCustomers.First;
+    Check('moving the customer dataset queues followers to display', not BoldInstalledQueue.Empty,
+      IntToStr(BoldInstalledQueue.DisplayCount) + ' queued');
+    Settle;
+    Check('the idle handling drains Bold''s display queue', BoldInstalledQueue.Empty,
+      IntToStr(BoldInstalledQueue.DisplayCount) + ' queued');
+    CheckABoldTimer;
 
     CheckTheCustomerComboBox;
 

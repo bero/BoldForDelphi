@@ -216,7 +216,7 @@ type
     destructor Destroy; override;
     { Bold's display queue: the datasets show changes of the model when it
       is drained. The clients' idle loops drain it too (BoldEnvironmentLCL,
-      FMX's idle handling); a command that selects a new row calls it
+      BoldEnvironmentFMX); a command that selects a new row calls it
       first. }
     procedure Refresh;
     { Ends the editing of a row in the grids: Post writes the values to the

@@ -118,6 +118,8 @@ type
     FOclExpression: string;
     // A TInvoice; the model's classes are not named in the interface
     FInvoiceToFollow: TObject;
+    // The ticks of the self-test's Bold timer
+    FTimerTicks: Integer;
     procedure FollowTheInvoice(Data: PtrInt);
     procedure UpdateInvoiceControls;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
@@ -125,6 +127,7 @@ type
     procedure ShowStatus;
     procedure Settle;
     procedure SelfTestException(Sender: TObject; E: Exception);
+    procedure SelfTestTimer;
   public
     { Checks what the grids are bound to, as the lpr's --selftest describes,
       and returns the number of failed checks, or 100 after an exception }
@@ -531,6 +534,11 @@ begin
   FSelfTestException := True;
 end;
 
+procedure TfrmInvoicingMain.SelfTestTimer;
+begin
+  Inc(FTimerTicks);
+end;
+
 procedure TfrmInvoicingMain.Settle;
 var
   Start: QWord;
@@ -784,6 +792,25 @@ var
     Settle;
   end;
 
+  { Bold's timers are the framework's own TTimer, which the event loop runs
+    (#136): one with a short interval fires while Settle runs the loop }
+  procedure CheckABoldTimer;
+  var
+    Timer: TBoldTimer;
+  begin
+    FTimerTicks := 0;
+    Timer := BoldEffectiveEnvironment.CreateTimer;
+    try
+      Timer.OnTimer := SelfTestTimer;
+      Timer.Interval := 10;
+      Timer.Enabled := True;
+      Settle;
+    finally
+      Timer.Free;
+    end;
+    Check('a Bold timer fires in the event loop', FTimerTicks > 0, IntToStr(FTimerTicks) + ' ticks');
+  end;
+
 var
   Customer, OtherCustomer: TCustomer;
   Invoice: TInvoice;
@@ -843,6 +870,7 @@ begin
     Settle;
     Check('the idle handling drains Bold''s display queue', BoldInstalledQueue.Empty,
       IntToStr(BoldInstalledQueue.DisplayCount) + ' queued');
+    CheckABoldTimer;
 
     // The combo box under the invoice grid: a single link through a dataset.
     // Its list is the dataset of all customers, its key that dataset's field

@@ -18,9 +18,9 @@
   creates, so the code gives the handles their system and their roots.
 
   The project defines BOLD_NO_VCL, so Bold's control packs link no VCL unit.
-  Without the VCL environment nothing drains Bold's display queue by itself:
-  AppIdle does it from FMX's idle loop, and shows the project count with the
-  OCL expression of the VCL demo's TBoldLabel. }
+  BoldEnvironmentFMX, named in the uses clause below, drains Bold's display
+  queue from FMX's idle handling (#136); AppIdle shows the project count with
+  the OCL expression of the VCL demo's TBoldLabel. }
 
 interface
 
@@ -147,7 +147,7 @@ uses
   {$ENDIF}
   FMX.DialogService,
   FMX.DialogService.Sync,
-  BoldQueue,
+  BoldEnvironmentFMX, // registers Bold's FMX environment
   BoldLogInterfaces,
   BoldLogSinks,
   BoldExceptionTrace,
@@ -345,8 +345,6 @@ end;
 
 procedure TfrmMasterDetailMain.AppIdle(Sender: TObject; var Done: Boolean);
 begin
-  // Brings the Bold-aware followers, TBoldDataSet's among them, up to date
-  TBoldQueueable.DisplayAll;
   ShowStatus;
   Done := True;
 end;
@@ -391,12 +389,18 @@ end;
 procedure TfrmMasterDetailMain.Settle;
 var
   Start: Cardinal;
+  Done: Boolean;
 begin
+  // What Application.Run does, for a while: messages, then the idle handling,
+  // where the FMX environment drains Bold's display queue. FMX's
+  // ProcessMessages does not idle. TBoldDataSet refreshes after a Bold-side
+  // change through BoldSharedClock, which arrives with CheckSynchronize.
   Start := TThread.GetTickCount;
   repeat
-    TBoldQueueable.DisplayAll;
     CheckSynchronize(10);
     Application.ProcessMessages;
+    Done := True;
+    Application.DoIdle(Done);
   until TThread.GetTickCount - Start > 300;
   ShowStatus;
 end;

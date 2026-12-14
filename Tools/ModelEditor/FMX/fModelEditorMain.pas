@@ -39,8 +39,9 @@
   double click on a cell (OnCellDblClick), and deleted by its command.
 
   The project defines BOLD_NO_VCL, so Bold's control packs link no VCL
-  unit. Nothing drains Bold's display queue by itself under FMX: AppIdle
-  does it from FMX's idle loop. }
+  unit. BoldEnvironmentFMX, named in the uses clause below, drains Bold's
+  display queue from FMX's idle handling (#136), so the grids follow a change
+  of the model with no code here. }
 
 interface
 
@@ -289,6 +290,7 @@ uses
   FMX.DialogService.Sync,
   FMX.Objects,
   FMX.Styles,
+  BoldEnvironmentFMX, // registers Bold's FMX environment
   BoldExceptionLog,
   BoldUMLTypes,
   BoldGridCore,
@@ -450,8 +452,6 @@ end;
 
 procedure TfrmModelEditorMain.AppIdle(Sender: TObject; var Done: Boolean);
 begin
-  // Brings the Bold-aware followers, TBoldDataSet's among them, up to date
-  FData.Refresh;
   ShowState;
   Done := True;
 end;
@@ -608,13 +608,19 @@ end;
 procedure TfrmModelEditorMain.Settle;
 var
   Start: Cardinal;
+  Done: Boolean;
   i: Integer;
 begin
+  // What Application.Run does, for a while: messages, then the idle handling,
+  // where the FMX environment drains Bold's display queue. FMX's
+  // ProcessMessages does not idle. TBoldDataSet refreshes after a Bold-side
+  // change through BoldSharedClock, which arrives with CheckSynchronize.
   Start := TThread.GetTickCount;
   repeat
-    FData.Refresh;
     CheckSynchronize(10);
     Application.ProcessMessages;
+    Done := True;
+    Application.DoIdle(Done);
   until TThread.GetTickCount - Start > 300;
   // FMX updates the actions of the forms that are shown; this one is not
   for i := 0 to alActions.ActionCount - 1 do
