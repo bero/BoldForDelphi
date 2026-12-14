@@ -16,8 +16,10 @@ unit and no database library.
 `BoldLCL.lpk` requires `Bold` and the LCL. It holds `BoldEnvironmentLCL`
 (`Source/Common/EnvironmentLCL`), the twin of `BoldEnvironmentVCL`: name it in
 one uses clause of an LCL application, and Bold's display queue is drained
-from the LCL's idle handling, and `AskUser`, `QueryUser` and `InformUser` show
-LCL dialogs. A console program or a service needs only `Bold`. It also holds
+from the LCL's idle handling, Bold's timers are the LCL's `TTimer` (#136), and
+`AskUser`, `QueryUser` and `InformUser` show LCL dialogs. A console program or
+a service needs only `Bold`; it calls `BoldEffectiveEnvironment.ProcessMessages`
+in its loop, which fires Bold's timers there. It also holds
 Bold's OCL editor as an LCL dialog (`BoldOclExpressionDialogLCL`,
 `Source/ObjectSpace/UtilsGUI/LCL`): `BoldEditOclExpressionLCL` opens it on
 an expression from an application, as `BoldEditOclExpressionFMX` does in an

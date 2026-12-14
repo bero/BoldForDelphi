@@ -139,7 +139,9 @@ flowchart LR
 - In an LCL application, `BoldEnvironmentLCL` processes it when the application is idle.
 - In an FMX application, `BoldEnvironmentFMX` processes it when the application is idle.
 - Without a GUI framework environment, for example in a console program, the application calls
-  `TBoldQueueable.DisplayAll` itself.
+  `TBoldQueueable.DisplayAll` itself. It also calls `BoldEffectiveEnvironment.ProcessMessages` in its loop: that
+  fires Bold's timers, among them the one that re-reads a `TBoldDataSet` after a change. A GUI environment runs
+  them with its framework's own `TTimer`.
 
 Transactions do not delay events: see [Object Space](object-space.md#transactions) for what they do.
 

@@ -9,6 +9,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Timers through Bold's environment (#136):
+  `TBoldEnvironmentConfiguration.CreateTimer` gives a `TBoldTimer` with the
+  API of `TTimer` (`Enabled`, `Interval`, `OnTimer`, periodic, disabled after
+  creation), which runs `OnTimer` on the main thread; the caller frees it.
+  `BoldEnvironmentVCL` and `BoldEnvironmentLCL` wrap their framework's own
+  `TTimer`, so a GUI program runs no timer code of Bold's. In the
+  freestanding environment of a console program or service a timer only
+  records when it is due, and `BoldEffectiveEnvironment.ProcessMessages`,
+  which raised there before, fires the due timers: earliest first, each at
+  most once per call, so a timer that an `OnTimer` creates, enables or frees
+  does not fire in the same call. An exception from `OnTimer` reaches the
+  caller there, and the timer stays scheduled.
+- `BoldEnvironmentFMX` (`Source/Common/Environment/boldenvironmentfmx.pas`,
+  #136), the FireMonkey twin of `BoldEnvironmentVCL` and
+  `BoldEnvironmentLCL`. An FMX program that names it in one uses clause runs
+  on Bold's FMX environment: Bold's display queue is drained from FMX's idle
+  handling (`TIdleMessage`), so `Application.OnIdle` stays the program's own;
+  Bold's timers are FMX's `TTimer`, which passes an exception from `OnTimer`
+  to `Application.HandleException` on Linux too; and `AskUser`, `QueryUser`
+  and `InformUser` show FMX dialogs. It is in no package, as the IDE runs
+  on the VCL environment. BoldDraftFMX, InvoicingFMX and MasterDetailFMX name
+  it and no longer drain the queue from `Application.OnIdle`.
 - `BoldStyleFMX` (`Source/Common/UtilsGUI/boldstylefmx.pas`): an FMX program
   that names it in its uses clause has FmxLinux's GNOME style on Linux on
   every desktop, which selects a row in blue as on Windows. FmxLinux by
@@ -177,11 +199,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   vendor for Delphi targets other than Windows, so the runtime core no longer
   needs MSXML or COM there. Windows keeps MSXML; defining `BOLD_XMLDOM` selects
   the new backend on Windows too, for example to test it (#117)
-- `BoldClock`: one-shot alarms delivered on the main thread without a window
-  handle or a message loop. A background thread hands each due alarm to the
-  main thread with `TThread.Queue`, so it runs on the next `CheckSynchronize`,
-  which VCL and FMX call from their idle loops and a console application calls
-  itself. `BoldSharedClock` is the instance shared by the application (#119)
 - Bold's OCL editor as an FMX dialog for Windows, macOS and Linux (#124):
   `BoldOclExpressionDialogFMX` (`Source/ObjectSpace/UtilsGUI/FMX`), with
   `BoldEditOclExpressionFMX` to open it on an expression. It and the Lazarus
@@ -471,21 +488,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `ApplyAllMatching`/`DiscardChangeAllMatching` match no form. `BOLD_NO_VCL`
   was removed in 956a3ad, when the core stopped needing it; it is back with
   this narrower meaning (#117)
-- `TBoldOcl` refreshes its `today` and `now` variables through `BoldSharedClock`
-  instead of two VCL `TTimer`s, so `BoldOcl` no longer imports `ExtCtrls` (#119).
-  An application that never calls `CheckSynchronize` keeps the values from
-  construction time, as it did before without a message loop.
-- `TBoldUnloaderHandle` ticks through `BoldSharedClock` instead of a VCL
-  `TTimer`, so `BoldUnloaderHandle` no longer imports `ExtCtrls`, and the
-  unloader now also runs in console programs and services that call
-  `CheckSynchronize`, on Linux too (#117). The handle schedules a tick only
-  while its unloader is active.
-- `TBoldDataSet` refreshes after Bold-side changes through `BoldSharedClock`
-  instead of a VCL `TTimer`, so `BoldDataSet` no longer imports `ExtCtrls` or
-  `BoldEnvironmentVCL` (#117). As before, the first change re-reads the
-  records at once, and the ones within the next 100 ms together after that;
-  the delayed refresh now runs on `CheckSynchronize`, so also without a
-  message loop.
+- `TBoldOcl` refreshes its `today` and `now` variables with one timer of
+  Bold's environment instead of two VCL `TTimer`s, so `BoldOcl` no longer
+  imports `ExtCtrls` (#119, #136). The timer comes at every full minute and
+  sets `today` too when the date has changed; a variable is set only when
+  its value changes.
+- `TBoldUnloaderHandle` ticks with a timer of Bold's environment instead of a
+  VCL `TTimer`, so `BoldUnloaderHandle` no longer imports `ExtCtrls`, and the
+  unloader also runs in console programs and services, on Linux too (#117,
+  #136). The timer runs only while the unloader is active.
+- `TBoldDataSet` refreshes after Bold-side changes with a timer of Bold's
+  environment instead of a VCL `TTimer`, so `BoldDataSet` no longer imports
+  `ExtCtrls` or `BoldEnvironmentVCL` (#117, #136). As before, the first
+  change re-reads the records at once, and the ones within the next 100 ms
+  together after that.
+  **Action needed** for these three: nothing in a VCL or LCL application. A
+  console program or service calls `BoldEffectiveEnvironment.ProcessMessages`
+  in its loop to get their timers; without it `now` and `today` keep their
+  values from the start, the unloader does not run, and a dataset re-reads
+  only on the first change. An FMX application names `BoldEnvironmentFMX` in
+  one uses clause; without it the application runs on the freestanding
+  environment, and nothing calls its `ProcessMessages`.
 - `TBoldPersistenceProgressNotifier`, which shows fetch and update progress in
   VCL controls, moved from `BoldPersistenceNotifier` to the new unit
   `BoldPersistenceProgressNotifier` (`Source\Persistence\UtilsGUI`, part of
