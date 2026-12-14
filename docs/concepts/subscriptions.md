@@ -139,9 +139,16 @@ flowchart LR
 - In an LCL application, `BoldEnvironmentLCL` processes it when the application is idle.
 - In an FMX application, `BoldEnvironmentFMX` processes it when the application is idle.
 - Without a GUI framework environment, for example in a console program, the application calls
-  `TBoldQueueable.DisplayAll` itself. It also calls `BoldEffectiveEnvironment.ProcessMessages` in its loop: that
-  fires Bold's timers, among them the one that re-reads a `TBoldDataSet` after a change. A GUI environment runs
-  them with its framework's own `TTimer`.
+  `TBoldQueueable.DisplayAll` itself. It also calls `BoldEffectiveEnvironment.ProcessMessages` in its loop on the
+  main thread: that fires Bold's timers, among them the one that re-reads a `TBoldDataSet` after a change. A GUI
+  environment runs them with its framework's own `TTimer`.
+- Bold's timers run on the main thread, and Bold makes none on another thread: there the `now` and `today` of
+  OCL keep their values and the unloader does not run. Open and free Bold systems on the main thread. A Windows
+  service does so through `TThread.Synchronize` in `OnStart` and `OnStop`, and has the main thread call
+  `BoldEffectiveEnvironment.ProcessMessages`, for example by passing it to `TThread.Queue` from the loop of its
+  `OnExecute`. It does not name `BoldEnvironmentVCL`: that would fire the timers too, but its `InformUser`,
+  `AskUser` and `QueryUser` show VCL dialogs, which nobody can answer in a service. A Bold system's OCL evaluator
+  is made with its first OCL, on the thread that evaluates it.
 
 Transactions do not delay events: see [Object Space](object-space.md#transactions) for what they do.
 

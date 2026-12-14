@@ -184,9 +184,11 @@ end;
 
 // The tick is a timer of Bold's environment (#136), periodic, running while
 // the unloader is active: the framework's TTimer in a GUI application;
-// in a console program or service it comes when the program calls
-// BoldEffectiveEnvironment.ProcessMessages. The timer is made only when the
-// unloader first runs, so a handle that never runs has none.
+// in a console program it comes when the program calls
+// BoldEffectiveEnvironment.ProcessMessages on the main thread. The timer is
+// made only when the unloader first runs, so a handle that never runs has
+// none. A handle that runs on another thread or at the end of the program
+// has none either (BoldCreateTimer), and does not tick.
 procedure TBoldUnloaderHandle.UpdateTimer;
 var
   Running: Boolean;
@@ -194,8 +196,9 @@ begin
   Running := Assigned(fUnloader) and fUnloader.Active and (fTickInterval > 0);
   if Running and not Assigned(fTimer) then
   begin
-    fTimer := BoldEffectiveEnvironment.CreateTimer;
-    fTimer.OnTimer := Tick;
+    fTimer := BoldCreateTimer;
+    if Assigned(fTimer) then
+      fTimer.OnTimer := Tick;
   end;
   if Assigned(fTimer) then
   begin

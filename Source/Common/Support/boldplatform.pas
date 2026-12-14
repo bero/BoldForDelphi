@@ -33,6 +33,8 @@ procedure BoldCoUninitialize;
 procedure BoldOutputDebugString(const s: string);
 // Id of the calling thread, as the log entries report it.
 function BoldCurrentThreadId: Cardinal;
+// True on the program's main thread, the one Bold's timers run on.
+function BoldIsMainThread: Boolean;
 // Id of this process; the exception log names a second instance's file after it.
 function BoldCurrentProcessId: Cardinal;
 // Milliseconds since the system started, from a 64-bit counter that does not
@@ -57,13 +59,21 @@ uses
   {$IFNDEF FPC}
   Posix.Unistd,
   Posix.Dlfcn,
+  Posix.Pthread, // GetCurrentThreadID
   {$ENDIF}
-  Classes,
 {$ENDIF}
 {$IFDEF FPC}
   dynlibs,
 {$ENDIF}
+  Classes, // MainThreadID under Free Pascal; TThread off Windows
   SysUtils;
+
+function BoldIsMainThread: Boolean;
+begin
+  // Not TThread.CurrentThread, which makes an object for a thread that TThread
+  // did not start, such as a pool thread of a server
+  Result := GetCurrentThreadId = MainThreadID;
+end;
 
 {$IFDEF MSWINDOWS}
 type

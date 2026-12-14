@@ -114,7 +114,9 @@ type
   protected
     { Refreshes now and today at every full minute, on the main thread (#136).
       Its OnTimer sets them to the current minute and date, and sets its
-      Interval to the time until the next full minute. }
+      Interval to the time until the next full minute. nil for an evaluator
+      made on another thread or at the end of the program (BoldCreateTimer):
+      its now and today keep the values they got when it was made. }
     property TimeVariableTimer: TBoldTimer read fTimeVariableTimer;
     function GetVariableCount: integer; override;
     function GetVariable(index: integer): TBoldIndirectElement; override;
@@ -285,15 +287,18 @@ begin
   MaxTimeStamp.AsInteger := BOLDMAXTIMESTAMP;
   DefineVariable('timeStampNow', MaxTimeStamp, fIntegerType, True, False); // do not localize
 
-  // Now is rounded to full minutes and is only refreshed once per minute
+  // Now is rounded to full minutes and is only refreshed once per minute.
+  // Defined first, so that the evaluator frees them should anything after raise
   fTodayVar := TBoldMemberFactory.CreateMemberFromBoldType(fDateType) as TBADate;
   fNowVar := TBoldMemberFactory.CreateMemberFromBoldType(fDateTimeType) as TBADateTime;
-  fTimeVariableTimer := BoldEffectiveEnvironment.CreateTimer;
-  fTimeVariableTimer.OnTimer := RefreshTimeVariables;
-  RefreshTimeVariables;
-  fTimeVariableTimer.Enabled := True;
   DefineVariable('today', fTodayVar, fDateType, True, False); // do not localize
   DefineVariable('now', fNowVar, fDateTimeType, True, False); // do not localize
+  fTimeVariableTimer := BoldCreateTimer;
+  if Assigned(fTimeVariableTimer) then
+    fTimeVariableTimer.OnTimer := RefreshTimeVariables;
+  RefreshTimeVariables;
+  if Assigned(fTimeVariableTimer) then
+    fTimeVariableTimer.Enabled := True;
   CalculateMaxMemberNameLength;
 end;
 
@@ -1336,7 +1341,8 @@ begin
   if fTodayVar.IsNull or (fTodayVar.AsDate <> DateOf(dMinute)) then
     fTodayVar.AsDate := DateOf(dMinute);
   // At least 1 ms: such an early tick comes again right at the full minute
-  fTimeVariableTimer.Interval := MSecsPerSec * SecsPerMin - (MSecsPerSec * SecondOf(dNow) + MilliSecondOf(dNow));
+  if Assigned(fTimeVariableTimer) then
+    fTimeVariableTimer.Interval := MSecsPerSec * SecsPerMin - (MSecsPerSec * SecondOf(dNow) + MilliSecondOf(dNow));
 end;
 
 procedure BoldForceNelCompatibility;

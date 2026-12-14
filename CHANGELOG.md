@@ -17,10 +17,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `TTimer`, so a GUI program runs no timer code of Bold's. In the
   freestanding environment of a console program or service a timer only
   records when it is due, and `BoldEffectiveEnvironment.ProcessMessages`,
-  which raised there before, fires the due timers: earliest first, each at
-  most once per call, so a timer that an `OnTimer` creates, enables or frees
+  which raised there before, fires the due timers when it is called on the
+  main thread, and none on another thread: earliest first, each at most
+  once per call, so a timer that an `OnTimer` creates, enables or frees
   does not fire in the same call. An exception from `OnTimer` reaches the
-  caller there, and the timer stays scheduled.
+  caller there, and the timer stays scheduled. The OCL evaluator and the
+  unloader handle make their timers through the new `BoldCreateTimer`, which
+  makes none on a thread other than the main thread, and none without an
+  environment, before `BoldEnvironment` is initialized or after it is
+  finalized. An evaluator made in either case has no timer, and its `now`
+  and `today` keep the values they got when it was made; an unloader handle
+  that starts in either case does not tick. The first time it makes no timer
+  on another thread, Bold says so as debug output (`OutputDebugString` on
+  Windows, standard error elsewhere).
 - `BoldEnvironmentFMX` (`Source/Common/Environment/boldenvironmentfmx.pas`,
   #136), the FireMonkey twin of `BoldEnvironmentVCL` and
   `BoldEnvironmentLCL`. An FMX program that names it in one uses clause runs
@@ -503,12 +512,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   change re-reads the records at once, and the ones within the next 100 ms
   together after that.
   **Action needed** for these three: nothing in a VCL or LCL application. A
-  console program or service calls `BoldEffectiveEnvironment.ProcessMessages`
-  in its loop to get their timers; without it `now` and `today` keep their
-  values from the start, the unloader does not run, and a dataset re-reads
-  only on the first change. An FMX application names `BoldEnvironmentFMX` in
-  one uses clause; without it the application runs on the freestanding
-  environment, and nothing calls its `ProcessMessages`.
+  console program calls `BoldEffectiveEnvironment.ProcessMessages` in its
+  loop on the main thread to get their timers; without it `now` and `today`
+  keep their values from the start, the unloader does not run, and a dataset
+  re-reads only on the first change. An FMX application names
+  `BoldEnvironmentFMX` in one uses clause; without it the application runs
+  on the freestanding environment, and nothing calls its `ProcessMessages`.
+  Bold makes its timers on the main thread only, so a program opens and
+  frees its Bold systems there: on another thread `now` and `today` keep
+  their values and the unloader does not run. A Windows service opens and
+  frees them through `TThread.Synchronize` in `OnStart` and `OnStop`, and
+  has the main thread call `BoldEffectiveEnvironment.ProcessMessages`, for
+  example by passing it to `TThread.Queue` from the loop of its `OnExecute`.
+  It does not name `BoldEnvironmentVCL`: that would fire the timers too, but
+  its `InformUser`, `AskUser` and `QueryUser` show VCL dialogs, which nobody
+  can answer in a service. A Bold system's OCL evaluator is made with its
+  first OCL, on the thread that evaluates it.
 - `TBoldPersistenceProgressNotifier`, which shows fetch and update progress in
   VCL controls, moved from `BoldPersistenceNotifier` to the new unit
   `BoldPersistenceProgressNotifier` (`Source\Persistence\UtilsGUI`, part of

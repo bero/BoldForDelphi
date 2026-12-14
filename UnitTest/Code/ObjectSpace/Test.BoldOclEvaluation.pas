@@ -342,6 +342,8 @@ type
     procedure TestTodayEvaluatesToCurrentDate;
     procedure TestEvaluatorTimerIsDueAtTheNextMinute;
     procedure TestEvaluatorTimerTickRefreshesNowAndToday;
+    procedure TestEvaluatorOnAWorkerThreadMakesNoTimer;
+    procedure TestEvaluatorWithoutAnEnvironmentMakesNoTimer;
   end;
 
 implementation
@@ -350,11 +352,50 @@ uses
   DateUtils,
   BoldEnvironment,
   BoldOcl,
-  BoldSystemRT;
+  BoldSystemRT,
+  Test.BoldEnvironment;
 
 type
   // Reaches the protected TimeVariableTimer
   TBoldOclAccess = class(TBoldOcl);
+
+  // Makes an evaluator on a thread of its own, frees it there, and keeps what
+  // it saw
+  TEvaluatorThread = class(TThread)
+  private
+    fSystemTypeInfo: TBoldSystemTypeInfo;
+  protected
+    procedure Execute; override;
+  public
+    HadTimer: Boolean;
+    NowValue: TDateTime;
+    Error: string;
+    constructor Create(ASystemTypeInfo: TBoldSystemTypeInfo);
+  end;
+
+constructor TEvaluatorThread.Create(ASystemTypeInfo: TBoldSystemTypeInfo);
+begin
+  inherited Create(True);
+  fSystemTypeInfo := ASystemTypeInfo;
+end;
+
+procedure TEvaluatorThread.Execute;
+var
+  oEvaluator: TBoldOcl;
+begin
+  try
+    oEvaluator := TBoldOcl.Create(fSystemTypeInfo, nil);
+    try
+      HadTimer := Assigned(TBoldOclAccess(oEvaluator).TimeVariableTimer);
+      NowValue := (oEvaluator.VariableByName['now'].Value as TBADateTime).AsDateTime;
+    finally
+      oEvaluator.Free;
+    end;
+  except
+    on E: Exception do
+      Error := E.ClassName + ': ' + E.Message;
+  end;
+end;
 
 { TTestBoldOclEvaluation }
 
@@ -2673,6 +2714,51 @@ begin
       (oNow.AsDateTime >= RecodeSecond(RecodeMilliSecond(dBefore, 0), 0)), 'now is the current minute again');
     // Either date is right when the test straddles midnight
     Assert.IsTrue(SameDate(oToday.AsDate, dBefore) or SameDate(oToday.AsDate, Date), 'today is the current date again');
+  finally
+    oEvaluator.Free;
+  end;
+end;
+
+// A timer belongs to the main thread. An evaluator made on another thread, as
+// for a Bold system of that thread's own, makes none; its now and today keep
+// the values they got when it was made (#136 review)
+procedure TTestBoldOclEvaluation.TestEvaluatorOnAWorkerThreadMakesNoTimer;
+var
+  oThread: TEvaluatorThread;
+  dMinuteBefore: TDateTime;
+begin
+  dMinuteBefore := RecodeSecond(RecodeMilliSecond(Now, 0), 0);
+  oThread := TEvaluatorThread.Create(GetSystem.BoldSystemTypeInfo);
+  try
+    oThread.Start;
+    oThread.WaitFor;
+    Assert.AreEqual('', oThread.Error, 'made and freed on the thread');
+    Assert.IsFalse(oThread.HadTimer, 'no timer off the main thread');
+    Assert.IsTrue(oThread.NowValue >= dMinuteBefore, 'now has its value from when the evaluator was made');
+  finally
+    oThread.Free;
+  end;
+end;
+
+// At the end of the program, once BoldEnvironment is finalized, there is no
+// environment to make a timer: an evaluator made then, for the first OCL of a
+// Bold system that is being freed, makes none (#136 review)
+procedure TTestBoldOclEvaluation.TestEvaluatorWithoutAnEnvironmentMakesNoTimer;
+var
+  oTypeInfo: TBoldSystemTypeInfo;
+  oSaved: TBoldTestSavedEnvironments;
+  oEvaluator: TBoldOcl;
+begin
+  oTypeInfo := GetSystem.BoldSystemTypeInfo;
+  oSaved := BoldTestRemoveEnvironments;
+  try
+    oEvaluator := TBoldOcl.Create(oTypeInfo, nil);
+  finally
+    BoldTestRestoreEnvironments(oSaved);
+  end;
+  try
+    Assert.IsNull(TBoldOclAccess(oEvaluator).TimeVariableTimer, 'no timer without an environment');
+    Assert.IsFalse((oEvaluator.VariableByName['now'].Value as TBADateTime).IsNull, 'now has a value');
   finally
     oEvaluator.Free;
   end;

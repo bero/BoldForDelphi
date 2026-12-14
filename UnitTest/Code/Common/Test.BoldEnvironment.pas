@@ -55,13 +55,31 @@ type
     procedure TestFreestandingTimerExceptionReachesCallerAndTimerGoesOn;
     procedure TestFreestandingTimerOutlivesItsConfiguration;
     procedure TestEffectiveEnvironmentTimerFiresOnMainThread;
+    procedure TestNoEnvironmentAfterTheyAreRemoved;
+    procedure TestNoTimerOffTheMainThreadIsReportedOnce;
+    procedure TestFreestandingTimerDoesNotFireOffTheMainThread;
   end;
+
+  // Bold's environment configurations, as BoldTestRemoveEnvironments kept them
+  TBoldTestSavedEnvironments = record
+    Framework: TBoldEnvironmentConfiguration;
+    Custom: TBoldEnvironmentConfiguration;
+    Freestanding: TBoldEnvironmentConfiguration;
+  end;
+
+{ Takes Bold's environment configurations away, as the finalization of
+  BoldEnvironment does at the end of the program: BoldEffectiveEnvironment
+  raises until BoldTestRestoreEnvironments gives them back. For the tests of
+  what Bold does at the end of the program; restore in a finally. }
+function BoldTestRemoveEnvironments: TBoldTestSavedEnvironments;
+procedure BoldTestRestoreEnvironments(const Saved: TBoldTestSavedEnvironments);
 
 implementation
 
 uses
   Classes,
   SysUtils,
+  BoldCoreConsts,
   BoldQueue;
 
 type
@@ -102,6 +120,100 @@ const
   {$ELSE}
   cExpectedEnvironment = 'VCL';
   {$IFEND}
+
+// BoldEffectiveEnvironment keeps the configuration it found. Making a
+// configuration clears it, so that the next call looks again
+procedure ForgetEffectiveEnvironment;
+begin
+  TBoldFreestandingEnvironmentConfiguration.Create.Free;
+end;
+
+function BoldTestRemoveEnvironments: TBoldTestSavedEnvironments;
+begin
+  Result.Framework := BoldInternalFrameworkConfiguration;
+  Result.Custom := BoldInternalCustomConfiguration;
+  Result.Freestanding := BoldInternalFreestandingConfiguration;
+  BoldInternalFrameworkConfiguration := nil;
+  BoldInternalCustomConfiguration := nil;
+  BoldInternalFreestandingConfiguration := nil;
+  ForgetEffectiveEnvironment;
+end;
+
+procedure BoldTestRestoreEnvironments(const Saved: TBoldTestSavedEnvironments);
+begin
+  BoldInternalFrameworkConfiguration := Saved.Framework;
+  BoldInternalCustomConfiguration := Saved.Custom;
+  BoldInternalFreestandingConfiguration := Saved.Freestanding;
+  ForgetEffectiveEnvironment;
+end;
+
+type
+  // Asks BoldCreateTimer for a timer on a thread of its own
+  TCreateTimerThread = class(TThread)
+  protected
+    procedure Execute; override;
+  public
+    GotTimer: Boolean;
+    constructor Create;
+  end;
+
+  // Calls ProcessMessages of a freestanding configuration on a thread of its own
+  TProcessMessagesThread = class(TThread)
+  private
+    fConfiguration: TBoldFreestandingEnvironmentConfiguration;
+  protected
+    procedure Execute; override;
+  public
+    constructor Create(Configuration: TBoldFreestandingEnvironmentConfiguration);
+  end;
+
+var
+  // What BoldCreateTimer reported while the test recorded it
+  gNoTimerReports: string;
+
+procedure RecordNoTimer(const Text: string);
+begin
+  gNoTimerReports := gNoTimerReports + Text + '|';
+end;
+
+constructor TCreateTimerThread.Create;
+begin
+  inherited Create(True);
+end;
+
+procedure TCreateTimerThread.Execute;
+var
+  Timer: TBoldTimer;
+begin
+  Timer := BoldCreateTimer;
+  GotTimer := Assigned(Timer);
+  Timer.Free;
+end;
+
+constructor TProcessMessagesThread.Create(Configuration: TBoldFreestandingEnvironmentConfiguration);
+begin
+  inherited Create(True);
+  fConfiguration := Configuration;
+end;
+
+procedure TProcessMessagesThread.Execute;
+begin
+  fConfiguration.ProcessMessages;
+end;
+
+function CreateTimerOnAThread: Boolean;
+var
+  Thread: TCreateTimerThread;
+begin
+  Thread := TCreateTimerThread.Create;
+  try
+    Thread.Start;
+    Thread.WaitFor;
+    Result := Thread.GotTimer;
+  finally
+    Thread.Free;
+  end;
+end;
 
 const
   // Long enough for any timer of the tests with a short interval to be due
@@ -364,6 +476,75 @@ begin
   finally
     Configuration.Free;
   end;
+end;
+
+// The state the tests of the end of the program start from: without the
+// configurations BoldEffectiveEnvironment raises, as after BoldEnvironment's
+// finalization, and with them back it finds the same one again
+procedure TTestBoldEnvironment.TestNoEnvironmentAfterTheyAreRemoved;
+var
+  Saved: TBoldTestSavedEnvironments;
+  NoEnvironment: Boolean;
+begin
+  Saved := BoldTestRemoveEnvironments;
+  try
+    try
+      NoEnvironment := BoldEffectiveEnvironment = nil;
+    except
+      on EBoldInternal do
+        NoEnvironment := True;
+    end;
+  finally
+    BoldTestRestoreEnvironments(Saved);
+  end;
+  Assert.IsTrue(NoEnvironment, 'no environment without the configurations');
+  Assert.AreEqual(cExpectedEnvironment, BoldEffectiveEnvironment.Name, 'the same environment again');
+end;
+
+// A timer runs on the main thread, so Bold makes none on another thread
+// (#136 review). It says so once, through a reporter that is safe on any
+// thread: debug output, unless the program reports it elsewhere
+procedure TTestBoldEnvironment.TestNoTimerOffTheMainThreadIsReportedOnce;
+var
+  SavedReporter: procedure(const Text: string);
+  SavedReported: Boolean;
+  FirstGotTimer, SecondGotTimer: Boolean;
+begin
+  SavedReporter := BoldInternalNoTimerReporter;
+  SavedReported := BoldInternalNoTimerReported;
+  gNoTimerReports := '';
+  BoldInternalNoTimerReporter := RecordNoTimer;
+  BoldInternalNoTimerReported := False;
+  try
+    FirstGotTimer := CreateTimerOnAThread;
+    SecondGotTimer := CreateTimerOnAThread;
+  finally
+    BoldInternalNoTimerReporter := SavedReporter;
+    BoldInternalNoTimerReported := SavedReported;
+  end;
+  Assert.IsFalse(FirstGotTimer, 'no timer off the main thread');
+  Assert.IsFalse(SecondGotTimer, 'no timer the second time either');
+  Assert.AreEqual(sNoTimerOffMainThread + '|', gNoTimerReports, 'reported once');
+end;
+
+// The timers belong to the main thread: ProcessMessages called on another
+// thread, as from the loop of a service thread, fires none (#136 review)
+procedure TTestBoldEnvironment.TestFreestandingTimerDoesNotFireOffTheMainThread;
+var
+  Thread: TProcessMessagesThread;
+begin
+  fTimerA := StartTimer(1, TimerA);
+  Sleep(cDueWaitMs);
+  Thread := TProcessMessagesThread.Create(fConfiguration);
+  try
+    Thread.Start;
+    Thread.WaitFor;
+  finally
+    Thread.Free;
+  end;
+  Assert.AreEqual('', fLog, 'not fired on another thread');
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog, 'fired on the main thread');
 end;
 
 procedure TTestBoldEnvironment.TestVCLEnvironmentIsEffectiveInVCLApplication;

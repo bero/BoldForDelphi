@@ -538,6 +538,9 @@ const
   sFrameworkEnvironmentAlreadyRegistered = 'BoldRegisterFrameworkEnvironment: Cannot register %s, %s is already registered';
   sNoFrameworkEnvironment = '%s needs a GUI framework environment, and none is registered. Link the environment unit of the GUI framework from one uses clause: BoldEnvironmentVCL in a VCL application';
   sUnknownDisplayMode = '%s.ApplicationEventsOnIdle: Unknown displaymode';
+  sNoTimerOffMainThread = 'Bold makes no timer on a thread other than the main thread: the now and today of an ' +
+    'OCL evaluator made there keep their values, and an unloader handle there does not tick. ' +
+    'Open and free Bold systems on the main thread, for example through TThread.Synchronize. Reported once';
 
 // BoldObjectSpaceExternalEvents
   sInvalidEvent = 'Invalid event: %s';

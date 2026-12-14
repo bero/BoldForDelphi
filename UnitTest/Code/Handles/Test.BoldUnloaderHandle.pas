@@ -37,13 +37,15 @@ type
     procedure TestInactiveHandleDoesNotTick;
     procedure TestDeactivatedSystemStopsTicking;
     procedure TestDestroyCancelsTick;
+    procedure TestStartsWithoutAnEnvironment;
   end;
 
 implementation
 
 uses
   SysUtils,
-  BoldEnvironment;
+  BoldEnvironment,
+  Test.BoldEnvironment;
 
 const
   cTestTickMs = 20;
@@ -151,6 +153,23 @@ begin
   RequestsBefore := fStartRequests;
   PumpFor(cQuietMs);
   Assert.AreEqual(RequestsBefore, fStartRequests, 'No tick may arrive after Destroy');
+end;
+
+// At the end of the program, once BoldEnvironment is finalized, there is no
+// environment to make a timer: a handle whose unloader starts then makes none
+// and does not tick (#136 review)
+procedure TTestBoldUnloaderHandle.TestStartsWithoutAnEnvironment;
+var
+  Saved: TBoldTestSavedEnvironments;
+begin
+  Saved := BoldTestRemoveEnvironments;
+  try
+    CreateHandle(True);
+  finally
+    BoldTestRestoreEnvironments(Saved);
+  end;
+  PumpFor(cQuietMs);
+  Assert.AreEqual(0, fStartRequests, 'no timer, so no tick');
 end;
 
 initialization

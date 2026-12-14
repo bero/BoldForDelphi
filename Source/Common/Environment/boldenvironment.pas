@@ -124,7 +124,7 @@ type
   { TBoldFreestandingEnvironmentConfiguration
     The environment of a program without a GUI framework environment: a console
     program, a service, or a test program. Nothing fires its timers by itself:
-    the program calls ProcessMessages in its loop (#136). }
+    the program calls ProcessMessages in its loop on the main thread (#136). }
   TBoldFreestandingEnvironmentConfiguration = class(TBoldEnvironmentConfiguration)
   private
     // Not owned: each timer adds and removes itself
@@ -149,7 +149,10 @@ type
     { Fires the timers that are due, earliest first, each at most once: a
       timer's next due time is set before its OnTimer runs. So a timer that an
       OnTimer creates, enables or frees does not fire in the same call. An
-      exception from OnTimer reaches the caller, and the timer stays scheduled. }
+      exception from OnTimer reaches the caller, and the timer stays scheduled.
+      Off the main thread it fires none: the timers belong to the main thread
+      (BoldCreateTimer), and OnTimer would reach Bold systems that the calling
+      thread does not own. }
     procedure ProcessMessages; override;
   end;
 
@@ -159,10 +162,22 @@ var
   BoldInternalFrameworkConfiguration: TBoldEnvironmentConfiguration = nil;
   BoldInternalCustomConfiguration: TBoldEnvironmentConfiguration = nil;
   BoldInternalFreestandingConfiguration: TBoldEnvironmentConfiguration = nil;
+  { Reports, once per program, that BoldCreateTimer made no timer on a thread
+    other than the main thread. Debug output by default
+    (BoldOutputDebugString), which is safe on any thread; a program may report
+    it elsewhere. }
+  BoldInternalNoTimerReporter: procedure(const Text: string) = nil;
+  BoldInternalNoTimerReported: Boolean = False;
 
   function BoldEffectiveEnvironment: TBoldEnvironmentConfiguration;
   function BoldEnvironmentsFinalized: Boolean;
   function BoldInstalledQueue: TBoldQueue;
+  { A timer of the effective environment, as its CreateTimer makes, for the
+    caller to free; nil where Bold makes none (#136): on a thread other than
+    the main thread, since a timer runs on the main thread, and without an
+    environment, before BoldEnvironment is initialized and after it is
+    finalized at the end of the program. }
+  function BoldCreateTimer: TBoldTimer;
   // Called from the initialization of a GUI framework unit such as BoldEnvironmentVCL
   procedure BoldRegisterFrameworkEnvironment(ConfigurationClass: TBoldEnvironmentConfigurationClass);
 
@@ -228,6 +243,28 @@ end;
 function BoldEnvironmentsFinalized: Boolean;
 begin
   result := G_EnvironmentsFinalized;
+end;
+
+function BoldCreateTimer: TBoldTimer;
+begin
+  Result := nil;
+  // Without a configuration BoldEffectiveEnvironment raises
+  if not (Assigned(BoldInternalCustomConfiguration) or Assigned(BoldInternalFrameworkConfiguration) or
+    Assigned(BoldInternalFreestandingConfiguration)) then
+    Exit;
+  if not BoldIsMainThread then
+  begin
+    // Once, as a server may run many threads; two threads at the same moment
+    // may both report, which does no harm
+    if not BoldInternalNoTimerReported then
+    begin
+      BoldInternalNoTimerReported := True;
+      if Assigned(BoldInternalNoTimerReporter) then
+        BoldInternalNoTimerReporter(sNoTimerOffMainThread);
+    end;
+    Exit;
+  end;
+  Result := BoldEffectiveEnvironment.CreateTimer;
 end;
 
 procedure BoldRegisterFrameworkEnvironment(ConfigurationClass: TBoldEnvironmentConfigurationClass);
@@ -493,6 +530,8 @@ var
   CallTime: Int64;
   Timer: TBoldFreestandingTimer;
 begin
+  if not BoldIsMainThread then
+    Exit;
   CallTime := BoldTickCount;
   // The list is searched again after each OnTimer, which may have created or
   // freed timers. A fired timer is due Interval (at least 1 ms) after now, so
@@ -573,6 +612,7 @@ end;
 
 initialization
   BoldInternalFreestandingConfiguration :=  TBoldFreestandingEnvironmentConfiguration.Create;
+  BoldInternalNoTimerReporter := BoldOutputDebugString;
 
 finalization
   FreeAndNil(BoldInternalFrameworkConfiguration);
