@@ -131,6 +131,17 @@ Use the `/coverage-cycle` skill — it covers conversion, upload, and the README
 
 **Summary**: Test-first for bugfixes (test fails then passes), test-first for refactoring (test passes before and after).
 
+### Review before push
+
+Tests show that the paths someone thought of behave. A review asks about the paths nobody runs: an object freed while a call to it is already queued, a re-entrant event, a dialog's set of buttons. Most serious Bold bugs so far were teardown and re-entrancy bugs, and a green suite hides them. So a push waits for a code review as it waits for the builds:
+
+- **Review** commits that change `Source/`, above all teardown order, timers, threads and queues, subscriptions, and the SQL of `Source/Persistence` and `Source/PMapper`.
+- **Skip** commits that change only docs, README, CHANGELOG, tests or the UI of examples: their tests and self-tests do that job.
+- **Effort:** `/code-review medium`; `high` for threads or persistence. Never `max` or `ultra` unless the user asks for it.
+- **Range:** exactly the commits about to be pushed, `origin/develop..<head>`, not more.
+- **Who:** a session that did not write the code. With the two machines, the one that builds the Delphi side runs it in its verify worktree while it builds, and sends the findings as text or as a diff. No `--fix` on a tree the other session owns; `--comment` does not apply, since develop has no pull requests.
+- **Findings:** the author checks each one, fixes the real ones in the commit they belong to, and says why for the rest. A finding nobody agrees on goes to the user before the push.
+
 ### Git Commit Messages
 
 Do not include Claude references in git commit messages. No "Generated with Claude", no "Co-Authored-By: Claude", and no similar attributions.
