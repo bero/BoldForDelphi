@@ -157,6 +157,94 @@ GitHub Actions runs the Free Pascal suite on Linux and Windows on every push. Co
 [UnitTest/README.md](UnitTest/README.md) says how to set up, build and run the tests, on Delphi and Free Pascal,
 against several database engines and with code coverage.
 
+## Progress since the Embarcadero release
+
+Embarcadero's repository ([Embarcadero/BoldForDelphi](https://github.com/Embarcadero/BoldForDelphi), branch
+`master`) holds the source as it was published in September 2020: Bold 4.0.1.0 from 2004. Its README says that this
+source is not Unicode-compatible and is made for Delphi 7 or Delphi 2007. This repository continues from that
+source. The figures in this section are from 2026-12-14.
+
+| | Embarcadero `master` | This repository |
+|---|---|---|
+| Compilers | Delphi 7 and 2007, not Unicode | Delphi 11.3, 12.3 and 13.1; Free Pascal 3.2.2 with Lazarus 4 |
+| Programs | Win32 | Win64 and Linux64 (Win32 still compiles) |
+| User interface | VCL | VCL, FireMonkey, LCL |
+| Database access | BDE, ADO, dbExpress, IBX, DOA, DBISAM, SQLDirect, Advantage | FireDAC, UniDAC, Zeos (most old adapters moved to `Source/Deprecated`) |
+| Tests | not included; Boldsoft's own DUnit suite had more than 200 tests in 40 units | DUnitX and FPCUnit, see [Tests and code coverage](#tests-and-code-coverage) |
+| Continuous integration | none | GitHub Actions on every push: Free Pascal on Linux and Windows, PostgreSQL |
+| Installation | by hand | TMS Smart Setup, DPM, or by hand |
+| Documentation | Boldsoft's PDF guides | documentation site, class reference, tutorial, more than 40 examples |
+
+### Statistics
+
+This repository has 1067 commits since the Embarcadero release: 106 in 2021, 2 in 2022 and 2023, 139 in 2024, 112
+in 2025 and 708 in 2026. `Source/` went from 681 units with 253,166 lines to 765 units with 334,955 lines; 168,278
+lines were added there and 73,382 removed. The tests are 228 units with 103,280 lines in `UnitTest/`. Boldsoft's
+DUnit suite, which `master` does not include, came into this repository in 2024 and was ported to DUnitX in 2025.
+
+The commits by their main purpose, judged from the commit message:
+
+| Purpose | Commits |
+|---|---:|
+| Bug fixes | 221 |
+| Tests and test tools | 216 |
+| New features | 171 |
+| Cleanup and refactoring | 146 |
+| Porting to Free Pascal, Linux and 64-bit | 101 |
+| Documentation | 97 |
+| Build, packages and CI | 90 |
+| Optimizations | 16 |
+| Merges and other | 9 |
+
+Each commit counts once. The merges of the Attracs branch in 2021 and 2024 are single commits that hold many fixes
+and optimizations of their own (the 2021 merge changed 672 files), so the table understates both.
+
+The [changelog](CHANGELOG.md) is kept from release 25.10.0 (November 2025) on. It has 87 entries under Fixed, 78
+under Added, 45 under Changed and 9 under Removed.
+
+### The most important changes
+
+- **Unicode and current Delphi.** Bold compiles with Delphi 11.3, 12.3 and 13.1 and builds 64-bit programs. Much
+  of the groundwork came from the Attracs branch, a Bold in production use for two decades, developed mostly by
+  Daniel Mauric (see [Credits](#credits)). It was merged in 2021 and again in 2024: Unicode and years of fixes from
+  a system with more than 200 classes.
+- **Free Pascal, Lazarus and Linux** ([#117](https://github.com/bero/BoldForDelphi/issues/117)). Bold's core no
+  longer depends on the VCL, and off Windows not on the Windows API, MSXML or COM. It compiles with Free Pascal
+  3.2.2 on Linux and Windows, and with Delphi for Linux64. Lazarus has runtime and design-time packages, with
+  Bold's non-visual components on its palette, and a Zeos database adapter.
+- **FireMonkey and LCL clients.** `TBoldDataSet` is ported to the current `TDataSet` API and fixed, so
+  LiveBindings and the LCL's data-aware controls show Bold objects. FireMonkey has a Bold-aware grid
+  (`TBoldGridFMX`, [#140](https://github.com/bero/BoldForDelphi/issues/140)) and navigator (`TBoldNavigatorFMX`,
+  [#146](https://github.com/bero/BoldForDelphi/issues/146)), and the OCL editor is an FMX and an LCL dialog too
+  ([#124](https://github.com/bero/BoldForDelphi/issues/124)).
+- **Current database access.** FireDAC and UniDAC adapters for Delphi, Zeos for Free Pascal. Bold creates, drops
+  and checks for databases itself, and the test suite runs on SQLite, SQL Server and PostgreSQL.
+- **Faster persistence.** Multi-row inserts (`MultiRowInsertLimit`); parameterized id lists, padded to fixed sizes
+  so that the database reuses its query plans
+  ([#75](https://github.com/bero/BoldForDelphi/issues/75)–[#77](https://github.com/bero/BoldForDelphi/issues/77));
+  `collect(role)` evaluated in SQL ([#96](https://github.com/bero/BoldForDelphi/issues/96)); one query instead of
+  one per object when a multilink is derived from a loaded class extent
+  ([#97](https://github.com/bero/BoldForDelphi/issues/97)); and an object of a loaded class extent found there
+  instead of in the database (`FetchFromClassList`).
+- **Data integrity.** No partial commit when a lost connection destroys the transaction
+  ([#38](https://github.com/bero/BoldForDelphi/issues/38)); a failed `UpdateDatabase` raises instead of seeming to
+  succeed ([#66](https://github.com/bero/BoldForDelphi/issues/66)); read transactions no longer stay open and hold
+  row locks ([#81](https://github.com/bero/BoldForDelphi/issues/81)); FireDAC no longer writes one new object's
+  values into others saved with it ([#88](https://github.com/bero/BoldForDelphi/issues/88)); `UpdateDatabase` no
+  longer reads an object that a PreUpdate subscriber freed ([#62](https://github.com/bero/BoldForDelphi/issues/62)).
+- **BoldDraft**, a standalone model editor for Windows and Linux with an LCL and an FMX client
+  ([#128](https://github.com/bero/BoldForDelphi/issues/128)): classes, attributes, associations, methods and
+  derivations, the consistency check and code generation, without the Delphi IDE.
+- **Database tools.** `TBoldDbCopy` copies a database, and `TBoldDbValidator` checks its structure and data in
+  several threads.
+- **Diagnostics.** A log with pluggable sinks, SQL logging with the parameter values, and an exception log that
+  writes every exception with its call stack when one unit is in the uses clause
+  ([#130](https://github.com/bero/BoldForDelphi/issues/130)).
+- **Tests and tools.** Boldsoft's DUnit suite, ported to DUnitX, grew into the suites above; Free Pascal runs the
+  shared test units with FPCUnit. There are memory checks (FastMM4, heaptrc), a matrix of database adapters and
+  engines, and code coverage on Codecov.
+- **Removed.** C++Builder and CLX support, and Bold's copies of functions that the Delphi RTL has.
+
 ## Contributing
 
 Bug reports, pull requests, documentation, examples and reports of how Bold works with your database, Delphi or
@@ -177,6 +265,22 @@ identity: TMS Smart Setup and DPM install from it. Each release is described in 
 - **Blog**: http://boldfordelphi.blogspot.com/
 - **Wiki**: https://delphi.fandom.com/wiki/Bold_for_Delphi and the [GitHub wiki](https://github.com/bero/BoldForDelphi/wiki)
 - **Original PDF guides** from Boldsoft: the [`Doc`](Doc) folder
+
+## Credits
+
+- **Boldsoft** created Bold. The source published in 2020 is its release 4.0.1.0 from 2004.
+- **Embarcadero** published the source under the MIT license in 2020.
+- **Daniel Mauric** ([@MauricDaniel](https://github.com/MauricDaniel)) did most of the work on the Attracs branch
+  of Bold, the Unicode version that Attracs runs in production. He wrote 586 of the 706 commits of Attracs' own Bold
+  repository (private, 2018 to 2026) and 103 of the 124 commits of the
+  [AttracsBold](https://github.com/Embarcadero/BoldForDelphi/tree/AttracsBold) branch at Embarcadero. Those 103
+  commits from 2021 are part of this repository's history: the merge of the Attracs branch into the open source
+  (672 files), the FireDAC and UniDAC adapters, creating, dropping and checking for databases from Bold, the Bold
+  actions (create, evolve and validate the database, discard changes, the form saver's OK, Apply and Cancel), the
+  constraint validator, a subscribable undo handler, JSON messages for the object space synchronization, one design
+  package with everything, and the 64-bit platform flag on every component. The merges of 2024 brought in later
+  work from the Attracs repository.
+- **Stefan Westner**'s version of Bold was merged with the Attracs branch in 2024.
 
 ## License
 
