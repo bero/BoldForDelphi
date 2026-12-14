@@ -30,7 +30,7 @@ Pick the one for your toolchain. Each uses SQLite or an XML file, so no database
 === "Delphi, FireMonkey"
 
     Open `examples\Simple\ObjectSpace\MasterDetail\FMX\MasterDetailFMX.dproj` and run it, for Win64 or for Linux64
-    with FmxLinux. It is the same demo, bound through `TBoldDataSet` and LiveBindings.
+    with FmxLinux. It is the same demo, with Bold's FMX grid and navigator (`TBoldGridFMX`, `TBoldNavigatorFMX`).
 
 === "Lazarus"
 

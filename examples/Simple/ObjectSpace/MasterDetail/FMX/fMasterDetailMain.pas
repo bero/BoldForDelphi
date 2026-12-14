@@ -10,17 +10,23 @@
   project and the bottom left grid follows, with no code, while the bottom
   right one shows every task with the name of its project.
 
-  FMX has no Bold-aware controls. Each handle feeds a TBoldDataSet, and
-  LiveBindings binds the dataset to an FMX TStringGrid (TBindSourceDB and
-  TLinkGridToDataSource) and to a TBindNavigator, which takes the place of
-  TBoldNavigator. The handles, datasets, bindings and controls are components
-  in the form file. The system handle is in the data module, which the code
-  creates, so the code gives the handles their system and their roots.
+  The grids and navigators are Bold's own for FMX, as the VCL demo has
+  TBoldGrid and TBoldNavigator: TBoldGridFMX (#140), whose columns are OCL
+  expressions, and TBoldNavigatorFMX (#146), each on the handle of its grid.
+  An edited cell is written to its object at once. A click on a column's
+  header sorts by it, and the filter row under the headers (Ctrl+F) filters.
+  A navigator inserts through its grid, and deletes as its counterpart in
+  the VCL demo does: a project, and a task of all tasks, are deleted; a task
+  of the selected project only leaves the project. The handles, grids and
+  navigators are components in the form file. The system handle is in the
+  data module, which the code creates, so the code gives the handles their
+  system and the two lists of all instances their root.
 
-  The project defines BOLD_NO_VCL, so Bold's control packs link no VCL unit.
-  BoldEnvironmentFMX, named in the uses clause below, drains Bold's display
-  queue from FMX's idle handling (#136); AppIdle shows the project count with
-  the OCL expression of the VCL demo's TBoldLabel. }
+  The project defines BOLD_NO_VCL, so Bold's control packs, which the grid
+  builds on, link no VCL unit. BoldEnvironmentFMX, named in the uses clause
+  below, drains Bold's display queue from FMX's idle handling (#136), which
+  is where the grids and navigators follow a change; AppIdle shows the
+  project count with the OCL expression of the VCL demo's TBoldLabel. }
 
 interface
 
@@ -39,20 +45,10 @@ uses
   FMX.Grid.Style,
   FMX.ScrollBox,
   FMX.Controls.Presentation,
-  Data.DB,
-  Data.Bind.Components,
-  Data.Bind.DBScope,
-  Data.Bind.Grid,
-  Data.Bind.EngExt,
-  Data.Bind.Controls,
-  Fmx.Bind.DBEngExt,
-  Fmx.Bind.Grid,
-  Fmx.Bind.Editors,
-  Fmx.Bind.Navigator,
-  System.Bindings.Outputs,
   BoldHandles,
   BoldListHandle,
-  BoldDataSet,
+  BoldGridFMX,
+  BoldNavigatorFMX,
   dmMasterDetail;
 
 type
@@ -65,34 +61,39 @@ type
     lblProjects: TLabel;
     lblProjectCount: TLabel;
     btnClear: TButton;
-    grdProjects: TStringGrid;
-    navProjects: TBindNavigator;
+    layProjectsBar: TLayout;
+    navProjects: TBoldNavigatorFMX;
+    grdProjects: TBoldGridFMX;
+    colProjectName: TBoldGridColumnFMX;
+    colProjectDescription: TBoldGridColumnFMX;
+    colProjectStartDate: TBoldGridColumnFMX;
+    colProjectEndDate: TBoldGridColumnFMX;
+    colProjectBudget: TBoldGridColumnFMX;
     splTop: TSplitter;
     layBottom: TLayout;
     layBottomLeft: TLayout;
     lblProjectTasks: TLabel;
-    grdProjectTasks: TStringGrid;
-    navProjectTasks: TBindNavigator;
+    layProjectTasksBar: TLayout;
+    navProjectTasks: TBoldNavigatorFMX;
+    grdProjectTasks: TBoldGridFMX;
+    colProjectTaskTitle: TBoldGridColumnFMX;
+    colProjectTaskPriority: TBoldGridColumnFMX;
+    colProjectTaskDone: TBoldGridColumnFMX;
+    colProjectTaskDueDate: TBoldGridColumnFMX;
     splBottom: TSplitter;
     layBottomRight: TLayout;
     lblTasks: TLabel;
-    grdTasks: TStringGrid;
     layTasksBar: TLayout;
-    navTasks: TBindNavigator;
+    navTasks: TBoldNavigatorFMX;
     btnSave: TButton;
+    grdTasks: TBoldGridFMX;
+    colTaskTitle: TBoldGridColumnFMX;
+    colTaskPriority: TBoldGridColumnFMX;
+    colTaskDone: TBoldGridColumnFMX;
+    colTaskProject: TBoldGridColumnFMX;
     lhaProjects: TBoldListHandle;
     lhaProjectTasks: TBoldListHandle;
     lhaTasks: TBoldListHandle;
-    bdsProjects: TBoldDataSet;
-    bdsProjectTasks: TBoldDataSet;
-    bdsTasks: TBoldDataSet;
-    bsProjects: TBindSourceDB;
-    bsProjectTasks: TBindSourceDB;
-    bsTasks: TBindSourceDB;
-    BindingsList1: TBindingsList;
-    lnkProjects: TLinkGridToDataSource;
-    lnkProjectTasks: TLinkGridToDataSource;
-    lnkTasks: TLinkGridToDataSource;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -107,18 +108,20 @@ type
     // The self-test's own exception in the event loop (#130)
     FExceptionExpected: Boolean;
     FExpectedExceptionSeen: Boolean;
+    // The question a navigator asked last before it deleted, in the
+    // self-test, which answers it with Yes
+    FAskedQuestion: string;
     procedure OpenData;
     procedure SystemOpened;
-    procedure OpenDataSets;
-    procedure CloseDataSets;
     procedure ReopenSystem(ADropDatabase: Boolean);
     procedure ClearAllData;
     procedure AppIdle(Sender: TObject; var Done: Boolean);
     procedure ShowStatus;
     procedure Settle;
     procedure SelfTestException(Sender: TObject; E: Exception);
+    procedure SelfTestConfirmDelete(Sender: TObject; const AQuestion: string; var AConfirmed: Boolean);
   public
-    { Drives the form as a user would, through its navigators, datasets and
+    { Drives the form as a user would, through its navigators, grids and
       buttons, checks what the grids show, and returns the number of failed
       checks, or 100 after an exception }
     function RunSelfTest: Integer;
@@ -153,6 +156,8 @@ uses
   BoldExceptionTrace,
   BoldExceptionLog,
   BoldSystem,
+  BoldGridCore,
+  BoldNavigatorCore,
   DemoClasses;
 
 const
@@ -204,6 +209,11 @@ begin
     Application.OnException := SelfTestException;
     BoldExceptionLogSink.Enabled := False;
     FDatabase := TPath.Combine(TPath.GetTempPath, 'MasterDetailFMX-selftest-' + TGUID.NewGuid.ToString + '.db');
+    // The navigators ask before they delete; the self-test notes the
+    // question and answers Yes, where a user gets FMX's dialog
+    navProjects.OnConfirmDelete := SelfTestConfirmDelete;
+    navProjectTasks.OnConfirmDelete := SelfTestConfirmDelete;
+    navTasks.OnConfirmDelete := SelfTestConfirmDelete;
   end
   else
     FDatabase := ChangeFileExt(ParamStr(0), '.db');
@@ -213,26 +223,30 @@ begin
 
   // lhaProjectTasks is rooted on lhaProjects in the form file. The system
   // handle is in the data module, so the two lists of all instances get
-  // their root here, and all three their system.
+  // their root here, and all three their system. The grids and navigators
+  // are on the handles in the form file, and fill from them.
   lhaProjects.StaticSystemHandle := FData.BoldSystemHandle1;
   lhaProjects.RootHandle := FData.BoldSystemHandle1;
   lhaProjectTasks.StaticSystemHandle := FData.BoldSystemHandle1;
   lhaTasks.StaticSystemHandle := FData.BoldSystemHandle1;
   lhaTasks.RootHandle := FData.BoldSystemHandle1;
-  OpenDataSets;
 
   Application.OnIdle := AppIdle;
   ShowStatus;
-  SelfTestTrace('grids bound');
+  SelfTestTrace('handles set');
 end;
 
 procedure TfrmMasterDetailMain.FormDestroy(Sender: TObject);
 begin
   Application.OnIdle := nil;
-  // Details before masters, datasets before their handles, all before the system
-  FreeAndNil(bdsTasks);
-  FreeAndNil(bdsProjectTasks);
-  FreeAndNil(bdsProjects);
+  // The navigators and grids let go of the handles, details before masters;
+  // then the handles go, all before the system closes
+  navTasks.BoldHandle := nil;
+  navProjectTasks.BoldHandle := nil;
+  navProjects.BoldHandle := nil;
+  grdTasks.BoldHandle := nil;
+  grdProjectTasks.BoldHandle := nil;
+  grdProjects.BoldHandle := nil;
   FreeAndNil(lhaTasks);
   FreeAndNil(lhaProjectTasks);
   FreeAndNil(lhaProjects);
@@ -274,33 +288,18 @@ begin
   TTask.InitializeCounter(FData.BoldSystem);
 end;
 
-procedure TfrmMasterDetailMain.OpenDataSets;
-begin
-  // Each dataset opens on its handle, and its grid fills through its binding
-  bdsProjects.Open;
-  bdsProjectTasks.Open;
-  bdsTasks.Open;
-end;
-
-procedure TfrmMasterDetailMain.CloseDataSets;
-begin
-  bdsTasks.Close;
-  bdsProjectTasks.Close;
-  bdsProjects.Close;
-end;
-
 { Closes the system and opens it again on the same file, or on a new empty
-  one after the old one is deleted }
+  one after the old one is deleted. The grids and navigators stay on their
+  handles: the lists empty when the system closes and fill again when it
+  opens. }
 procedure TfrmMasterDetailMain.ReopenSystem(ADropDatabase: Boolean);
 begin
-  CloseDataSets;
   if ADropDatabase then
     FData.DropDatabase
   else
     FData.CloseSystem(False);
   FData.OpenSystem(FDatabase);
   SystemOpened;
-  OpenDataSets;
   ShowStatus;
 end;
 
@@ -386,16 +385,22 @@ begin
   FSelfTestException := True;
 end;
 
+procedure TfrmMasterDetailMain.SelfTestConfirmDelete(Sender: TObject; const AQuestion: string;
+  var AConfirmed: Boolean);
+begin
+  FAskedQuestion := AQuestion;
+  AConfirmed := True;
+end;
+
 procedure TfrmMasterDetailMain.Settle;
 var
   Start: Cardinal;
   Done: Boolean;
 begin
   // What Application.Run does, for a while: queued calls, messages, then the
-  // idle handling, where the FMX environment drains Bold's display queue.
-  // FMX's ProcessMessages does not idle. TBoldDataSet refreshes after a
-  // Bold-side change through a timer of the environment, which arrives with
-  // the messages (#136).
+  // idle handling, where the FMX environment drains Bold's display queue and
+  // the grids and navigators follow what changed (#136). FMX's
+  // ProcessMessages does not idle.
   Start := TThread.GetTickCount;
   repeat
     CheckSynchronize(10);
@@ -431,39 +436,68 @@ var
     end;
   end;
 
+  { The index of the grid's column with the header, -1 when it has none }
+  function ColumnIndex(AGrid: TBoldGridFMX; const AHeader: string): Integer;
+  var
+    Col: Integer;
+  begin
+    for Col := 0 to AGrid.ColumnCount - 1 do
+      if AGrid.Columns[Col].Header = AHeader then
+        Exit(Col);
+    Result := -1;
+  end;
+
+  { The text the grid shows in a cell }
+  function CellText(AGrid: TBoldGridFMX; ACol, ARow: Integer): string;
+  begin
+    Result := AGrid.Model.GetValue(ACol, ARow, False).ToString;
+  end;
+
   { The texts of one column of a grid, top to bottom, separated by commas }
-  function Column(AGrid: TStringGrid; const AHeader: string): string;
+  function Column(AGrid: TBoldGridFMX; const AHeader: string): string;
   var
     Col, Row: Integer;
   begin
+    Col := ColumnIndex(AGrid, AHeader);
+    if Col < 0 then
+      Exit('(no column ' + AHeader + ')');
     Result := '';
-    for Col := 0 to AGrid.ColumnCount - 1 do
-      if AGrid.Columns[Col].Header = AHeader then
-      begin
-        for Row := 0 to AGrid.RowCount - 1 do
-        begin
-          if Row > 0 then
-            Result := Result + ',';
-          Result := Result + AGrid.Cells[Col, Row];
-        end;
-        Exit;
-      end;
-    Result := '(no column ' + AHeader + ')';
+    for Row := 0 to AGrid.RowCount - 1 do
+    begin
+      if Row > 0 then
+        Result := Result + ',';
+      Result := Result + CellText(AGrid, Col, Row);
+    end;
   end;
 
-  { A new row through a navigator, as its Insert and Post buttons make it }
-  procedure InsertThrough(ANavigator: TBindNavigator);
+  { Selects the row with the text in the column, as a click on it does }
+  procedure SelectRow(AGrid: TBoldGridFMX; const AHeader, AText: string);
+  var
+    Col, Row: Integer;
   begin
-    ANavigator.BtnClick(TNavigateButton.nbInsert);
-    ANavigator.BtnClick(TNavigateButton.nbPost);
+    Col := ColumnIndex(AGrid, AHeader);
+    if Col >= 0 then
+      for Row := 0 to AGrid.RowCount - 1 do
+        if CellText(AGrid, Col, Row) = AText then
+        begin
+          AGrid.Row := Row;
+          Break;
+        end;
     Settle;
   end;
 
-  procedure SelectProject(const AName: string);
+  { A new row through a navigator, as its Insert button makes it }
+  procedure InsertThrough(ANavigator: TBoldNavigatorFMX);
   begin
-    bdsProjects.First;
-    while not bdsProjects.Eof and (bdsProjects.FieldByName('Name').AsString <> AName) do
-      bdsProjects.Next;
+    ANavigator.BtnClick(nbInsert);
+    Settle;
+  end;
+
+  { The selected row through a navigator's Delete button, which asks first }
+  procedure DeleteThrough(ANavigator: TBoldNavigatorFMX);
+  begin
+    FAskedQuestion := '';
+    ANavigator.BtnClick(nbDelete);
     Settle;
   end;
 
@@ -471,6 +505,7 @@ var
   Project1: TProject;
   Task1: TTask;
   Expected: string;
+  Toggled: Boolean;
 begin
   Log := TStringList.Create;
   Failures := 0;
@@ -482,21 +517,27 @@ begin
     Check('an empty database: no projects', (grdProjects.RowCount = 0) and (lblProjectCount.Text = '(0)'),
       Format('%d rows, count %s', [grdProjects.RowCount, lblProjectCount.Text]));
 
-    // Two projects through the projects navigator; the model names them
+    // Two projects through the projects navigator, which inserts through its
+    // grid; the model names them, and the new one is selected
     InsertThrough(navProjects);
     InsertThrough(navProjects);
     Check('two projects through the navigator', Column(grdProjects, 'Name') = 'Project1,Project2',
       Column(grdProjects, 'Name'));
+    if lhaProjects.CurrentElement is TProject then
+      Expected := TProject(lhaProjects.CurrentElement).Name
+    else
+      Expected := '(none)';
+    Check('the new one is selected', Expected = 'Project2', Expected);
     Check('the count label, the OCL of the VCL demo''s TBoldLabel', lblProjectCount.Text = '(2)',
       lblProjectCount.Text);
 
     // Two tasks for Project1 and one for Project2 through the navigator of
-    // the detail grid: the dataset asks the list of its handle, the tasks of
-    // the selected project, for the new object
-    SelectProject('Project1');
+    // the detail grid: it asks the list of its handle, the tasks of the
+    // selected project, for the new object
+    SelectRow(grdProjects, 'Name', 'Project1');
     InsertThrough(navProjectTasks);
     InsertThrough(navProjectTasks);
-    SelectProject('Project2');
+    SelectRow(grdProjects, 'Name', 'Project2');
     InsertThrough(navProjectTasks);
     // And one task without a project, through the navigator of all tasks
     InsertThrough(navTasks);
@@ -504,7 +545,7 @@ begin
 
     Check('the detail grid shows the tasks of Project2', Column(grdProjectTasks, 'Title') = 'Task3',
       Column(grdProjectTasks, 'Title'));
-    SelectProject('Project1');
+    SelectRow(grdProjects, 'Name', 'Project1');
     Check('after another project is selected, the tasks of Project1', Column(grdProjectTasks, 'Title') = 'Task1,Task2',
       Column(grdProjectTasks, 'Title'));
     Check('the grid of all tasks shows all four', Column(grdTasks, 'Title') = 'Task1,Task2,Task3,Task4',
@@ -513,26 +554,41 @@ begin
       Column(grdTasks, 'Project'));
 
     // The derived dueDate: the end date of the project plus 7 days
-    Project1 := bdsProjects.ActiveBoldObject as TProject;
+    Project1 := lhaProjects.CurrentElement as TProject;
     Expected := DateToStr(Project1.EndDate + 7);
     Check('the derived due date of a task', Column(grdProjectTasks, 'Due Date') = Expected + ',' + Expected,
       Column(grdProjectTasks, 'Due Date') + ', expected ' + Expected);
 
-    // Edited as the grids edit: through the dataset of the grid
-    bdsProjects.Edit;
-    bdsProjects.FieldByName('Name').AsString := 'Apollo';
-    bdsProjects.Post;
+    // Edited in the grid: what the cell editor does when it is left. The
+    // object has the new name at once
+    colProjectName.EditingDone(nil, 'Apollo', True);
     Settle;
-    Check('a renamed project shows in the grid of all tasks', Column(grdTasks, 'Project') = 'Apollo,Apollo,Project2,',
+    Check('a project renamed in its grid shows in the grid of all tasks',
+      (Project1.Name = 'Apollo') and (Column(grdTasks, 'Project') = 'Apollo,Apollo,Project2,'),
       Column(grdTasks, 'Project'));
-    bdsProjectTasks.First;
-    Task1 := bdsProjectTasks.ActiveBoldObject as TTask;
-    bdsProjectTasks.Edit;
-    bdsProjectTasks.FieldByName('Done').AsBoolean := True;
-    bdsProjectTasks.Post;
+    // A click on the check box of a task
+    SelectRow(grdProjectTasks, 'Title', 'Task1');
+    Task1 := lhaProjectTasks.CurrentElement as TTask;
+    Toggled := grdProjectTasks.ToggleCell(colProjectTaskDone, grdProjectTasks.Row);
     Settle;
-    Check('a task marked done in the detail grid', Task1.IsCompleted and
+    Check('a task marked done in the detail grid', Toggled and Task1.IsCompleted and
       StartsText('True', Column(grdTasks, 'Done')), Column(grdTasks, 'Done'));
+
+    // Delete under the detail grid takes the task out of the project, as in
+    // the VCL demo (BoldDeleteMode dmRemoveFromList): it stays in All Tasks
+    SelectRow(grdProjectTasks, 'Title', 'Task2');
+    DeleteThrough(navProjectTasks);
+    Check('Delete under the detail grid asks its question', FAskedQuestion = navProjectTasks.UnlinkQuestion,
+      FAskedQuestion);
+    Check('and takes the task out of the project',
+      (Column(grdProjectTasks, 'Title') = 'Task1') and (Column(grdTasks, 'Project') = 'Apollo,,Project2,'),
+      Column(grdProjectTasks, 'Title') + '; ' + Column(grdTasks, 'Project'));
+    // Delete under All Tasks deletes the task (dmDelete)
+    SelectRow(grdTasks, 'Title', 'Task4');
+    DeleteThrough(navTasks);
+    Check('Delete under All Tasks asks its question and deletes the task',
+      (FAskedQuestion = navTasks.DeleteQuestion) and (Column(grdTasks, 'Title') = 'Task1,Task2,Task3'),
+      FAskedQuestion + '; ' + Column(grdTasks, 'Title'));
     Check('the status names the unsaved changes', ContainsText(lblStatus.Text, 'unsaved changes'), lblStatus.Text);
 
     // Save Changes, then the system closed and opened again on the file
@@ -544,11 +600,26 @@ begin
     SelfTestTrace('reopened');
     Check('after reopening: the saved projects', Column(grdProjects, 'Name') = 'Apollo,Project2',
       Column(grdProjects, 'Name'));
-    Check('after reopening: the saved tasks', Column(grdTasks, 'Project') = 'Apollo,Apollo,Project2,',
+    Check('after reopening: the saved tasks', Column(grdTasks, 'Project') = 'Apollo,,Project2',
       Column(grdTasks, 'Project'));
     InsertThrough(navProjects);
     Check('the name counter continues from the database', Column(grdProjects, 'Name') = 'Apollo,Project2,Project3',
       Column(grdProjects, 'Name'));
+
+    // What a click on a header and the filter row do (#140)
+    grdTasks.SortBy(colTaskTitle, bsdDescending);
+    Settle;
+    Check('all tasks sorted by title, descending', Column(grdTasks, 'Title') = 'Task3,Task2,Task1',
+      Column(grdTasks, 'Title'));
+    colTaskProject.FilterText := 'apo';
+    Settle;
+    Check('and filtered on the name of the project', Column(grdTasks, 'Title') = 'Task1',
+      Column(grdTasks, 'Title'));
+    grdTasks.ClearFilters;
+    grdTasks.SortBy(colTaskTitle, bsdNone);
+    Settle;
+    Check('without the filter and the sort, all tasks again', Column(grdTasks, 'Title') = 'Task1,Task2,Task3',
+      Column(grdTasks, 'Title'));
 
     // Clear All Data, without its question
     ClearAllData;
@@ -569,32 +640,27 @@ begin
     Check('Drop Database: the counter starts again', Column(grdProjects, 'Name') = 'Project1',
       Column(grdProjects, 'Name'));
 
-    // A task row is open while Clear All Data deletes its project, and the
-    // new task with it, and then the row is cancelled. The dataset reached
-    // the destroyed task (access violation in TBoldObject.InternalDiscard).
-    bdsProjects.First;
-    Settle;
-    navProjectTasks.BtnClick(TNavigateButton.nbInsert);
-    bdsProjectTasks.FieldByName('Title').AsString := 'typed';
+    // A new task, whose row the grid keeps in its place until it is left
+    // (#140), while Clear All Data deletes its project: the grids let go of
+    // what is deleted
+    SelectRow(grdProjects, 'Name', 'Project1');
+    navProjectTasks.BtnClick(nbInsert);
     ClearAllData;
-    navProjectTasks.BtnClick(TNavigateButton.nbCancel);
     Settle;
-    Check('a task row open while Clear All Data deletes it, then cancelled',
-      (bdsProjectTasks.State = dsBrowse) and (grdProjects.RowCount = 0) and (grdProjectTasks.RowCount = 0),
-      Format('state %d, %d projects, %d task rows', [Ord(bdsProjectTasks.State), grdProjects.RowCount, grdProjectTasks.RowCount]));
+    Check('a new task while Clear All Data deletes its project',
+      (grdProjects.RowCount = 0) and (grdProjectTasks.RowCount = 0),
+      Format('%d projects, %d task rows', [grdProjects.RowCount, grdProjectTasks.RowCount]));
     // The same when the changes are discarded, as No does when the window
-    // is closed with unsaved changes
+    // is closed with unsaved changes: the database is empty, so nothing is
+    // left
     InsertThrough(navProjects);
-    bdsProjects.First;
-    Settle;
-    navProjectTasks.BtnClick(TNavigateButton.nbInsert);
-    bdsProjectTasks.FieldByName('Title').AsString := 'typed';
+    navProjectTasks.BtnClick(nbInsert);
     FData.BoldSystem.Discard;
-    navProjectTasks.BtnClick(TNavigateButton.nbCancel);
     Settle;
-    Check('a task row open while the changes are discarded, then cancelled',
-      (bdsProjectTasks.State = dsBrowse) and (grdProjects.RowCount = 0) and not FData.BoldSystem.BoldDirty,
-      Format('state %d, %d projects', [Ord(bdsProjectTasks.State), grdProjects.RowCount]));
+    Check('a new task while the changes are discarded',
+      (grdProjects.RowCount = 0) and (grdProjectTasks.RowCount = 0) and (grdTasks.RowCount = 0) and
+      not FData.BoldSystem.BoldDirty,
+      Format('%d projects, %d task rows, %d tasks', [grdProjects.RowCount, grdProjectTasks.RowCount, grdTasks.RowCount]));
 
     // The report of an exception (#130)
     Report := '';

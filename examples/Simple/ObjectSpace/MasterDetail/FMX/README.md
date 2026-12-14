@@ -18,17 +18,31 @@ The second handle is rooted on the first, not on the system, and that single
 property is the whole master-detail mechanism: select another project and the
 bottom left grid follows, with no code.
 
-FMX has no Bold-aware controls, so the grids are reached the way the [Invoicing
-FMX client](../../../../Compound/Invoicing/FMX/README.md) reaches them: each
-handle feeds a `TBoldDataSet`, and LiveBindings binds the dataset to an FMX
-`TStringGrid` (a `TBindSourceDB` and a `TLinkGridToDataSource`). A
-`TBindNavigator` on each bind source takes the place of `TBoldNavigator`: its
-Insert button makes a new object in the list of its handle, so a task inserted
-at the bottom left belongs to the selected project at once. The grids are
-editable; the derived `dueDate` (the end date of the project plus 7 days) is
-read-only.
+The grids and navigators are Bold's own for FireMonkey, as the VCL demo has
+`TBoldGrid` and `TBoldNavigator`:
 
-The handles, datasets, bindings and controls are components in the form file,
+- **`TBoldGridFMX`** (#140) on each handle. Its columns are OCL expressions,
+  `name` or `project.name`, in the form file. An edited cell is written to its
+  object at once; the derived `dueDate` (the end date of the project plus 7
+  days) is read-only. **Done** is a check box: a click or Space toggles it. A
+  click on a column's header sorts by it, a second click descending, a third
+  takes the sort away. The filter row under the headers filters each column
+  by what is typed in it; Ctrl+F hides and shows it.
+- **`TBoldNavigatorFMX`** (#146) under each grid, on the same handle and with
+  the grid in its `Grid` property, so Insert adds the new object through the
+  grid and its row stays in place. Insert makes the object in the list of the
+  handle, so a task inserted at the bottom left belongs to the selected
+  project at once. Delete asks first, with FMX's dialog, and does what the
+  VCL demo's navigators do: a project, and a task under All Tasks, are
+  deleted (`BoldDeleteMode` default and `dmDelete`); a task under the
+  selected project only leaves the project and stays in All Tasks
+  (`dmRemoveFromList`).
+
+There is no dataset and no LiveBindings in between, and no Post or Cancel:
+what is typed is in the object as soon as the cell is left, and Save Changes
+writes it to the database.
+
+The handles, grids and navigators are components in the form file,
 `fMasterDetailMain.fmx`. The system handle is in the data module, which the
 code creates, so the code gives the handles their system and the two lists of
 all instances their root.
@@ -36,7 +50,8 @@ all instances their root.
 The project count next to **Projects** is the OCL expression of the VCL
 demo's `TBoldLabel`, `'(' + Project.allInstances->size.asString + ')'`,
 evaluated from FMX's idle loop. Bold's display queue is drained there too, by
-`BoldEnvironmentFMX`, which the form names in a uses clause.
+`BoldEnvironmentFMX`, which the form names in a uses clause; that is where the
+grids and navigators follow a change.
 
 ## The data module
 
@@ -59,8 +74,10 @@ opens an empty one. Closing the window with unsaved changes asks first.
 ## No VCL
 
 The project defines `BOLD_NO_VCL`, so Bold's control packs, which
-`TBoldDataSet` builds on, compile without their VCL parts and link no VCL
-unit (see `BOLD_VCL` in `Source\Common\Include\bold.inc`).
+`TBoldGridFMX` builds on, compile without their VCL parts and link no VCL
+unit (see `BOLD_VCL` in `Source\Common\Include\bold.inc`). The grid and
+the navigator are in `Source\BoldAwareGUI\BoldControls\FMX`, on the
+project's search path.
 
 ## Running it
 
@@ -75,14 +92,16 @@ the [Linux64 section](../../../../Compound/Invoicing/FMX/README.md#linux64) of
 the Invoicing FMX client's README, which also tells why the program names
 `BoldStyleFMX`: FmxLinux's GNOME style on every Linux desktop. Its self-test
 passes on Linux64; the
-dialogs of Clear All Data, Drop Database and closing have not been tried by
-hand there.
+dialogs of Clear All Data, Drop Database, closing and the navigators' Delete
+have not been tried by hand there.
 
 `MasterDetailFMX --selftest` shows no window: on a temporary database it
-makes projects and tasks through the navigators, selects projects, edits
-through the grids' datasets, saves, opens the system again, clears and drops,
-checks what the grids show, writes the checks to
-`MasterDetailFMX.selftest.txt` and exits with the number of failed checks.
+makes projects and tasks through the navigators, selects projects, edits a
+cell and a check box in the grids, deletes and takes out through the
+navigators (answering their question itself), saves, opens the system again,
+sorts and filters, clears and drops, checks what the grids show, writes the
+checks to `MasterDetailFMX.selftest.txt` and exits with the number of failed
+checks.
 
 ## Exceptions and their call stacks
 
@@ -105,5 +124,5 @@ resolves. The self-test checks the report of one exception either way.
 | File | What it holds |
 | --- | --- |
 | `MasterDetailFMX.dpr` | creates the form; `--selftest` runs the self-test |
-| `fMasterDetailMain.pas` / `.fmx` | the handles, datasets, bindings, grids and navigators |
+| `fMasterDetailMain.pas` / `.fmx` | the handles, grids and navigators |
 | `dmMasterDetail.pas` / `.dfm` | the model, the system handle and SQLite persistence |

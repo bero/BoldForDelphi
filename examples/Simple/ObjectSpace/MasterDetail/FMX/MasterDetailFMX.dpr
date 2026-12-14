@@ -1,15 +1,15 @@
 program MasterDetailFMX;
 
 { The Master-Detail demo in FireMonkey (#117 step 10): projects, the tasks of
-  the selected project and all tasks, in three grids, through TBoldDataSet
-  and LiveBindings. See README.md.
+  the selected project and all tasks, in three of Bold's FMX grids, each
+  with a Bold navigator (TBoldGridFMX, TBoldNavigatorFMX). See README.md.
 
   Usage: MasterDetailFMX
   The database MasterDetailFMX.db next to the exe is created on the first run.
 
   Usage: MasterDetailFMX --selftest
   Shows no window. Works on a temporary database through the form's
-  navigators, datasets and buttons, checks what the grids show, writes the
+  navigators, grids and buttons, checks what the grids show, writes the
   checks to MasterDetailFMX.selftest.txt next to the exe and exits with the
   number of failed checks. }
 

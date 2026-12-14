@@ -8,7 +8,7 @@ shows, how it works and how to run it; the links below open it on GitHub.
 | Example | Toolchain | What it shows |
 |---------|-----------|---------------|
 | [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | Delphi, VCL | A detail list that follows the master, with no code. The demo to start with |
-| [MasterDetail FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail/FMX) | Delphi, FMX, Win64 and Linux64 | The same demo through `TBoldDataSet` and LiveBindings |
+| [MasterDetail FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail/FMX) | Delphi, FMX, Win64 and Linux64 | The same demo with Bold's FMX grid and navigator, `TBoldGridFMX` and `TBoldNavigatorFMX` |
 | [Invoicing](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing) | Delphi and Lazarus | One model with an FMX client, an LCL client and console runners |
 | [Tutorial](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial) | Delphi, VCL | A five-step course that builds an invoicing application |
 | [OCL Workbench](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/OclWorkbench) | Delphi, VCL | Type an OCL expression, run it against a live system, see what comes back |
