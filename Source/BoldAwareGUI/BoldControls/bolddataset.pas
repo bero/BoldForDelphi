@@ -28,7 +28,8 @@ uses
   BoldControlPack,
   BoldControllerListControlPack,
   BoldStringControlPack,
-  BoldListHandleFollower;
+  BoldListHandleFollower,
+  BoldEnvironment;
 
 type
 {$IFDEF FPC}
@@ -167,6 +168,7 @@ type
     // The debounced refresh after Bold-side changes; see DebouncedResync
     fRefreshWindowOpen: Boolean;
     fRefreshPending: Boolean;
+    fRefreshTimer: TBoldTimer; // made with the first refresh window
     // The row follower whose cell followers EnsureCellFollowers is creating,
     // while a row is read; nil otherwise
     fEnsuringRowFollower: TBoldFollower;
@@ -225,6 +227,7 @@ type
     procedure EnsureRecordPosInValidRange;
     procedure DebouncedResync;
     procedure ResyncLater;
+    function OpenRefreshWindow: Boolean;
     procedure DebouncedResyncDue;
   protected
     procedure Loaded; override;
@@ -353,16 +356,15 @@ uses
   {$ELSE}
   DBConsts,
   {$ENDIF}
-  Variants,
-  BoldClock,
-  BoldEnvironment;
+  Variants;
 
 resourcestring
   sObjectOfTheRowIsGone = 'The object of this row no longer exists';
 
 const
-  // How long DebouncedResync collects further changes before it re-reads again
-  cRefreshInterval = 100 / MSecsPerDay;
+  // How long DebouncedResync collects further changes before it re-reads
+  // again, in milliseconds
+  cRefreshInterval = 100;
 
 procedure NotEditingError(DataSet: TDataSet);
 begin
@@ -835,9 +837,7 @@ destructor TBoldAbstractDataSet.Destroy;
 begin
   Close;
   // A refresh that is still due must not reach the freed dataset
-  // BoldSharedClock is a function (nil after BoldClock's finalization), so no Assigned()
-  if fRefreshWindowOpen and (BoldSharedClock <> nil) then
-    BoldSharedClock.Cancel(DebouncedResyncDue);
+  FreeAndNil(fRefreshTimer);
   FRecordPos := -1;
   FreeAndNil(fEditedObjectSubscriber);
   FreeAndNil(FContextSubscriber);
@@ -2495,10 +2495,10 @@ end;
 
 { Re-reads the records after a Bold-side change: the first change at once,
   and the ones that follow within cRefreshInterval together, once the interval
-  is over. BoldSharedClock delivers that on the main thread through
-  CheckSynchronize, which VCL and FMX call from their idle loops and a console
-  application calls itself. It used to be a VCL TTimer, which needs a message
-  loop. }
+  is over; each change starts the interval again. A timer of Bold's
+  environment (#136) ends the interval on the main thread: the framework's
+  TTimer in a GUI application; in a console program it comes when the
+  program calls BoldEffectiveEnvironment.ProcessMessages. }
 procedure TBoldAbstractDataSet.DebouncedResync;
 begin
   if not fRefreshWindowOpen then
@@ -2509,29 +2509,43 @@ begin
   end
   else
     fRefreshPending := True;
-  if BoldSharedClock <> nil then
-  begin
-    fRefreshWindowOpen := True;
-    BoldSharedClock.Schedule(Now + cRefreshInterval, DebouncedResyncDue);
-  end;
+  OpenRefreshWindow;
 end;
 
 { As DebouncedResync, for a caller that is in the middle of reading a record:
-  never at once, always when the interval is over. }
+  never at once, always when the interval is over, which this does not start
+  again. }
 procedure TBoldAbstractDataSet.ResyncLater;
 begin
-  if BoldSharedClock = nil then
-    Exit;
-  fRefreshPending := True;
-  if not fRefreshWindowOpen then
+  if fRefreshWindowOpen then
+    fRefreshPending := True
+  else
+    fRefreshPending := OpenRefreshWindow;
+end;
+
+{ Starts the interval, again when it runs. False when there is no timer:
+  a change after Bold's environments were finalized, at the end of the
+  program. }
+function TBoldAbstractDataSet.OpenRefreshWindow: Boolean;
+begin
+  if not Assigned(fRefreshTimer) then
   begin
-    fRefreshWindowOpen := True;
-    BoldSharedClock.Schedule(Now + cRefreshInterval, DebouncedResyncDue);
+    if BoldEnvironmentsFinalized then
+      Exit(False);
+    fRefreshTimer := BoldEffectiveEnvironment.CreateTimer;
+    fRefreshTimer.Interval := cRefreshInterval;
+    fRefreshTimer.OnTimer := DebouncedResyncDue;
   end;
+  fRefreshTimer.Enabled := False;
+  fRefreshTimer.Enabled := True;
+  fRefreshWindowOpen := True;
+  Result := True;
 end;
 
 procedure TBoldAbstractDataSet.DebouncedResyncDue;
 begin
+  // One tick per interval
+  fRefreshTimer.Enabled := False;
   fRefreshWindowOpen := False;
   if not fRefreshPending then
     Exit;

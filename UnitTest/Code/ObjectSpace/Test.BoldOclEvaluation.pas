@@ -340,16 +340,21 @@ type
     // --- Time variables ---
     procedure TestNowEvaluatesToCurrentMinute;
     procedure TestTodayEvaluatesToCurrentDate;
-    procedure TestEvaluatorSchedulesTimeVariableRefreshWhileItLives;
+    procedure TestEvaluatorTimerIsDueAtTheNextMinute;
+    procedure TestEvaluatorTimerTickRefreshesNowAndToday;
   end;
 
 implementation
 
 uses
   DateUtils,
-  BoldClock,
+  BoldEnvironment,
   BoldOcl,
   BoldSystemRT;
+
+type
+  // Reaches the protected TimeVariableTimer
+  TBoldOclAccess = class(TBoldOcl);
 
 { TTestBoldOclEvaluation }
 
@@ -2621,23 +2626,56 @@ begin
   Assert.IsTrue(SameDate(dToday, Date) or SameDate(dToday, Yesterday), 'today is the current date');
 end;
 
-procedure TTestBoldOclEvaluation.TestEvaluatorSchedulesTimeVariableRefreshWhileItLives;
+// now and today are refreshed by a timer of Bold's environment (#136), which
+// the evaluator frees first when it is destroyed
+procedure TTestBoldOclEvaluation.TestEvaluatorTimerIsDueAtTheNextMinute;
+const
+  cMinuteMs = 60 * 1000;
 var
-  iBefore: Integer;
   oEvaluator: TBoldOcl;
+  oTimer: TBoldTimer;
+  dNow: TDateTime;
+  iUntilNextMinute, iLate: Integer;
 begin
-  // today and now are refreshed through the shared clock: an evaluator
-  // schedules one alarm for each when it is created and cancels both when
-  // it is destroyed, so no alarm can fire into a freed evaluator
-  iBefore := BoldSharedClock.Count;
   oEvaluator := TBoldOcl.Create(GetSystem.BoldSystemTypeInfo, nil);
   try
-    Assert.AreEqual(iBefore + 2, BoldSharedClock.Count, 'An evaluator schedules the refresh of today and now');
+    dNow := Now;
+    oTimer := TBoldOclAccess(oEvaluator).TimeVariableTimer;
+    Assert.IsTrue(oTimer.Enabled, 'The timer runs while the evaluator lives');
+    // The timer was set a moment before dNow; a full minute may lie between
+    iUntilNextMinute := cMinuteMs - (1000 * SecondOf(dNow) + MilliSecondOf(dNow));
+    iLate := (Integer(oTimer.Interval) - iUntilNextMinute + cMinuteMs) mod cMinuteMs;
+    Assert.IsTrue((oTimer.Interval >= 1) and (oTimer.Interval <= cMinuteMs) and (iLate <= 1000),
+      Format('Due at the next full minute: %d ms, %d ms from now', [oTimer.Interval, iUntilNextMinute]));
   finally
     oEvaluator.Free;
   end;
+end;
 
-  Assert.AreEqual(iBefore, BoldSharedClock.Count, 'A destroyed evaluator cancels its alarms');
+procedure TTestBoldOclEvaluation.TestEvaluatorTimerTickRefreshesNowAndToday;
+var
+  oEvaluator: TBoldOcl;
+  oNow: TBADateTime;
+  oToday: TBADate;
+  dBefore: TDateTime;
+begin
+  oEvaluator := TBoldOcl.Create(GetSystem.BoldSystemTypeInfo, nil);
+  try
+    oNow := oEvaluator.VariableByName['now'].Value as TBADateTime;
+    oToday := oEvaluator.VariableByName['today'].Value as TBADate;
+    oNow.AsDateTime := EncodeDate(2000, 1, 1);
+    oToday.AsDate := EncodeDate(2000, 1, 1);
+    dBefore := Now;
+    // What the timer does at the full minute
+    TBoldOclAccess(oEvaluator).TimeVariableTimer.OnTimer();
+    Assert.AreEqual(0, Integer(SecondOf(oNow.AsDateTime) + MilliSecondOf(oNow.AsDateTime)), 'now is a full minute');
+    Assert.IsTrue((oNow.AsDateTime <= Now) and
+      (oNow.AsDateTime >= RecodeSecond(RecodeMilliSecond(dBefore, 0), 0)), 'now is the current minute again');
+    // Either date is right when the test straddles midnight
+    Assert.IsTrue(SameDate(oToday.AsDate, dBefore) or SameDate(oToday.AsDate, Date), 'today is the current date again');
+  finally
+    oEvaluator.Free;
+  end;
 end;
 
 initialization

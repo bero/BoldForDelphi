@@ -22,7 +22,8 @@ uses
   BoldIndexableList,
   BoldLogHandler,
   BoldOclRTDebug,
-  BoldSubscription;
+  BoldSubscription,
+  BoldEnvironment;
 
 var
   _BoldOCLPSEvaluationConditionBlockSize: Integer = -1;
@@ -96,6 +97,7 @@ type
     fOnLookUpOclDefinition: TBoldLookUpOclDefinition;
     fTodayVar: TBADate;
     fNowVar: TBADateTime;
+    fTimeVariableTimer: TBoldTimer;
     fParses: Integer;
     fDictionaryHits: Integer;
     fExpresionTypeCount: Integer;
@@ -108,9 +110,12 @@ type
     procedure PSEvaluation(const Expr: string; Root: TBoldElement; ResultEntry: TBoldOclEntry; Env: TBoldOclEnvironment; MaxAnswers: integer = -1; Offset: integer = -1);
     procedure AddVarsToEnv(Env: TBoldOCLEnvironment; const VariableList: TBoldExternalVariableList; Initializevalues: Boolean);
     function GetGlobalEnv: TBoldOclEnvironment;
-    procedure RefreshToday;
-    procedure RefreshNow;
+    procedure RefreshTimeVariables;
   protected
+    { Refreshes now and today at every full minute, on the main thread (#136).
+      Its OnTimer sets them to the current minute and date, and sets its
+      Interval to the time until the next full minute. }
+    property TimeVariableTimer: TBoldTimer read fTimeVariableTimer;
     function GetVariableCount: integer; override;
     function GetVariable(index: integer): TBoldIndirectElement; override;
     function GetVariableByName(const aName: string): TBoldIndirectElement; override;
@@ -178,7 +183,6 @@ uses
   // Bold
   BoldCoreConsts,
   BoldUtils,
-  BoldClock,
   BoldCondition,
   BoldDefs,
   BoldHashIndexes,
@@ -281,22 +285,22 @@ begin
   MaxTimeStamp.AsInteger := BOLDMAXTIMESTAMP;
   DefineVariable('timeStampNow', MaxTimeStamp, fIntegerType, True, False); // do not localize
 
-  fTodayVar := TBoldMemberFactory.CreateMemberFromBoldType(fDateType) as TBADate;
-  RefreshToday;
-  DefineVariable('today', fTodayVar, fDateType, True, False); // do not localize
-
   // Now is rounded to full minutes and is only refreshed once per minute
+  fTodayVar := TBoldMemberFactory.CreateMemberFromBoldType(fDateType) as TBADate;
   fNowVar := TBoldMemberFactory.CreateMemberFromBoldType(fDateTimeType) as TBADateTime;
-  RefreshNow;
+  fTimeVariableTimer := BoldEffectiveEnvironment.CreateTimer;
+  fTimeVariableTimer.OnTimer := RefreshTimeVariables;
+  RefreshTimeVariables;
+  fTimeVariableTimer.Enabled := True;
+  DefineVariable('today', fTodayVar, fDateType, True, False); // do not localize
   DefineVariable('now', fNowVar, fDateTimeType, True, False); // do not localize
   CalculateMaxMemberNameLength;
 end;
 
 destructor TBoldOcl.Destroy;
 begin
-  // Before anything else, so no alarm can reach a half-destroyed evaluator
-  BoldSharedClock.Cancel(RefreshToday);
-  BoldSharedClock.Cancel(RefreshNow);
+  // Before anything else, so no tick can reach a half-destroyed evaluator
+  FreeAndNil(fTimeVariableTimer);
   SendEvent(beDestroying);
   FreeAndNil(fOclDictionary);
   FreeAndNil(fSymbolTable);
@@ -1319,19 +1323,20 @@ begin
   end;
 end;
 
-procedure TBoldOcl.RefreshToday;
-begin
-  fTodayVar.AsDate := Today;
-  BoldSharedClock.Schedule(Tomorrow, RefreshToday);
-end;
-
-procedure TBoldOcl.RefreshNow;
+procedure TBoldOcl.RefreshTimeVariables;
 var
-  dMinute: TDateTime;
+  dNow, dMinute: TDateTime;
 begin
-  dMinute := RecodeSecond(RecodeMilliSecond(Now, 0), 0);
-  fNowVar.AsDateTime := dMinute;
-  BoldSharedClock.Schedule(IncMinute(dMinute), RefreshNow);
+  dNow := Now;
+  dMinute := RecodeSecond(RecodeMilliSecond(dNow, 0), 0);
+  // Only a new value is set, so that subscribers hear only real changes: a
+  // tick that comes a little before the full minute still sees the old one
+  if fNowVar.IsNull or (fNowVar.AsDateTime <> dMinute) then
+    fNowVar.AsDateTime := dMinute;
+  if fTodayVar.IsNull or (fTodayVar.AsDate <> DateOf(dMinute)) then
+    fTodayVar.AsDate := DateOf(dMinute);
+  // At least 1 ms: such an early tick comes again right at the full minute
+  fTimeVariableTimer.Interval := MSecsPerSec * SecsPerMin - (MSecsPerSec * SecondOf(dNow) + MilliSecondOf(dNow));
 end;
 
 procedure BoldForceNelCompatibility;

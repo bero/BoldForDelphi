@@ -41,7 +41,7 @@ type
     function ListObject(AIndex: Integer): TClassA;
     procedure ChangeTwiceOnTheBoldSide(ATarget: TClassA);
     function WaitForFieldValue(const AFieldName, AExpected: string; ATimeoutMs: Integer): Boolean;
-    procedure ProcessQueuedCallsFor(AMilliseconds: Integer);
+    procedure ProcessMessagesFor(AMilliseconds: Integer);
   private
     // TestChangeOfAnotherRowWhileARowIsRead
     FHookArmed: Boolean;
@@ -78,8 +78,8 @@ type
     // it is read from first to last without notifying its controls; the
     // LCL's lookup combo box reads its list that way
     procedure TestFieldsReadInBlockReadMode;
-    // A Bold-side change refreshes the dataset through BoldSharedClock, which
-    // needs only CheckSynchronize, not a VCL message loop (#117 step 9)
+    // A Bold-side change refreshes the dataset through a timer of Bold's
+    // environment, which BoldEffectiveEnvironment.ProcessMessages runs (#136)
     procedure TestBoldSideChangesShowWithoutAMessageLoop;
     // Only an attribute changes: no row is added, removed or moved, and the
     // dataset has been quiet for longer than its debounce interval
@@ -281,6 +281,7 @@ uses
   BoldSystem,
   BoldValueSpaceInterfaces,
   BoldQueue,
+  BoldEnvironment,
   dmBoldTest,
   BoldTestModel,
   dmModel1;
@@ -357,6 +358,16 @@ begin
   end;
 end;
 
+{ What the event loop of an application does meanwhile, for about 20 ms:
+  Bold's due timers fire, the dataset's debounced refresh among them (#136).
+  ProcessMessages runs the VCL's TTimer in the Delphi test program on
+  Windows and the freestanding environment's timers in the others. }
+procedure ProcessMessagesAWhile;
+begin
+  BoldEffectiveEnvironment.ProcessMessages;
+  Sleep(20);
+end;
+
 { TTestBoldDataSet }
 
 procedure TTestBoldDataSet.SetUp;
@@ -427,22 +438,20 @@ begin
   StartTicks := BoldTestTickCount;
   repeat
     TBoldQueueable.DisplayAll;
-    CheckSynchronize(20);
+    ProcessMessagesAWhile;
     if FDataSet.FieldByName(AFieldName).AsString = AExpected then
       Exit(True);
   until (BoldTestTickCount - StartTicks) >= ATimeoutMs;
   Result := False;
 end;
 
-{ Runs what other threads handed to the main thread with TThread.Queue, as
-  VCL and FMX do from their idle loops. }
-procedure TTestBoldDataSet.ProcessQueuedCallsFor(AMilliseconds: Integer);
+procedure TTestBoldDataSet.ProcessMessagesFor(AMilliseconds: Integer);
 var
   StartTicks: Int64;
 begin
   StartTicks := BoldTestTickCount;
   while (BoldTestTickCount - StartTicks) < AMilliseconds do
-    CheckSynchronize(20);
+    ProcessMessagesAWhile;
 end;
 
 procedure TTestBoldDataSet.TestOpenShowsOneRecordPerObject;
@@ -735,7 +744,7 @@ begin
   FDataSet.First;
   ChangeTwiceOnTheBoldSide(ListObject(0));
   Assert.IsTrue(WaitForFieldValue('aString', 'second', 3000),
-    'the second change should show after the debounce, through CheckSynchronize alone');
+    'the second change should show after the debounce, through BoldEffectiveEnvironment.ProcessMessages alone');
 end;
 
 procedure TTestBoldDataSet.TestAttributeChangeAloneShows;
@@ -900,7 +909,7 @@ begin
   // Delphi's TDataSet.Resync already does nothing there (it checks
   // IsCursorOpen); Free Pascal's does not, so under Free Pascal this guards
   // the Active check in DebouncedResyncDue.
-  ProcessQueuedCallsFor(300);
+  ProcessMessagesFor(300);
   Assert.IsFalse(FDataSet.Active, 'the dataset should stay closed');
 end;
 
@@ -912,7 +921,7 @@ begin
   // The pending refresh must not reach the freed dataset (check_memory and
   // heaptrc see it if it does)
   FreeAndNil(FDataSet);
-  ProcessQueuedCallsFor(300);
+  ProcessMessagesFor(300);
   Assert.IsTrue(FDataSet = nil, 'the dataset should be gone');
 end;
 
@@ -1031,7 +1040,7 @@ begin
   StartTicks := BoldTestTickCount;
   repeat
     TBoldQueueable.DisplayAll;
-    CheckSynchronize(20);
+    ProcessMessagesAWhile;
     if DetailValues = ExpectedDetailValues then
       Exit(True);
   until (BoldTestTickCount - StartTicks) >= ATimeoutMs;
@@ -1135,7 +1144,7 @@ begin
       for i := 1 to 5 do
       begin
         TBoldQueueable.DisplayAll;
-        CheckSynchronize(20);
+        ProcessMessagesAWhile;
       end;
     finally
       Link.Armed := False;
@@ -1523,7 +1532,7 @@ begin
     StartTicks := BoldTestTickCount;
     repeat
       TBoldQueueable.DisplayAll;
-      CheckSynchronize(20);
+      ProcessMessagesAWhile;
     until not (Detail.State in dsEditModes) or (BoldTestTickCount - StartTicks > 2000);
 
     Assert.IsTrue(FChildOfOwn2.BoldExistenceState = besExisting, 'the child still exists');
@@ -1548,7 +1557,7 @@ begin
   StartTicks := BoldTestTickCount;
   repeat
     TBoldQueueable.DisplayAll;
-    CheckSynchronize(20);
+    ProcessMessagesAWhile;
   until (FChildren.FieldByName('Own').AsLargeInt = Key2) or (BoldTestTickCount - StartTicks > 2000);
   Assert.IsTrue(FChildren.ActiveBoldObject = FChildOfOwn1, 'the cursor stays on the child');
   Assert.IsTrue(FChildren.FieldByName('Own').AsLargeInt = Key2, 'the link field should show the new Own');
@@ -1660,7 +1669,7 @@ begin
   StartTicks := BoldTestTickCount;
   repeat
     TBoldQueueable.DisplayAll;
-    CheckSynchronize(20);
+    ProcessMessagesAWhile;
   until BoldTestTickCount - StartTicks > 250;
 end;
 

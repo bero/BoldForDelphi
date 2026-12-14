@@ -12,6 +12,7 @@ uses
   BoldSubscription,
   BoldSystem,
   BoldHandles,
+  BoldEnvironment,
   Classes;
 
 const
@@ -29,7 +30,8 @@ type
     fActive: Boolean;
     fUnloader: TBoldUnloader;
     fTickInterval: Integer;
-    fTickScheduled: Boolean;
+    // Made when the unloader first runs; see UpdateTimer
+    fTimer: TBoldTimer;
     function GetUnloadDelayedFetch: boolean;
     function GetMinAgeForUnload: integer;
     function GetScanPerTick: integer;
@@ -45,8 +47,7 @@ type
     procedure SetUnloadFromCurrentClassList(const Value: boolean);
     property Unloader: TBoldUnloader read fUnloader;
     procedure Tick;
-    procedure ScheduleTick;
-    procedure CancelTick;
+    procedure UpdateTimer;
     procedure PropagateToUnloder;
     function GetTickInterval: integer;
     procedure SetTickInterval(const Value: integer);
@@ -76,9 +77,7 @@ type
 implementation
 
 uses
-  SysUtils,
-  DateUtils,
-  BoldClock;
+  SysUtils;
 
 { TBoldUnloaderHandle }
 
@@ -94,7 +93,7 @@ end;
 
 destructor TBoldUnloaderHandle.Destroy;
 begin
-  CancelTick;
+  FreeAndNil(fTimer);
   FreeAndNil(fUnLoader);
   inherited;
 end;
@@ -136,7 +135,7 @@ begin
   end
   else
     fUnLoader.Active := False;
-  ScheduleTick;
+  UpdateTimer;
 end;
 
 procedure TBoldUnloaderHandle.SetActive(const Value: boolean);
@@ -180,46 +179,37 @@ end;
 procedure TBoldUnloaderHandle.SetTickInterval(const Value: integer);
 begin
   fTickInterval := Value;
-  ScheduleTick;
+  UpdateTimer;
 end;
 
-// The tick comes from BoldSharedClock, not from a VCL TTimer, so it arrives in
-// every application that calls CheckSynchronize: VCL and FMX from their idle
-// loops, a console program or service itself. The handle schedules a tick only
-// while its unloader is active.
-procedure TBoldUnloaderHandle.ScheduleTick;
+// The tick is a timer of Bold's environment (#136), periodic, running while
+// the unloader is active: the framework's TTimer in a GUI application;
+// in a console program or service it comes when the program calls
+// BoldEffectiveEnvironment.ProcessMessages. The timer is made only when the
+// unloader first runs, so a handle that never runs has none.
+procedure TBoldUnloaderHandle.UpdateTimer;
 var
-  Clock: TBoldClock;
+  Running: Boolean;
 begin
-  Clock := BoldSharedClock; // nil once BoldClock is finalized
-  if Assigned(fUnloader) and fUnloader.Active and (fTickInterval > 0) and Assigned(Clock) then
+  Running := Assigned(fUnloader) and fUnloader.Active and (fTickInterval > 0);
+  if Running and not Assigned(fTimer) then
   begin
-    Clock.Schedule(IncMilliSecond(Now, fTickInterval), Tick);
-    fTickScheduled := True;
-  end
-  else
-    CancelTick;
-end;
-
-procedure TBoldUnloaderHandle.CancelTick;
-var
-  Clock: TBoldClock;
-begin
-  if fTickScheduled then
+    fTimer := BoldEffectiveEnvironment.CreateTimer;
+    fTimer.OnTimer := Tick;
+  end;
+  if Assigned(fTimer) then
   begin
-    fTickScheduled := False;
-    Clock := BoldSharedClock;
-    if Assigned(Clock) then
-      Clock.Cancel(Tick);
+    if Running then
+      fTimer.Interval := fTickInterval;
+    fTimer.Enabled := Running;
   end;
 end;
 
 procedure TBoldUnloaderHandle.Tick;
 begin
-  // The alarm has fired. Schedule the next one first, so that an exception in
-  // the unloader does not end the ticking, as it did not with the timer.
-  fTickScheduled := False;
-  ScheduleTick;
+  // Stops the timer when the unloader has stopped since the last tick. The
+  // timer goes on after an exception in the unloader, as the original TTimer did
+  UpdateTimer;
   UnLoader.Tick;
 end;
 

@@ -1,9 +1,10 @@
 ﻿unit Test.BoldUnloaderHandle;
 
-{ TBoldUnloaderHandle drives its TBoldUnloader with a periodic tick. The tick
-  must arrive in any application, also one without a window handle or a
-  message loop, such as a console program or a service on Linux. These tests
-  pump CheckSynchronize themselves, as such a program does. The unloader asks
+{ TBoldUnloaderHandle drives its TBoldUnloader with a periodic tick, a timer
+  of Bold's environment (#136). The tests pump
+  BoldEffectiveEnvironment.ProcessMessages, as a program without a message
+  loop does: it runs the VCL's TTimer in the Delphi test program on Windows
+  and the freestanding environment's timers in the others. The unloader asks
   OnMayStart on every tick while it is active, so the tests count those
   requests and refuse each one, which keeps the unloader from scanning. }
 
@@ -32,7 +33,7 @@ type
     procedure TearDown; override;
   published
     procedure TestTickIntervalDefaultAndChange;
-    procedure TestTicksWithoutMessageLoop;
+    procedure TestTicksRepeatedly;
     procedure TestInactiveHandleDoesNotTick;
     procedure TestDeactivatedSystemStopsTicking;
     procedure TestDestroyCancelsTick;
@@ -41,9 +42,8 @@ type
 implementation
 
 uses
-  Classes,
   SysUtils,
-  BoldClock;
+  BoldEnvironment;
 
 const
   cTestTickMs = 20;
@@ -77,8 +77,8 @@ begin
   fHandle.OnMayStart := RefuseStart;
   fHandle.StaticSystemHandle := fDataModule.BoldSystemHandle1;
   // Activating the unloader runs one Tick at once (TBoldUnloader.SetActive),
-  // so an active handle has asked OnMayStart once before any alarm fired.
-  // The tests count only the ticks that come from the clock.
+  // so an active handle has asked OnMayStart once before its timer fired.
+  // The tests count only the ticks that come from the timer.
   fStartRequests := 0;
 end;
 
@@ -88,7 +88,10 @@ var
 begin
   StartTicks := BoldTestTickCount;
   while (fStartRequests < Count) and ((BoldTestTickCount - StartTicks) < cTimeoutMs) do
-    CheckSynchronize(10);
+  begin
+    BoldEffectiveEnvironment.ProcessMessages;
+    Sleep(5);
+  end;
   Result := fStartRequests >= Count;
 end;
 
@@ -98,7 +101,10 @@ var
 begin
   StartTicks := BoldTestTickCount;
   while (BoldTestTickCount - StartTicks) < Milliseconds do
-    CheckSynchronize(10);
+  begin
+    BoldEffectiveEnvironment.ProcessMessages;
+    Sleep(5);
+  end;
 end;
 
 procedure TTestBoldUnloaderHandle.TestTickIntervalDefaultAndChange;
@@ -109,14 +115,12 @@ begin
   Assert.AreEqual(1234, fHandle.TickInterval, 'TickInterval after a change');
 end;
 
-procedure TTestBoldUnloaderHandle.TestTicksWithoutMessageLoop;
+procedure TTestBoldUnloaderHandle.TestTicksRepeatedly;
 begin
   CreateHandle(True);
-  // The handle holds one alarm at a time, so the pump stops at exactly two
-  // ticks; the second shows that each tick schedules the next one
-  PumpUntilStartRequests(2);
-  Assert.AreEqual(2, fStartRequests,
-    'An active handle on an active system must tick repeatedly from CheckSynchronize (OnMayStart requests in 2 s)');
+  // The second tick shows that the timer is periodic
+  Assert.IsTrue(PumpUntilStartRequests(2),
+    Format('An active handle on an active system must tick repeatedly (%d OnMayStart requests in 2 s)', [fStartRequests]));
 end;
 
 procedure TTestBoldUnloaderHandle.TestInactiveHandleDoesNotTick;
@@ -138,15 +142,12 @@ end;
 
 procedure TTestBoldUnloaderHandle.TestDestroyCancelsTick;
 var
-  AlarmsBefore: Integer;
   RequestsBefore: Integer;
 begin
   CreateHandle(True);
   Assert.IsTrue(PumpUntilStartRequests(1), 'The handle never ticked');
-  // The tick has rescheduled itself, so the handle holds one alarm now
-  AlarmsBefore := BoldSharedClock.Count;
+  // Its timer runs; Destroy frees it
   FreeAndNil(fHandle);
-  Assert.AreEqual(AlarmsBefore - 1, BoldSharedClock.Count, 'Destroy must cancel the scheduled tick');
   RequestsBefore := fStartRequests;
   PumpFor(cQuietMs);
   Assert.AreEqual(RequestsBefore, fStartRequests, 'No tick may arrive after Destroy');

@@ -1304,8 +1304,8 @@ begin
   Values.Other.Aggregation := akComposite;
   Values.Own.RoleName := 'Owner';
   FData.ApplyAssociationValues(FData.CurrentRole, Values);
-  // The model, not the row: without a message loop the dataset shows a
-  // changed row only later (BoldSharedClock); the clients' self-tests check rows
+  // The model, not the row: the dataset shows a changed row only later, when
+  // its refresh timer fires (#136); the clients' self-tests check rows
   Assert.AreEqual('Items', FData.CurrentRole.name, 'the role is still selected, with its new name');
   Assert.AreEqual(Ord(akComposite), Ord(FData.CurrentRole.aggregation), 'and the aggregation');
   Assert.AreEqual('InvoiceItems', FData.CurrentRole.association.name, 'and the association');

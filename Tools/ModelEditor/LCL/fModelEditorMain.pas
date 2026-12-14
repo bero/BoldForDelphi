@@ -515,8 +515,8 @@ var
 begin
   // What Application.Run does, for a while and without waiting: messages,
   // then the idle handlers, where the LCL environment drains Bold's display
-  // queue. TBoldDataSet refreshes after a Bold-side change through
-  // BoldSharedClock, which arrives on the main thread with the messages.
+  // queue. TBoldDataSet refreshes after a Bold-side change through a timer of
+  // the environment, the LCL's TTimer, which arrives with the messages (#136).
   Start := GetTickCount64;
   repeat
     Application.ProcessMessages;

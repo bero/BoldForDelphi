@@ -643,10 +643,11 @@ var
   Start: Cardinal;
   Done: Boolean;
 begin
-  // What Application.Run does, for a while: messages, then the idle handling,
-  // where the FMX environment drains Bold's display queue. FMX's
-  // ProcessMessages does not idle. TBoldDataSet refreshes after a Bold-side
-  // change through BoldSharedClock, which arrives with CheckSynchronize.
+  // What Application.Run does, for a while: queued calls, messages, then the
+  // idle handling, where the FMX environment drains Bold's display queue.
+  // FMX's ProcessMessages does not idle. TBoldDataSet refreshes after a
+  // Bold-side change through a timer of the environment, which arrives with
+  // the messages (#136).
   Start := TThread.GetTickCount;
   repeat
     CheckSynchronize(10);
