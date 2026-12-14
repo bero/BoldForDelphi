@@ -177,7 +177,8 @@ uses
   BoldDatabaseOperationsTestCase in 'Code\Integration\BoldDatabaseOperationsTestCase.pas',
   Test.BoldPersistence in 'Code\Integration\Test.BoldPersistence.pas',
   Test.BoldMeta in 'Code\MoldModel\Test.BoldMeta.pas',
-  Test.BoldHTTPPersistenceControllerClient in 'Code\Persistence\Test.BoldHTTPPersistenceControllerClient.pas';
+  Test.BoldHTTPPersistenceControllerClient in 'Code\Persistence\Test.BoldHTTPPersistenceControllerClient.pas',
+  TestVclExceptionReporter in 'Code\Main\TestVclExceptionReporter.pas';
 
 {$R *.res}
 

@@ -3,12 +3,35 @@
 interface
 
 uses
-  BoldTestFramework;
+  BoldTestFramework,
+  BoldDefs,
+  BoldEnvironment;
 
 type
   TTestBoldEnvironment = class(TBoldTestCase)
   private
+    // The timer tests (#136): a freestanding configuration of their own, so
+    // they are exact under every test program
+    fConfiguration: TBoldFreestandingEnvironmentConfiguration;
+    fTimerA: TBoldTimer;
+    fTimerB: TBoldTimer;
+    fTimerC: TBoldTimer;
+    fLog: string;
+    fFiredOnMainThread: Boolean;
     procedure RegisterFreestandingFramework;
+    function StartTimer(Interval: Cardinal; Event: TBoldJustNotifyEvent): TBoldTimer;
+    procedure ProcessFreestanding;
+    procedure TimerA;
+    procedure TimerB;
+    procedure TimerC;
+    procedure TimerAFreesB;
+    procedure TimerACreatesC;
+    procedure TimerADisablesItself;
+    procedure TimerARaises;
+    procedure TimerOnMainThread;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
   published
     procedure TestFreestandingConfigurationHasQueue;
     procedure TestFreestandingQueueActivationNests;
@@ -19,13 +42,26 @@ type
     procedure TestInformUserFormatsArguments;
     procedure TestAskUserFormatsArguments;
     procedure TestQueryUserFormatsArguments;
+    procedure TestTimerStartsDisabled;
+    procedure TestFreestandingTimerWaitsUntilDue;
+    procedure TestFreestandingTimerFiresOncePerCall;
+    procedure TestFreestandingTimerIsPeriodic;
+    procedure TestFreestandingTimerWithIntervalZeroDoesNotRun;
+    procedure TestFreestandingTimerNewIntervalStartsAgain;
+    procedure TestFreestandingTimersFireEarliestFirst;
+    procedure TestFreestandingTimerDisabledInOnTimerFiresOnce;
+    procedure TestFreestandingTimerFreedByEarlierOnTimerDoesNotFire;
+    procedure TestFreestandingTimerCreatedInOnTimerWaitsForNextCall;
+    procedure TestFreestandingTimerExceptionReachesCallerAndTimerGoesOn;
+    procedure TestFreestandingTimerOutlivesItsConfiguration;
+    procedure TestEffectiveEnvironmentTimerFiresOnMainThread;
   end;
 
 implementation
 
 uses
-  BoldDefs,
-  BoldEnvironment,
+  Classes,
+  SysUtils,
   BoldQueue;
 
 type
@@ -67,9 +103,229 @@ const
   cExpectedEnvironment = 'VCL';
   {$IFEND}
 
+const
+  // Long enough for any timer of the tests with a short interval to be due
+  cDueWaitMs = 40;
+  cEffectiveTimerTimeoutMs = 2000;
+
+procedure TTestBoldEnvironment.SetUp;
+begin
+  // DUnitX runs every test on the same fixture object
+  fLog := '';
+  fFiredOnMainThread := False;
+  fConfiguration := TBoldFreestandingEnvironmentConfiguration.Create;
+end;
+
+procedure TTestBoldEnvironment.TearDown;
+begin
+  FreeAndNil(fTimerA);
+  FreeAndNil(fTimerB);
+  FreeAndNil(fTimerC);
+  FreeAndNil(fConfiguration);
+end;
+
 procedure TTestBoldEnvironment.RegisterFreestandingFramework;
 begin
   BoldRegisterFrameworkEnvironment(TBoldFreestandingEnvironmentConfiguration);
+end;
+
+function TTestBoldEnvironment.StartTimer(Interval: Cardinal; Event: TBoldJustNotifyEvent): TBoldTimer;
+begin
+  Result := fConfiguration.CreateTimer;
+  Result.OnTimer := Event;
+  Result.Interval := Interval;
+  Result.Enabled := True;
+end;
+
+procedure TTestBoldEnvironment.ProcessFreestanding;
+begin
+  fConfiguration.ProcessMessages;
+end;
+
+procedure TTestBoldEnvironment.TimerA;
+begin
+  fLog := fLog + 'A';
+end;
+
+procedure TTestBoldEnvironment.TimerB;
+begin
+  fLog := fLog + 'B';
+end;
+
+procedure TTestBoldEnvironment.TimerC;
+begin
+  fLog := fLog + 'C';
+end;
+
+procedure TTestBoldEnvironment.TimerAFreesB;
+begin
+  fLog := fLog + 'A';
+  FreeAndNil(fTimerB);
+end;
+
+procedure TTestBoldEnvironment.TimerACreatesC;
+begin
+  fLog := fLog + 'A';
+  if not Assigned(fTimerC) then
+    fTimerC := StartTimer(1, TimerC);
+end;
+
+procedure TTestBoldEnvironment.TimerADisablesItself;
+begin
+  fLog := fLog + 'A';
+  fTimerA.Enabled := False;
+end;
+
+procedure TTestBoldEnvironment.TimerARaises;
+begin
+  fLog := fLog + 'A';
+  raise EBold.Create('Raised in OnTimer');
+end;
+
+procedure TTestBoldEnvironment.TimerOnMainThread;
+begin
+  fLog := fLog + 'M';
+  fFiredOnMainThread := TThread.CurrentThread.ThreadID = MainThreadID;
+end;
+
+procedure TTestBoldEnvironment.TestTimerStartsDisabled;
+begin
+  fTimerA := fConfiguration.CreateTimer;
+  Assert.IsFalse(fTimerA.Enabled, 'A new timer is disabled');
+  Assert.AreEqual(Cardinal(1000), fTimerA.Interval, 'Interval of a new timer, as with TTimer');
+  fTimerA.OnTimer := TimerA;
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('', fLog, 'A disabled timer does not fire');
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerWaitsUntilDue;
+begin
+  fTimerA := StartTimer(60 * 1000, TimerA);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('', fLog, 'Not due for a minute');
+end;
+
+// A timer that was due many times over since the last call fires once
+procedure TTestBoldEnvironment.TestFreestandingTimerFiresOncePerCall;
+begin
+  fTimerA := StartTimer(1, TimerA);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog);
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerIsPeriodic;
+begin
+  fTimerA := StartTimer(1, TimerA);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('AA', fLog, 'Fires again in a later call while enabled');
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerWithIntervalZeroDoesNotRun;
+begin
+  fTimerA := StartTimer(0, TimerA);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('', fLog, 'Interval 0 does not run, as with TTimer');
+end;
+
+// Setting Interval starts the timer again from now, as with TTimer
+procedure TTestBoldEnvironment.TestFreestandingTimerNewIntervalStartsAgain;
+begin
+  fTimerA := StartTimer(60 * 1000, TimerA);
+  fTimerA.Interval := 1;
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog);
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimersFireEarliestFirst;
+begin
+  fTimerA := StartTimer(20, TimerA);
+  fTimerB := StartTimer(1, TimerB);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('BA', fLog, 'B was due first');
+end;
+
+// The one-shot pattern of Bold's users: OnTimer disables the timer
+procedure TTestBoldEnvironment.TestFreestandingTimerDisabledInOnTimerFiresOnce;
+begin
+  fTimerA := StartTimer(1, TimerADisablesItself);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog);
+end;
+
+// A and B are due in the same call and A's OnTimer frees B, as a model change
+// frees a Bold system whose evaluator has a timer. B must not fire: with
+// BoldClock, the alarm of a freed object could still run (#136).
+procedure TTestBoldEnvironment.TestFreestandingTimerFreedByEarlierOnTimerDoesNotFire;
+begin
+  fTimerA := StartTimer(1, TimerAFreesB);
+  fTimerB := StartTimer(5, TimerB);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog, 'B was freed by A');
+  Assert.IsNull(fTimerB);
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerCreatedInOnTimerWaitsForNextCall;
+begin
+  fTimerA := StartTimer(1, TimerACreatesC);
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('A', fLog, 'C was created in this call and is not due in it');
+  fTimerA.Enabled := False;
+  Sleep(cDueWaitMs);
+  fConfiguration.ProcessMessages;
+  Assert.AreEqual('AC', fLog, 'C fires in the next call');
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerExceptionReachesCallerAndTimerGoesOn;
+begin
+  fTimerA := StartTimer(1, TimerARaises);
+  Sleep(cDueWaitMs);
+  Assert.WillRaise(ProcessFreestanding, EBold, 'The exception reaches the caller of ProcessMessages');
+  Sleep(cDueWaitMs);
+  Assert.WillRaise(ProcessFreestanding, EBold, 'The timer is still scheduled');
+  Assert.AreEqual('AA', fLog);
+end;
+
+procedure TTestBoldEnvironment.TestFreestandingTimerOutlivesItsConfiguration;
+begin
+  fTimerA := StartTimer(1, TimerA);
+  FreeAndNil(fConfiguration);
+  // Must not touch the freed configuration
+  FreeAndNil(fTimerA);
+  Assert.IsNull(fTimerA);
+end;
+
+// The timer of the environment the test program has: VCL in the Delphi test
+// program on Windows, freestanding in the others. ProcessMessages runs it.
+procedure TTestBoldEnvironment.TestEffectiveEnvironmentTimerFiresOnMainThread;
+var
+  StartTicks: Int64;
+begin
+  fTimerA := BoldEffectiveEnvironment.CreateTimer;
+  fTimerA.OnTimer := TimerOnMainThread;
+  fTimerA.Interval := 10;
+  fTimerA.Enabled := True;
+  StartTicks := BoldTestTickCount;
+  while (fLog = '') and (BoldTestTickCount - StartTicks < cEffectiveTimerTimeoutMs) do
+  begin
+    BoldEffectiveEnvironment.ProcessMessages;
+    Sleep(5);
+  end;
+  fTimerA.Enabled := False;
+  Assert.AreEqual('M', Copy(fLog, 1, 1), BoldEffectiveEnvironment.Name + ' timer fires from ProcessMessages');
+  Assert.IsTrue(fFiredOnMainThread, 'On the main thread');
 end;
 
 procedure TTestBoldEnvironment.TestFreestandingConfigurationHasQueue;

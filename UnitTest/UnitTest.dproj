@@ -280,6 +280,7 @@
         <DCCReference Include="Code\Integration\Test.BoldPersistence.pas"/>
         <DCCReference Include="Code\MoldModel\Test.BoldMeta.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldHTTPPersistenceControllerClient.pas"/>
+        <DCCReference Include="Code\Main\TestVclExceptionReporter.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

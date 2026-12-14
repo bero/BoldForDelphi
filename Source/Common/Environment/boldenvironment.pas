@@ -7,6 +7,7 @@ interface
 
 uses
   Classes,
+  Generics.Collections,
   BoldDefs,
   BoldQueue;
 
@@ -15,9 +16,38 @@ type
   TBoldEnvironmentConfiguration = class;
   TBoldApplicationSubscriber = class;
   TBoldFreestandingEnvironmentConfiguration = class;
+  TBoldFreestandingTimer = class;
 
   TBoldQueueClass = class of TBoldQueue;
   TBoldEnvironmentConfigurationClass = class of TBoldEnvironmentConfiguration;
+
+  { TBoldTimer
+    Runs OnTimer on the main thread every Interval milliseconds while Enabled,
+    as a TTimer does (#136). TBoldEnvironmentConfiguration.CreateTimer makes
+    one: a GUI environment wraps its framework's own TTimer, the freestanding
+    environment fires its timers from ProcessMessages. A timer that should fire
+    once sets Enabled := False in its OnTimer. The caller owns the timer and
+    frees it; a freed timer does not fire again. Create, change and free timers
+    on the main thread. }
+  TBoldTimer = class
+  private
+    fEnabled: Boolean;
+    fInterval: Cardinal;
+    fOnTimer: TBoldJustNotifyEvent;
+    procedure SetEnabled(Value: Boolean);
+    procedure SetInterval(Value: Cardinal);
+  protected
+    // Called when Enabled or Interval has changed: the timer starts again
+    procedure Changed; virtual; abstract;
+    procedure DoTimer;
+  public
+    constructor Create;
+    // False after creation
+    property Enabled: Boolean read fEnabled write SetEnabled;
+    // In milliseconds, 1000 after creation; a timer with Interval 0 does not run
+    property Interval: Cardinal read fInterval write SetInterval;
+    property OnTimer: TBoldJustNotifyEvent read fOnTimer write fOnTimer;
+  end;
 
   { TBoldApplicationSubscriber }
   TBoldApplicationSubscriber = class(TComponent)
@@ -62,6 +92,8 @@ type
     procedure InformUser(const Text: string); overload; virtual;
     // Formats Text with Args, as Format does, and passes the result to InformUser
     procedure InformUser(const Text: string; const Args: array of const); overload;
+    // A timer of this environment, disabled; the caller frees it
+    function CreateTimer: TBoldTimer; virtual;
     procedure ProcessMessages; virtual;
     procedure BringToFront; virtual;
     procedure FocusMainForm; virtual;
@@ -73,8 +105,31 @@ type
     property Queue: TBoldQueue read GetQueue;
   end;
 
-  { TBoldFreestandingEnvironmentConfiguration }
+  { TBoldFreestandingTimer
+    A timer of the freestanding environment: it only records when it is due,
+    and the environment's ProcessMessages fires it. }
+  TBoldFreestandingTimer = class(TBoldTimer)
+  private
+    fConfiguration: TBoldFreestandingEnvironmentConfiguration;
+    fDueAt: Int64;
+    function GetRunning: Boolean;
+  protected
+    procedure Changed; override;
+  public
+    constructor Create(Configuration: TBoldFreestandingEnvironmentConfiguration);
+    destructor Destroy; override;
+    property Running: Boolean read GetRunning;
+  end;
+
+  { TBoldFreestandingEnvironmentConfiguration
+    The environment of a program without a GUI framework environment: a console
+    program, a service, or a test program. Nothing fires its timers by itself:
+    the program calls ProcessMessages in its loop (#136). }
   TBoldFreestandingEnvironmentConfiguration = class(TBoldEnvironmentConfiguration)
+  private
+    // Not owned: each timer adds and removes itself
+    fTimers: TList<TBoldFreestandingTimer>;
+    function DueTimer(CallTime: Int64): TBoldFreestandingTimer;
   protected
     function GetName: string; override;
     function GetQueueClass: TBoldQueueClass; override;
@@ -83,11 +138,19 @@ type
     // application whose framework environment is not linked (#117).
     function UnsupportedError(const FunctionName: string): EBold; override;
   public
+    constructor Create; override;
+    destructor Destroy; override;
     procedure BringToFront; override;
     procedure FocusMainForm; override;
     // Logs instead of raising: informing needs no answer, and a freestanding program
     // (no GUI framework registered) must not fail because it cannot show a message.
     procedure InformUser(const Text: string); overload; override;
+    function CreateTimer: TBoldTimer; override;
+    { Fires the timers that are due, earliest first, each at most once: a
+      timer's next due time is set before its OnTimer runs. So a timer that an
+      OnTimer creates, enables or frees does not fire in the same call. An
+      exception from OnTimer reaches the caller, and the timer stays scheduled. }
+    procedure ProcessMessages; override;
   end;
 
 var
@@ -108,7 +171,11 @@ implementation
 uses
   SysUtils,
   BoldCoreConsts,
-  BoldLogHandler;
+  BoldLogHandler,
+  BoldPlatform;
+
+const
+  cDefaultTimerInterval = 1000;
 
 const
   UnsupportedFunction = '%s: function unsupported in environment configuration %s';
@@ -240,6 +307,11 @@ begin
   raise UnsupportedError('IsFormOrDataModule');
 end;
 
+function TBoldEnvironmentConfiguration.CreateTimer: TBoldTimer;
+begin
+  raise UnsupportedError('CreateTimer');
+end;
+
 procedure TBoldEnvironmentConfiguration.ProcessMessages;
 begin
   raise UnsupportedError('ProcessMessages')
@@ -321,7 +393,118 @@ begin
     fQueue.DeActivateDisplayQueue;
 end;
 
+{ TBoldTimer }
+
+constructor TBoldTimer.Create;
+begin
+  inherited Create;
+  fInterval := cDefaultTimerInterval;
+end;
+
+procedure TBoldTimer.SetEnabled(Value: Boolean);
+begin
+  if Value <> fEnabled then
+  begin
+    fEnabled := Value;
+    Changed;
+  end;
+end;
+
+procedure TBoldTimer.SetInterval(Value: Cardinal);
+begin
+  if Value <> fInterval then
+  begin
+    fInterval := Value;
+    Changed;
+  end;
+end;
+
+procedure TBoldTimer.DoTimer;
+begin
+  if Assigned(fOnTimer) then
+    fOnTimer;
+end;
+
+{ TBoldFreestandingTimer }
+
+constructor TBoldFreestandingTimer.Create(Configuration: TBoldFreestandingEnvironmentConfiguration);
+begin
+  inherited Create;
+  fConfiguration := Configuration;
+  fConfiguration.fTimers.Add(Self);
+end;
+
+destructor TBoldFreestandingTimer.Destroy;
+begin
+  // nil when the configuration was freed first
+  if Assigned(fConfiguration) then
+    fConfiguration.fTimers.Remove(Self);
+  inherited;
+end;
+
+procedure TBoldFreestandingTimer.Changed;
+begin
+  fDueAt := BoldTickCount + Interval;
+end;
+
+function TBoldFreestandingTimer.GetRunning: Boolean;
+begin
+  Result := Enabled and (Interval > 0);
+end;
+
 { TBoldFreestandingEnvironmentConfiguration }
+
+constructor TBoldFreestandingEnvironmentConfiguration.Create;
+begin
+  inherited;
+  fTimers := TList<TBoldFreestandingTimer>.Create;
+end;
+
+destructor TBoldFreestandingEnvironmentConfiguration.Destroy;
+var
+  Timer: TBoldFreestandingTimer;
+begin
+  // A timer can outlive its configuration, for example in an object that unit
+  // finalization frees after BoldEnvironment's
+  for Timer in fTimers do
+    Timer.fConfiguration := nil;
+  FreeAndNil(fTimers);
+  inherited;
+end;
+
+function TBoldFreestandingEnvironmentConfiguration.CreateTimer: TBoldTimer;
+begin
+  Result := TBoldFreestandingTimer.Create(Self);
+end;
+
+function TBoldFreestandingEnvironmentConfiguration.DueTimer(CallTime: Int64): TBoldFreestandingTimer;
+var
+  Timer: TBoldFreestandingTimer;
+begin
+  Result := nil;
+  for Timer in fTimers do
+    if Timer.Running and (Timer.fDueAt <= CallTime) and
+      (not Assigned(Result) or (Timer.fDueAt < Result.fDueAt)) then
+      Result := Timer;
+end;
+
+procedure TBoldFreestandingEnvironmentConfiguration.ProcessMessages;
+var
+  CallTime: Int64;
+  Timer: TBoldFreestandingTimer;
+begin
+  CallTime := BoldTickCount;
+  // The list is searched again after each OnTimer, which may have created or
+  // freed timers. A fired timer is due Interval (at least 1 ms) after now, so
+  // later than CallTime: it cannot be found again in this call.
+  Timer := DueTimer(CallTime);
+  while Assigned(Timer) do
+  begin
+    Timer.fDueAt := BoldTickCount + Timer.Interval;
+    Timer.DoTimer;
+    Timer := DueTimer(CallTime);
+  end;
+end;
 
 procedure TBoldFreestandingEnvironmentConfiguration.BringToFront;
 begin

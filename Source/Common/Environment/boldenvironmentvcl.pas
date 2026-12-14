@@ -16,6 +16,7 @@ uses
   AppEvnts,
   Controls,
   Dialogs,
+  ExtCtrls,
   Forms,
 
   BoldCoreConsts,
@@ -30,6 +31,21 @@ type
   TBoldVCLEnvironmentConfiguration = class;
 
   TBoldAppEventQueueDisplayMode = (dmOnMessage, dmOnIdle);
+
+  { TBoldVCLTimer
+    A Bold timer on the VCL's TTimer (#136). The TTimer runs OnTimer from the
+    message loop, and gives an exception from it to Application.HandleException,
+    after which it keeps running. }
+  TBoldVCLTimer = class(TBoldTimer)
+  private
+    fTimer: TTimer;
+    procedure TimerTimer(Sender: TObject);
+  protected
+    procedure Changed; override;
+  public
+    constructor Create;
+    destructor Destroy; override;
+  end;
 
   { TBoldAppEventQueue }
   TBoldAppEventQueue = class(TBoldQueue)
@@ -64,11 +80,47 @@ type
     function AskUser(const Text: string): Boolean; overload; override;
     function QueryUser(const Title, Query: string): TBoldQueryResult; overload; override;
     procedure InformUser(const Text: string); overload; override;
+    function CreateTimer: TBoldTimer; override;
     procedure ProcessMessages; override;
     procedure BringToFront; override;
     procedure TriggerQueueMechanism; override;
     procedure FocusMainForm; override;
   end;
+
+{ TBoldVCLTimer }
+
+constructor TBoldVCLTimer.Create;
+begin
+  inherited Create;
+  fTimer := TTimer.Create(nil);
+  fTimer.Enabled := False;
+  fTimer.OnTimer := TimerTimer;
+end;
+
+destructor TBoldVCLTimer.Destroy;
+begin
+  FreeAndNil(fTimer);
+  inherited;
+end;
+
+procedure TBoldVCLTimer.Changed;
+begin
+  fTimer.Enabled := False;
+  fTimer.Interval := Interval;
+  fTimer.Enabled := Enabled;
+end;
+
+procedure TBoldVCLTimer.TimerTimer(Sender: TObject);
+begin
+  DoTimer;
+end;
+
+{ TBoldVCLEnvironmentConfiguration }
+
+function TBoldVCLEnvironmentConfiguration.CreateTimer: TBoldTimer;
+begin
+  Result := TBoldVCLTimer.Create;
+end;
 
 function TBoldVCLEnvironmentConfiguration.AskUser(const Text: string): Boolean;
 begin
