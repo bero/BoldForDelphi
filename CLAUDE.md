@@ -138,7 +138,7 @@ Tests show that the paths someone thought of behave. A review asks about the pat
 - **Review** commits that change `Source/`, above all teardown order, timers, threads and queues, subscriptions, and the SQL of `Source/Persistence` and `Source/PMapper`.
 - **Skip** commits that change only docs, README, CHANGELOG, tests or the UI of examples: their tests and self-tests do that job.
 - **Effort:** `/code-review medium`; `high` for threads or persistence. Never `max` or `ultra` unless the user asks for it.
-- **Range:** exactly the commits about to be pushed, `origin/develop..<head>`, not more.
+- **Range:** exactly the commits about to be pushed: `/code-review medium <base>..<head>`, both ends as SHAs. `<base>` is origin/develop as fetched just before, the base of the chain; `<head>` its last commit. The skill diffs the two ends and reads the files at `<head>`, so the chain must sit on the current origin/develop (else origin's newer commits show up reversed), and a SHA, unlike `origin/develop`, does not move with a later fetch.
 - **Who:** a session that did not write the code. With the two machines, the one that builds the Delphi side runs it in its verify worktree while it builds, and sends the findings as text or as a diff. No `--fix` on a tree the other session owns; `--comment` does not apply, since develop has no pull requests.
 - **Findings:** the author checks each one, fixes the real ones in the commit they belong to, and says why for the rest. A finding nobody agrees on goes to the user before the push.
 
