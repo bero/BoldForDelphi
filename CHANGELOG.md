@@ -900,6 +900,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   ignores the flag; FireDAC and UniDAC act on it. The FireDAC, UniDAC and Zeos
   adapters now switch it back on when a query returns to the pool, so every
   query from the pool starts with it on, as a new one does (#157)
+- Since 26.8.0, a system handle that was deactivated and activated again lost
+  the lookup of named OCL definitions (`%Name`, from a `TBoldOclRepository`)
+  for type-level OCL, for example `TBoldExpressionHandle.StaticBoldType`: "Can
+  not find OCL definition for %Name, no repository installed". Destroying a
+  system frees the evaluator of its type info, and the new one did not get the
+  lookup. `TBoldSystemTypeInfo` now keeps it (`OnLookupOclDefinition`) and
+  gives it to every evaluator it creates (#156)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of

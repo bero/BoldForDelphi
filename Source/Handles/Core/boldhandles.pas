@@ -522,7 +522,7 @@ begin
         UseGeneratedCode {and not (csDesigning in ComponentState)},
         CheckCodeCheckSum,
         BoldModel.TypeNameDictionary);
-      fSystemTypeInfo.Evaluator.SetLookupOclDefinition(fOnLookupOclDefinition);
+      fSystemTypeInfo.OnLookupOclDefinition := fOnLookupOclDefinition;
       SendEvent(Self, beValueIdentityChanged);
     end;
   end;
@@ -583,7 +583,7 @@ procedure TBoldSystemTypeInfoHandle.InstallOclDefinitionLookUp(const Value: TBol
 begin
   fOnLookupOclDefinition := Value;
   if assigned(fSystemTypeInfo) then
-    fSystemTypeInfo.Evaluator.SetLookupOclDefinition(fOnLookupOclDefinition);
+    fSystemTypeInfo.OnLookupOclDefinition := fOnLookupOclDefinition;
 end;
 
 function TBoldSystemTypeInfoHandle.RefersToComponent(Component: TBoldSubscribableComponent): Boolean;

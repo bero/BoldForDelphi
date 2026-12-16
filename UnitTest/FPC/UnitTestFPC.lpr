@@ -103,6 +103,7 @@ uses
   Test.BoldSubscribableCollection,
   Test.BoldSubscription,
   Test.BoldSystem,
+  Test.BoldSystemHandle,
   Test.BoldSystemPersistent,
   Test.BoldExceptionTrace,
   Test.BoldExceptionLog,

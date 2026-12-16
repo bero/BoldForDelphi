@@ -275,6 +275,8 @@ type
     fStereotype: string;
     fUseClockLog: Boolean;
     fModelCRC: string;
+    fOnLookupOclDefinition: TBoldLookUpOclDefinition;
+    procedure SetOnLookupOclDefinition(const Value: TBoldLookUpOclDefinition);
     function GetInitializationLog: TStringList;
     function GetAttributeTypeInfoByDelphiName(const name: string): TBoldAttributeTypeInfo;
     function GetAttributeTypeInfoByExpressionName(const name: string): TBoldAttributeTypeInfo;
@@ -333,6 +335,10 @@ type
     property GenerateDefaultRegions: Boolean index befGenerateDefaultRegions read GetElementFlag;
     property UseClockLog: Boolean read fUseClockLog;
     property ModelCRC: string read fModelCRC;
+    // The lookup of named OCL definitions (%Name). Kept here, not only on the
+    // evaluator: TBoldSystem.Destroy releases the evaluator, and the next one
+    // GetEvaluator creates must get the lookup too (#156).
+    property OnLookupOclDefinition: TBoldLookUpOclDefinition read fOnLookupOclDefinition write SetOnLookupOclDefinition;
   end;
 
   {---TBoldClassTypeInfo---}
@@ -1007,8 +1013,18 @@ end;
 function TBoldSystemTypeInfo.GetEvaluator: TBoldEvaluator;
 begin
   if not assigned(fEvaluator) then
+  begin
     fEvaluator := TBoldOCL.Create(self, nil);
+    fEvaluator.SetLookupOclDefinition(fOnLookupOclDefinition);
+  end;
   Result := fEvaluator;
+end;
+
+procedure TBoldSystemTypeInfo.SetOnLookupOclDefinition(const Value: TBoldLookUpOclDefinition);
+begin
+  fOnLookupOclDefinition := Value;
+  if Assigned(fEvaluator) then
+    fEvaluator.SetLookupOclDefinition(Value);
 end;
 
 destructor TBoldSystemTypeInfo.Destroy;
