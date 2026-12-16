@@ -888,7 +888,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `OnPostUpdate`). With undo on and an undo block open, it raised an access
   violation. Both now get the batch that was saved instead of the list given to
   `UpdateDatabaseWithList`: without the objects the update left out, and with
-  those it added to complete the batch (#158)
+  those it added to complete the batch. So a save now drops just the undo
+  blocks that hold a change it wrote. Undo brings back a never persisted object
+  that a PreUpdate subscriber deleted as a new unsaved object, as it does one
+  the user deleted before saving (#158)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of
