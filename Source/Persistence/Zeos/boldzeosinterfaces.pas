@@ -1352,6 +1352,9 @@ begin
     ZeosQuery := Query.Implementor as TBoldZeosQuery;
     ZeosQuery.Clear;
     RepairUpdateCounts(ZeosQuery);
+    // Back to ParamCheck on, as a new query starts. Zeos itself keeps it on
+    // (see SetParamCheck), but the flag is what the next user reads (#157).
+    ZeosQuery.SetParamCheck(True);
     Query := nil;
     if not Assigned(fCachedQuery1) then
       fCachedQuery1 := ZeosQuery

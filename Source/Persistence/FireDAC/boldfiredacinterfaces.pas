@@ -1087,6 +1087,11 @@ begin
       lBoldFireDACQuery.SQLStrings.BeginUpdate;
     while TCollectionAccess(lBoldFireDACQuery.Params).UpdateCount < 0 do
       lBoldFireDACQuery.Params.BeginUpdate;
+    // Back to ParamCheck on, as a new query starts: a user that switched it
+    // off (the OCL condition fetch) must not hand that on to the next one,
+    // whose id-list parameters need it (#157). The SQL is empty here, so
+    // FireDAC takes the change.
+    lBoldFireDACQuery.SetParamCheck(True);
     Query := nil;
     if not Assigned(fCachedQuery1) then
       fCachedQuery1 := lBoldFireDACQuery

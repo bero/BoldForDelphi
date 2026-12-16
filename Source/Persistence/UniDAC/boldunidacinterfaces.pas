@@ -1195,6 +1195,10 @@ begin
     lBoldUniDACQuery.SQLStrings.BeginUpdate;
   while TCollectionAccess(lBoldUniDACQuery.Params).UpdateCount < 0 do
     lBoldUniDACQuery.Params.BeginUpdate;
+  // Back to ParamCheck on, as a new query starts: a user that switched it off
+  // (the OCL condition fetch) must not hand that on to the next one, whose
+  // id-list parameters need it (#157)
+  lBoldUniDACQuery.SetParamCheck(True);
   Query := nil;
   if not Assigned(fCachedQuery1) and not (csDestroying in UniConnection.ComponentState) then
     fCachedQuery1 := lBoldUniDACQuery

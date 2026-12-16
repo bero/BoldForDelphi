@@ -59,6 +59,7 @@ type
 
     procedure TestMultilinkFetchUsesParams;
     procedure TestDeleteUsesParams;
+    procedure TestConditionFetchReturnsQueryWithParamCheckOn;
   end;
 
   { Fragment-level tests for the IN-list bucket padding: id lists are padded
@@ -95,6 +96,7 @@ implementation
 
 uses
   BoldDefaultId,
+  BoldElements,
   BoldPersistenceControllerDefault;
 
 { TSQLCaptureLogHandler }
@@ -286,6 +288,74 @@ begin
   Assert.IsTrue(Pos(':ID1', DeleteStatements) > 0,
     'Delete must bind the ids as parameters (:ID1). Literal id lists make ' +
     'every delete unique SQL text: ' + DeleteStatements);
+end;
+
+procedure TTestBoldSqlParameterization.TestConditionFetchReturnsQueryWithParamCheckOn;
+const
+  // More than the adapters keep in their pool (two), so every pooled query is
+  // looked at, whichever slot the condition fetch released its query into.
+  cQueriesToTake = 3;
+var
+  Obj: TSomeClass;
+  Answer: TBoldIndirectElement;
+  Database: IBoldDatabase;
+  Queries: array[0..cQueriesToTake - 1] of IBoldQuery;
+  i: Integer;
+
+  { TakeQueries and HasParamCheckOn are routines of their own, so the
+    interface temporaries the compiler makes in them (the result of GetQuery,
+    the arguments of Supports) are released when they return. ReleaseQuery
+    frees a query the pool has no room for, and a temporary released after
+    that, at the end of the test, would touch freed memory. }
+  procedure TakeQueries;
+  var
+    j: Integer;
+  begin
+    for j := 0 to cQueriesToTake - 1 do
+      Queries[j] := Database.GetQuery;
+  end;
+
+  function HasParamCheckOn(const AQuery: IBoldQuery): Boolean;
+  var
+    Parameterized: IBoldParameterized;
+  begin
+    Result := not Supports(AQuery, IBoldParameterized, Parameterized) or Parameterized.ParamCheck;
+  end;
+
+begin
+  Obj := TSomeClass.Create(GetSystem);
+  Obj.aString := 'Issue157';
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  // #157: an OCL expression evaluated in the database goes through
+  // TBoldSystemDefaultMapper.PMFetchClassWithCondition, which switches
+  // ParamCheck off on its pooled query and released it that way. Fetches that
+  // take a query from the pool and bind their id lists as parameters
+  // (MakeIDsExactUsingTable, TBoldMemberDefaultMapper.PMFetch) then got one
+  // with ParamCheck off; FireDAC creates no parameters from the SQL then.
+  Answer := TBoldIndirectElement.Create;
+  try
+    FCapture.Clear;
+    GetSystem.EvaluateExpression('SomeClass.allInstances->select(aString = ''Issue157'')', Answer, True);
+    Assert.IsTrue(FCapture.ContainsText('SELECT'),
+      'the expression must be evaluated in the database ' +
+      '(scenario precondition - no SELECT means it ran in memory)');
+    Assert.IsTrue(Answer.Value is TBoldObjectList, 'the answer must be an object list');
+    Assert.AreEqual(1, TBoldObjectList(Answer.Value).Count, 'the select must find the one object');
+  finally
+    Answer.Free;
+  end;
+
+  Database := dmUndoRedo.BoldPersistenceHandleDB1.DataBaseInterface;
+  TakeQueries;
+  try
+    for i := 0 to cQueriesToTake - 1 do
+      Assert.IsTrue(HasParamCheckOn(Queries[i]),
+        Format('query %d from the pool must have ParamCheck on after a condition fetch', [i]));
+  finally
+    for i := 0 to cQueriesToTake - 1 do
+      Database.ReleaseQuery(Queries[i]);
+  end;
 end;
 
 { TTestBoldIdListWhereFragment }

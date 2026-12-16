@@ -1763,9 +1763,10 @@ begin
   RefetchIdList := TBoldObjectIdList.Create;
   FetchBlockSize := SystemPersistenceMapper.SQLDataBaseConfig.FetchBlockSize;
   aQuery := SystemPersistenceMapper.GetQuery;
-  // A pooled query can arrive with ParamCheck leaked false (the OCL-to-SQL
-  // path disables it without restoring). The id-list parameters require it,
-  // and FireDAC ignores ParamCheck changes made after the SQL is assigned.
+  // The id-list parameters require ParamCheck, and FireDAC ignores ParamCheck
+  // changes made after the SQL is assigned. Bold's adapters hand pooled
+  // queries out with it on since #157 (the OCL-to-SQL path switches it off);
+  // set here as well for an adapter that does not.
   if aQuery.QueryInterface(IBoldParameterized, vParameterized) = S_OK then
   begin
     vParameterized.ParamCheck := true;

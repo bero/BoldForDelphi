@@ -892,6 +892,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   blocks that hold a change it wrote. Undo brings back a never persisted object
   that a PreUpdate subscriber deleted as a new unsaved object, as it does one
   the user deleted before saving (#158)
+- A fetch with an OCL condition, which is how an expression is evaluated in the
+  database, gave its query back to the pool with `ParamCheck` off, and the pool
+  handed it out that way. Two fetches that bind their id lists as parameters,
+  `TBoldObjectDefaultMapper.MakeIDsExactUsingTable` and
+  `TBoldMemberDefaultMapper.PMFetch`, do not switch it on themselves. Zeos
+  ignores the flag; FireDAC and UniDAC act on it. The FireDAC, UniDAC and Zeos
+  adapters now switch it back on when a query returns to the pool, so every
+  query from the pool starts with it on, as a new one does (#157)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of
