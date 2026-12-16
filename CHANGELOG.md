@@ -883,6 +883,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `UpdateDatabase` read that object's locator after it had been freed. It
   worked only because the freed memory still held the old values. Object
   destruction now waits until the batch has been filtered again (#62)
+- In the same case, `UpdateDatabase` still handed a list holding the freed
+  locator to the undo handler and to PostUpdate (the `beEndUpdate` event and
+  `OnPostUpdate`). With undo on and an undo block open, it raised an access
+  violation. Both now get the batch that was saved instead of the list given to
+  `UpdateDatabaseWithList`: without the objects the update left out, and with
+  those it added to complete the batch (#158)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of

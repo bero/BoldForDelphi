@@ -11,6 +11,7 @@ interface
 
 uses
   BoldTestFramework,
+  BoldSubscription,
   BoldSystem;
 
 type
@@ -42,9 +43,18 @@ type
   TTestBoldSystemPreUpdatePersistent = class(TBoldTestCase)
   private
     fObjectToDelete: TBoldObject;
+    // The locator of the object DeletePendingObjectOnPreUpdate deleted. Only
+    // compared as a pointer: deleting a never-saved object frees its locator.
+    fDeletedLocator: TBoldObjectLocator;
+    fEndUpdateCount: Integer;
+    fEndUpdateListCount: Integer;
+    fEndUpdateListHoldsDeleted: Boolean;
     function GetSystem: TBoldSystem;
     procedure DeletePendingObjectOnPreUpdate(Sender: TObject);
     procedure DeletePendingObjectAndRaiseOnPreUpdate(Sender: TObject);
+    procedure RecordEndUpdate(Originator: TObject; OriginalEvent: TBoldEvent;
+      RequestedEvent: TBoldRequestedEvent; const Args: array of const);
+    procedure CleanUpSavedBook(ABook: TBoldObject);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -52,6 +62,8 @@ type
 
     procedure TestPreUpdateSubscriberDeletesNewObjectInBatch;
     procedure TestPreUpdateSubscriberDeletesNewObjectAndRaises;
+    procedure TestPostUpdateListLeavesOutObjectDeletedInPreUpdate;
+    procedure TestUndoPrepareUpdateLeavesOutObjectDeletedInPreUpdate;
   end;
 
   // Uses the SQLite-backed BoldTestDM: when a superclass extent is already
@@ -116,8 +128,8 @@ implementation
 uses
   SysUtils,
   BoldDefs,
-  BoldSubscription,
   BoldSystemRT,
+  BoldUndoHandler,
   BoldAttributes,
   BoldDeriver,
   dmBoldTest,
@@ -194,8 +206,39 @@ procedure TTestBoldSystemPreUpdatePersistent.DeletePendingObjectOnPreUpdate(Send
 begin
   if Assigned(fObjectToDelete) then
   begin
+    fDeletedLocator := fObjectToDelete.BoldObjectLocator;
     fObjectToDelete.Delete;
     fObjectToDelete := nil;
+  end;
+end;
+
+procedure TTestBoldSystemPreUpdatePersistent.RecordEndUpdate(Originator: TObject;
+  OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent; const Args: array of const);
+var
+  List: TBoldObjectList;
+  i: Integer;
+begin
+  if (OriginalEvent <> beEndUpdate) or (Length(Args) = 0) or (Args[0].VType <> vtObject) or
+     not (Args[0].VObject is TBoldObjectList) then
+    Exit;
+  Inc(fEndUpdateCount);
+  List := TBoldObjectList(Args[0].VObject);
+  fEndUpdateListCount := List.Count;
+  // Locators[i] reads the list's own slot and nothing behind it, so the
+  // comparison is safe even when the slot holds a freed locator.
+  for i := 0 to List.Count - 1 do
+    if List.Locators[i] = fDeletedLocator then
+      fEndUpdateListHoldsDeleted := True;
+end;
+
+procedure TTestBoldSystemPreUpdatePersistent.CleanUpSavedBook(ABook: TBoldObject);
+begin
+  if ABook.BoldObjectIsNew then
+    GetSystem.Discard
+  else
+  begin
+    ABook.Delete;
+    GetSystem.UpdateDatabase;
   end;
 end;
 
@@ -261,6 +304,76 @@ begin
       SavedBook.Delete;
       GetSystem.UpdateDatabase;
     end;
+  end;
+end;
+
+procedure TTestBoldSystemPreUpdatePersistent.TestPostUpdateListLeavesOutObjectDeletedInPreUpdate;
+var
+  SavedBook: TBook;
+  Subscriber: TBoldExtendedPassthroughSubscriber;
+begin
+  GetSystem.Discard;
+  fDeletedLocator := nil;
+  fEndUpdateCount := 0;
+  fEndUpdateListCount := -1;
+  fEndUpdateListHoldsDeleted := False;
+  SavedBook := TBook.Create(GetSystem);
+  fObjectToDelete := TBook.Create(GetSystem);
+  GetSystem.OnPreUpdate := DeletePendingObjectOnPreUpdate;
+  Subscriber := TBoldExtendedPassthroughSubscriber.CreateWithExtendedReceive(RecordEndUpdate);
+  try
+    GetSystem.AddSmallSubscription(Subscriber, [beEndUpdate], beEndUpdate);
+    // #158: UpdateDatabase filters the deleted object out of its own copy of
+    // the batch only. The list it hands to PostUpdate (the beEndUpdate event
+    // and OnPostUpdate) must not hold the deleted object either, since its
+    // locator is freed by then and a subscriber that reads the list would
+    // read freed memory.
+    GetSystem.UpdateDatabase;
+    Assert.AreEqual(1, fEndUpdateCount, 'UpdateDatabase must send beEndUpdate once');
+    Assert.IsFalse(fEndUpdateListHoldsDeleted,
+      'the list handed to PostUpdate must not hold the freed locator of the object a PreUpdate subscriber deleted');
+    Assert.AreEqual(1, fEndUpdateListCount, 'the list handed to PostUpdate must hold just the saved object');
+  finally
+    Subscriber.Free;
+    GetSystem.OnPreUpdate := nil;
+    fObjectToDelete := nil;
+    fDeletedLocator := nil;
+    CleanUpSavedBook(SavedBook);
+  end;
+end;
+
+procedure TTestBoldSystemPreUpdatePersistent.TestUndoPrepareUpdateLeavesOutObjectDeletedInPreUpdate;
+var
+  SavedBook: TBook;
+  Undo: TBoldUndoHandler;
+begin
+  GetSystem.Discard;
+  SavedBook := TBook.Create(GetSystem);
+  fObjectToDelete := TBook.Create(GetSystem);
+  Undo := GetSystem.UndoHandler as TBoldUndoHandler;
+  Undo.Enabled := True;
+  GetSystem.OnPreUpdate := DeletePendingObjectOnPreUpdate;
+  try
+    // #158: with undo on, UpdateDatabase hands its list to
+    // TBoldUndoHandler.PrepareUpdate, which reads each object of the list for
+    // each undo block. The block is made after the objects, so it holds
+    // neither of them and the loop reads every entry, also the one of the
+    // object the PreUpdate subscriber deleted. Its locator is freed by then,
+    // and reading it raised an access violation in TBoldUndoBlock.
+    // HasObjectContentsForAnyObjectInList even on a plain FPC build; heaptrc
+    // and FastMM FullDebugMode overwrite freed memory, so it can not pass by
+    // luck there.
+    Undo.SetCheckPoint('#158');
+    GetSystem.UpdateDatabase;
+    Assert.IsFalse(SavedBook.BoldDirty,
+      'surviving object must be saved when undo is on and a PreUpdate subscriber deletes a batch sibling');
+  finally
+    GetSystem.OnPreUpdate := nil;
+    fObjectToDelete := nil;
+    fDeletedLocator := nil;
+    Undo.ClearAllUndoBlocks;
+    Undo.Enabled := False;
+    CleanUpSavedBook(SavedBook);
   end;
 end;
 

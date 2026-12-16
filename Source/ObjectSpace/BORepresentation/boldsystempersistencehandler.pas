@@ -604,10 +604,13 @@ begin
               for i := 0 to ObjectsToUpdate.Count - 1 do
                 ObjectsToUpdate[i].AsIBoldObjectContents[bdepPMIn].TimeStamp := TimeStampOfLatestUpdate;
               EndUpdateForAll(ObjectsToUpdate, aTranslationList);
+              // The filtered batch, not the caller's ObjectList: that one can
+              // still hold the freed locator of a never-saved object that a
+              // PreUpdate subscriber deleted (#158).
               if Assigned(System.UndoHandler) then
-                 System.UndoHandler.PrepareUpdate(ObjectList);
+                 System.UndoHandler.PrepareUpdate(ObjectsToUpdate);
             end;
-            DoPostUpdate(ObjectList);
+            DoPostUpdate(ObjectsToUpdate);
           except
             on e: Exception do
             begin
