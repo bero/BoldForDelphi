@@ -21,15 +21,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   main thread, and none on another thread: earliest first, each at most
   once per call, so a timer that an `OnTimer` creates, enables or frees
   does not fire in the same call. An exception from `OnTimer` reaches the
-  caller there, and the timer stays scheduled. The OCL evaluator and the
-  unloader handle make their timers through the new `BoldCreateTimer`, which
-  makes none on a thread other than the main thread, and none without an
-  environment, before `BoldEnvironment` is initialized or after it is
-  finalized. An evaluator made in either case has no timer, and its `now`
-  and `today` keep the values they got when it was made; an unloader handle
-  that starts in either case does not tick. The first time it makes no timer
-  on another thread, Bold says so as debug output (`OutputDebugString` on
-  Windows, standard error elsewhere).
+  caller there, and the timer stays scheduled. The OCL evaluator, the
+  unloader handle and `TBoldDataSet` make their timers through the new
+  `BoldCreateTimer`, which makes none on a thread other than the main
+  thread, and none without an environment, before `BoldEnvironment` is
+  initialized or after it is finalized. An evaluator made in either case has
+  no timer, and its `now` and `today` keep the values they got when it was
+  made; an unloader handle that starts in either case does not tick; a
+  `TBoldDataSet` re-reads at once for each change, and on another thread it
+  leaves alone a timer it made on the main thread. The first time it makes
+  no timer on another thread, Bold says so as debug output
+  (`OutputDebugString` on Windows, standard error elsewhere).
 - `BoldEnvironmentFMX` (`Source/Common/Environment/boldenvironmentfmx.pas`,
   #136), the FireMonkey twin of `BoldEnvironmentVCL` and
   `BoldEnvironmentLCL`. An FMX program that names it in one uses clause runs
@@ -510,7 +512,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   environment instead of a VCL `TTimer`, so `BoldDataSet` no longer imports
   `ExtCtrls` or `BoldEnvironmentVCL` (#117, #136). As before, the first
   change re-reads the records at once, and the ones within the next 100 ms
-  together after that.
+  together after that. On a thread other than the main thread it has no
+  timer and re-reads at once for each change; before, it made its timer
+  there. A change that reaches it while it reads a row on that thread shows
+  with its next re-read.
   **Action needed** for these three: nothing in a VCL or LCL application. A
   console program calls `BoldEffectiveEnvironment.ProcessMessages` in its
   loop on the main thread to get their timers; without it `now` and `today`

@@ -11,6 +11,7 @@
 interface
 
 uses
+  Classes,
   DB,
   BoldTestFramework,
   BoldControlPack,
@@ -51,6 +52,12 @@ type
     function ChangeAnotherRowWhileACellIsCreated(aFollower: TBoldFollower): string;
     procedure CountRefresh(Sender: TObject; Field: TField);
     function RefreshesWhileWaiting(AMilliseconds: Integer): Integer;
+  private
+    // TestBoldSideChangesOnAnotherThreadShowAtOnce
+    FValueOnTheThread: string;
+    procedure ChangeTwiceOnAnotherThread;
+    procedure ChangeTwiceOnTheThread;
+    function RunOnAnotherThread(AMethod: TThreadMethod): string;
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -98,6 +105,15 @@ type
     procedure TestChangeOfAnotherRowWhileARowIsRead;
     procedure TestCloseWithAPendingRefresh;
     procedure TestFreeWithAPendingRefresh;
+    // Bold makes no timer on a thread other than the main thread
+    // (BoldCreateTimer, #136): a dataset used there re-reads at once for
+    // each Bold-side change, as it does when it has no timer at the end of
+    // the program
+    procedure TestBoldSideChangesOnAnotherThreadShowAtOnce;
+    // The dataset made its timer on the main thread, and is then used on
+    // another thread while the timer's interval is still running: the
+    // timer stays the main thread's, and the changes show at once
+    procedure TestAnotherThreadLeavesTheTimerOfTheMainThread;
   end;
 
   { Two TBoldDataSets on chained list handles, as a master-detail form has
@@ -277,11 +293,11 @@ implementation
 
 uses
   SysUtils,
-  Classes,
   BoldSystem,
   BoldValueSpaceInterfaces,
   BoldQueue,
   BoldEnvironment,
+  BoldCoreConsts,
   dmBoldTest,
   BoldTestModel,
   dmModel1;
@@ -299,6 +315,18 @@ type
   end;
   // Reaches the protected Destroying
   TComponentAccess = class(TComponent);
+
+  // Runs a method of a test on a thread of its own and keeps the text of its
+  // exception, for the test to assert on the main thread
+  TTestMethodThread = class(TThread)
+  private
+    FMethod: TThreadMethod;
+  protected
+    procedure Execute; override;
+  public
+    Error: string;
+    constructor Create(AMethod: TThreadMethod);
+  end;
 
   // Reads its dataset as LiveBindings reads it to fill an FMX grid
   // (TBindScopeDBEnumerator): whenever the dataset changes, every row with
@@ -366,6 +394,33 @@ procedure ProcessMessagesAWhile;
 begin
   BoldEffectiveEnvironment.ProcessMessages;
   Sleep(20);
+end;
+
+var
+  // What BoldCreateTimer reported while a test recorded it
+  gNoTimerReports: string;
+
+procedure RecordNoTimer(const Text: string);
+begin
+  gNoTimerReports := gNoTimerReports + Text + '|';
+end;
+
+{ TTestMethodThread }
+
+constructor TTestMethodThread.Create(AMethod: TThreadMethod);
+begin
+  inherited Create(True);
+  FMethod := AMethod;
+end;
+
+procedure TTestMethodThread.Execute;
+begin
+  try
+    FMethod;
+  except
+    on E: Exception do
+      Error := E.ClassName + ': ' + E.Message;
+  end;
 end;
 
 { TTestBoldDataSet }
@@ -923,6 +978,81 @@ begin
   FreeAndNil(FDataSet);
   ProcessMessagesFor(300);
   Assert.IsTrue(FDataSet = nil, 'the dataset should be gone');
+end;
+
+procedure TTestBoldDataSet.ChangeTwiceOnAnotherThread;
+begin
+  FDataSet.Open;
+  FDataSet.First;
+  ChangeTwiceOnTheThread;
+end;
+
+procedure TTestBoldDataSet.ChangeTwiceOnTheThread;
+begin
+  ChangeTwiceOnTheBoldSide(ListObject(0));
+  // No ProcessMessages: nothing may be left for a timer to show
+  FValueOnTheThread := FDataSet.FieldByName('aString').AsString;
+end;
+
+{ Runs AMethod on a thread of its own and gives the text of its exception,
+  '' when there was none. The main thread waits meanwhile, so the thread has
+  the Bold system to itself. }
+function TTestBoldDataSet.RunOnAnotherThread(AMethod: TThreadMethod): string;
+var
+  Thread: TTestMethodThread;
+begin
+  Thread := TTestMethodThread.Create(AMethod);
+  try
+    Thread.Start;
+    Thread.WaitFor;
+    Result := Thread.Error;
+  finally
+    Thread.Free;
+  end;
+end;
+
+procedure TTestBoldDataSet.TestBoldSideChangesOnAnotherThreadShowAtOnce;
+var
+  SavedReporter: procedure(const Text: string);
+  SavedReported: Boolean;
+  Error: string;
+begin
+  FValueOnTheThread := '';
+  gNoTimerReports := '';
+  SavedReporter := BoldInternalNoTimerReporter;
+  SavedReported := BoldInternalNoTimerReported;
+  BoldInternalNoTimerReporter := RecordNoTimer;
+  BoldInternalNoTimerReported := False;
+  try
+    Error := RunOnAnotherThread(ChangeTwiceOnAnotherThread);
+  finally
+    BoldInternalNoTimerReporter := SavedReporter;
+    BoldInternalNoTimerReported := SavedReported;
+  end;
+  Assert.AreEqual('', Error, 'the thread should end without an exception');
+  Assert.AreEqual('second', FValueOnTheThread, 'the second change should show at once, with no timer to wait for');
+  Assert.AreEqual(sNoTimerOffMainThread + '|', gNoTimerReports,
+    'the dataset should ask BoldCreateTimer for its timer, which makes none on this thread and says so');
+end;
+
+procedure TTestBoldDataSet.TestAnotherThreadLeavesTheTimerOfTheMainThread;
+var
+  Error: string;
+begin
+  FValueOnTheThread := '';
+  FDataSet.Open;
+  FDataSet.First;
+  // A change on the main thread makes the dataset's timer and starts its
+  // interval, which nothing ends before the thread runs
+  ListObject(0).aString := 'on the main thread';
+  TBoldQueueable.DisplayAll;
+  Error := RunOnAnotherThread(ChangeTwiceOnTheThread);
+  Assert.AreEqual('', Error, 'the thread should end without an exception');
+  Assert.AreEqual('second', FValueOnTheThread,
+    'the second change should show at once: the interval of the main thread''s timer does not hold it back');
+  // The interval ends on the main thread, with nothing left to read
+  ProcessMessagesFor(300);
+  Assert.AreEqual('second', FDataSet.FieldByName('aString').AsString, 'after the interval');
 end;
 
 { TTestBoldDataSetMasterDetail }

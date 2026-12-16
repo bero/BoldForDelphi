@@ -227,6 +227,7 @@ type
     procedure EnsureRecordPosInValidRange;
     procedure DebouncedResync;
     procedure ResyncLater;
+    function InRefreshWindow: Boolean;
     function OpenRefreshWindow: Boolean;
     procedure DebouncedResyncDue;
   protected
@@ -351,6 +352,7 @@ uses
   SysUtils,
   Math,
   BoldAttributes,
+  BoldPlatform,
   {$IFDEF FPC}
   DBConst,
   {$ELSE}
@@ -2498,44 +2500,59 @@ end;
   is over; each change starts the interval again. A timer of Bold's
   environment (#136) ends the interval on the main thread: the framework's
   TTimer in a GUI application; in a console program it comes when the
-  program calls BoldEffectiveEnvironment.ProcessMessages. }
+  program calls BoldEffectiveEnvironment.ProcessMessages. Without a timer,
+  on a thread other than the main thread or at the end of the program, each
+  change re-reads at once. }
 procedure TBoldAbstractDataSet.DebouncedResync;
 begin
-  if not fRefreshWindowOpen then
+  if InRefreshWindow then
+    fRefreshPending := True
+  else
   begin
     fRefreshPending := False;
     UpdateCursorPos;
     Resync([]);
-  end
-  else
-    fRefreshPending := True;
+  end;
   OpenRefreshWindow;
 end;
 
 { As DebouncedResync, for a caller that is in the middle of reading a record:
   never at once, always when the interval is over, which this does not start
-  again. }
+  again. Without a timer nothing re-reads for this change: the rows read
+  before keep their values until the dataset reads them again, for the next
+  change or a Refresh. A re-read now would run inside GetRecord, and TDataSet
+  has no point after the read where the dataset could do it. }
 procedure TBoldAbstractDataSet.ResyncLater;
 begin
-  if fRefreshWindowOpen then
-    fRefreshPending := True
-  else
-    fRefreshPending := OpenRefreshWindow;
+  // Without a timer the pending flag stays as it is: a refresh that the main
+  // thread's interval holds stays pending
+  if InRefreshWindow or OpenRefreshWindow then
+    fRefreshPending := True;
 end;
 
-{ Starts the interval, again when it runs. False when there is no timer:
-  a change after Bold's environments were finalized, at the end of the
-  program. }
+{ The interval runs, and this is the main thread, where the timer ends it. A
+  change on another thread does not wait for the main thread's timer. }
+function TBoldAbstractDataSet.InRefreshWindow: Boolean;
+begin
+  Result := fRefreshWindowOpen and BoldIsMainThread;
+end;
+
+{ Starts the interval, again when it runs. False when there is no timer to
+  start: on a thread other than the main thread, where Bold makes none
+  (BoldCreateTimer) and the one made on the main thread is left alone, and at
+  the end of the program, after Bold's environments were finalized. }
 function TBoldAbstractDataSet.OpenRefreshWindow: Boolean;
 begin
   if not Assigned(fRefreshTimer) then
   begin
-    if BoldEnvironmentsFinalized then
+    fRefreshTimer := BoldCreateTimer;
+    if not Assigned(fRefreshTimer) then
       Exit(False);
-    fRefreshTimer := BoldEffectiveEnvironment.CreateTimer;
     fRefreshTimer.Interval := cRefreshInterval;
     fRefreshTimer.OnTimer := DebouncedResyncDue;
-  end;
+  end
+  else if not BoldIsMainThread then
+    Exit(False);
   fRefreshTimer.Enabled := False;
   fRefreshTimer.Enabled := True;
   fRefreshWindowOpen := True;
