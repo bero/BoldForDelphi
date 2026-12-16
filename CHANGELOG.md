@@ -532,7 +532,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   It does not name `BoldEnvironmentVCL`: that would fire the timers too, but
   its `InformUser`, `AskUser` and `QueryUser` show VCL dialogs, which nobody
   can answer in a service. A Bold system's OCL evaluator is made with its
-  first OCL, on the thread that evaluates it.
+  first OCL, on the thread that evaluates it. An environment configuration
+  of an application's own that derives straight from
+  `TBoldEnvironmentConfiguration` overrides `CreateTimer`, or derives from
+  `TBoldFreestandingEnvironmentConfiguration` instead: without it the first
+  OCL evaluation raises an `EBold` that names the class and says so. Bold's
+  own environments have it.
 - `TBoldPersistenceProgressNotifier`, which shows fetch and update progress in
   VCL controls, moved from `BoldPersistenceNotifier` to the new unit
   `BoldPersistenceProgressNotifier` (`Source\Persistence\UtilsGUI`, part of

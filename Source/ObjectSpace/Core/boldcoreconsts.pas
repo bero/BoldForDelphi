@@ -542,6 +542,9 @@ const
     'OCL evaluator made there keep their values, an unloader handle there does not tick, ' +
     'and a TBoldDataSet used there re-reads at once for each change. ' +
     'Open and free Bold systems on the main thread, for example through TThread.Synchronize. Reported once';
+  sCreateTimerNotOverridden = '%s does not override CreateTimer, which the OCL evaluator, the unloader handle and ' +
+    'TBoldDataSet need for their timers (#136). Override CreateTimer, or derive the configuration from ' +
+    'TBoldFreestandingEnvironmentConfiguration, whose timers ProcessMessages fires on the main thread.';
 
 // BoldObjectSpaceExternalEvents
   sInvalidEvent = 'Invalid event: %s';

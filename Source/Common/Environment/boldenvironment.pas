@@ -344,9 +344,12 @@ begin
   raise UnsupportedError('IsFormOrDataModule');
 end;
 
+{ Since #136 Bold's own timers come from here, so a configuration of an
+  application's own that derives straight from this class must override it:
+  the error says how. }
 function TBoldEnvironmentConfiguration.CreateTimer: TBoldTimer;
 begin
-  raise UnsupportedError('CreateTimer');
+  raise EBold.CreateFmt(sCreateTimerNotOverridden, [ClassName]);
 end;
 
 procedure TBoldEnvironmentConfiguration.ProcessMessages;

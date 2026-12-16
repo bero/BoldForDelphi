@@ -39,6 +39,7 @@ type
     procedure TestSecondFrameworkRegistrationRaises;
     procedure TestFreestandingAskUserNamesEnvironmentUnit;
     procedure TestFreestandingQueryUserNamesEnvironmentUnit;
+    procedure TestCreateTimerNotOverriddenSaysWhatToDo;
     procedure TestInformUserFormatsArguments;
     procedure TestAskUserFormatsArguments;
     procedure TestQueryUserFormatsArguments;
@@ -109,6 +110,19 @@ end;
 procedure TUserDialogRecorder.InformUser(const Text: string);
 begin
   LastText := Text;
+end;
+
+type
+  // A configuration of an application's own, derived straight from the base
+  // class, that does not override CreateTimer
+  TConfigurationWithoutTimer = class(TBoldEnvironmentConfiguration)
+  protected
+    function GetName: string; override;
+  end;
+
+function TConfigurationWithoutTimer.GetName: string;
+begin
+  Result := 'WithoutTimer';
 end;
 
 const
@@ -583,6 +597,33 @@ begin
         ErrorText := E.Message;
     end;
     Assert.IsTrue(Pos('BoldEnvironmentVCL', ErrorText) > 0, 'AskUser error: ' + ErrorText);
+  finally
+    Configuration.Free;
+  end;
+end;
+
+{ Since #136 the OCL evaluator, the unloader handle and TBoldDataSet make
+  their timers through the environment, so a configuration that derives
+  straight from the base class and has no CreateTimer fails at the first OCL
+  evaluation. The error must name the class and say what to do. }
+procedure TTestBoldEnvironment.TestCreateTimerNotOverriddenSaysWhatToDo;
+var
+  Configuration: TBoldEnvironmentConfiguration;
+  ErrorText: string;
+begin
+  Configuration := TConfigurationWithoutTimer.Create;
+  try
+    ErrorText := '';
+    try
+      Configuration.CreateTimer.Free;
+    except
+      on E: EBold do
+        ErrorText := E.Message;
+    end;
+    Assert.IsTrue(Pos('TConfigurationWithoutTimer', ErrorText) > 0, 'names the class: ' + ErrorText);
+    Assert.IsTrue(Pos('override CreateTimer', ErrorText) > 0, 'says to override CreateTimer: ' + ErrorText);
+    Assert.IsTrue(Pos('TBoldFreestandingEnvironmentConfiguration', ErrorText) > 0,
+      'names the configuration to derive from instead: ' + ErrorText);
   finally
     Configuration.Free;
   end;
