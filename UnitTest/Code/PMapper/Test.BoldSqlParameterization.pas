@@ -61,6 +61,7 @@ type
     procedure TestDeleteUsesParams;
     procedure TestConditionFetchReturnsQueryWithParamCheckOn;
     procedure TestUpdateLeavesExecQueryWithParamCheckOn;
+    procedure TestNewTimeStampLeavesExecQueryWithParamCheckOn;
   end;
 
   { Fragment-level tests for the IN-list bucket padding: id lists are padded
@@ -396,6 +397,45 @@ begin
 
   Assert.IsTrue(ExecQueryHasParamCheckOn,
     'the exec query the mapper hands out after an update must have ParamCheck on');
+end;
+
+type
+  // Reaches the protected GetNewTimeStamp, which UpdateDatabase calls first
+  TBoldSystemDefaultMapperAccess = class(TBoldSystemDefaultMapper);
+
+procedure TTestBoldSqlParameterization.TestNewTimeStampLeavesExecQueryWithParamCheckOn;
+var
+  Mapper: TBoldSystemDefaultMapper;
+  TimeStampBefore: Integer;
+
+  // A routine of its own, so the interface it takes is released when it returns
+  function ExecQueryHasParamCheckOn: Boolean;
+  var
+    Query: IBoldExecQuery;
+  begin
+    Query := Mapper.GetExecQuery;
+    try
+      Result := Query.ParamCheck;
+    finally
+      Mapper.ReleaseExecQuery(Query);
+    end;
+  end;
+
+begin
+  Mapper := (GetSystem.PersistenceController as TBoldPersistenceControllerDefault).PersistenceMapper;
+  // UseTimestamp defaults to True, and the test model leaves it so
+  Assert.IsTrue(Mapper.UseTimestamp, 'precondition: the test model uses timestamps');
+  Assert.IsFalse(Assigned(Mapper.NewTimeStampEvent), 'precondition: no NewTimeStampEvent');
+  TimeStampBefore := Mapper.CurrentTimeStamp;
+
+  // #160: without a NewTimeStampEvent, GetNewTimeStamp switches ParamCheck off
+  // on the mapper's shared exec query to bump the timestamp table, and switched
+  // it on again only when it wrote the clock log
+  TBoldSystemDefaultMapperAccess(Mapper).GetNewTimeStamp;
+  Assert.AreEqual(TimeStampBefore + 1, Mapper.CurrentTimeStamp, 'precondition: GetNewTimeStamp read the next timestamp');
+
+  Assert.IsTrue(ExecQueryHasParamCheckOn,
+    'the exec query the mapper hands out after a new timestamp must have ParamCheck on');
 end;
 
 { TTestBoldIdListWhereFragment }
