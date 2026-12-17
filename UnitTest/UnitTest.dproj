@@ -263,6 +263,7 @@
         <DCCReference Include="Code\Handles\Test.BoldSortedHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldFilteredHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldOclVariables.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldOclRepository.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldSystemHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldUnloaderHandle.pas"/>
         <DCCReference Include="Code\Common\Test.BoldCollections.pas"/>

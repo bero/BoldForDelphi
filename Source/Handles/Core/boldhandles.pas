@@ -89,6 +89,8 @@ type
     destructor Destroy; override;
     procedure InstallOclDefinitionLookUp(const Value: TBoldLookUpOclDefinition);
     function RefersToComponent(Component: TBoldSubscribableComponent): Boolean; override;
+    // The lookup InstallOclDefinitionLookUp installed
+    property OclDefinitionLookUp: TBoldLookUpOclDefinition read fOnLookupOclDefinition;
     property RegionDefinitions: TBoldRegionDefinitions read GetRegionDefinitions;
     property IsSystemTypeInfoAvailable: boolean read GetIsSystemTypeInfoAvailable;
   published

@@ -77,6 +77,7 @@ uses
   Test.BoldOclExpressionCheck,
   Test.BoldOclLightWeightNodes,
   Test.BoldOclObjectTimeStamp,
+  Test.BoldOclRepository,
   Test.BoldOclVariables,
   Test.BoldOldValueHandler,
   Test.BoldPMapperLists,

@@ -159,6 +159,7 @@ uses
   Test.BoldSortedHandle in 'Code\Handles\Test.BoldSortedHandle.pas',
   Test.BoldFilteredHandle in 'Code\Handles\Test.BoldFilteredHandle.pas',
   Test.BoldOclVariables in 'Code\Handles\Test.BoldOclVariables.pas',
+  Test.BoldOclRepository in 'Code\Handles\Test.BoldOclRepository.pas',
   Test.BoldSystemHandle in 'Code\Handles\Test.BoldSystemHandle.pas',
   Test.BoldUnloaderHandle in 'Code\Handles\Test.BoldUnloaderHandle.pas',
   Test.BoldCollections in 'Code\Common\Test.BoldCollections.pas',

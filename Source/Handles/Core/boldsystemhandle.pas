@@ -58,6 +58,9 @@ type
     procedure InstallOclDefinitionLookUp(const Value: TBoldLookUpOclDefinition);
     function RefersToComponent(Component: TBoldSubscribableComponent): Boolean; override;
     procedure Discard;
+    // The lookup InstallOclDefinitionLookUp installed: an OCL repository takes
+    // it off only while it is its own (#161)
+    property OclDefinitionLookUp: TBoldLookUpOclDefinition read fOnLookupOclDefinition;
     property Persistent: Boolean read GetPersistent;
     property RegionFactory: TBoldRegionFactory read fRegionFactory;
     property PersistenceHandleDB: TBoldAbstractPersistenceHandleDB read GetPersistenceHandleDB;
@@ -92,7 +95,20 @@ const
 { TBoldSystemHandle }
 
 destructor TBoldSystemHandle.Destroy;
+var
+  Installed: TBoldLookUpOclDefinition;
 begin
+  // InstallOclDefinitionLookUp handed the lookup on to the type info handle,
+  // which can outlive this handle: take it off again while it is still this
+  // handle's. The repository it belongs to only hears that this handle goes
+  // (#161).
+  if Assigned(SystemTypeInfoHandle) and Assigned(fOnLookupOclDefinition) then
+  begin
+    Installed := SystemTypeInfoHandle.OclDefinitionLookUp;
+    if (TMethod(Installed).Code = TMethod(fOnLookupOclDefinition).Code) and
+       (TMethod(Installed).Data = TMethod(fOnLookupOclDefinition).Data) then
+      SystemTypeInfoHandle.InstallOclDefinitionLookUp(nil);
+  end;
   FreePublisher;
   FreeAndNil(fBoldSystem);
   FreeAndNil(fPersistenceHandleSubscriber);

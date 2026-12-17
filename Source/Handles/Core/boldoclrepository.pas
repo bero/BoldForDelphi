@@ -63,9 +63,9 @@ type
     function GetExpression: TBoldExpression;
     function GetVariableList: TBoldExternalVariableList;
     function GetDefinitions: TBoldOclDefinitions;
-    function QueryInterface(const IId: TGUID; out Obj): HResult; virtual; stdcall;
-    function _AddRef: Integer; stdcall;
-    function _Release: Integer; stdcall;
+    function QueryInterface({$IFDEF FPC}constref{$ELSE}const{$ENDIF} IId: TGUID; out Obj): HResult; virtual; {$IFDEF BOLD_INTF_CDECL}cdecl{$ELSE}stdcall{$ENDIF};
+    function _AddRef: Integer; {$IFDEF BOLD_INTF_CDECL}cdecl{$ELSE}stdcall{$ENDIF};
+    function _Release: Integer; {$IFDEF BOLD_INTF_CDECL}cdecl{$ELSE}stdcall{$ENDIF};
     function GetSystemTypeInfo: TBoldSystemTypeInfo;
     procedure SetName(const Value: String);
   protected
@@ -108,6 +108,8 @@ end;
 
 destructor TBoldOclRepository.Destroy;
 begin
+  // Takes the lookup off the system handle, which can outlive the repository
+  SystemHandle := nil;
   FreeAndNil(FOclDefinitions);
   inherited;
 end;
@@ -132,12 +134,21 @@ begin
 end;
 
 procedure TBoldOclRepository.SetSystemHandle(Value: TBoldSystemHandle);
+var
+  Installed: TBoldLookUpOclDefinition;
 begin
   if fSystemHandle = Value then
    exit;
-  if assigned(Value) and Assigned(fSystemHandle) then
+  // Whenever the repository lets go of a handle, nil included, the handle must
+  // stop asking it (#161), but only while it asks this repository: a handle
+  // asks one, the last attached, and one attached later keeps the handle. A
+  // handle that is being destroyed is left alone: this is its Notification,
+  // and it takes the lookup off its type info handle itself.
+  if Assigned(fSystemHandle) and not (csDestroying in fSystemHandle.ComponentState) then
   begin
-    fSystemHandle.InstallOclDefinitionLookUp(nil);
+    Installed := fSystemHandle.OclDefinitionLookUp;
+    if TMethod(Installed).Data = Pointer(Self) then
+      fSystemHandle.InstallOclDefinitionLookUp(nil);
     fSystemHandle.RemoveFreeNotification(self);
   end;
   fSystemHandle := Value;
@@ -224,7 +235,7 @@ begin
   result := nil;
 end;
 
-function TBoldOclDefinition.QueryInterface(const IId: TGUID;
+function TBoldOclDefinition.QueryInterface({$IFDEF FPC}constref{$ELSE}const{$ENDIF} IId: TGUID;
   out Obj): HResult;
 begin
   if GetInterface(IID, Obj) then

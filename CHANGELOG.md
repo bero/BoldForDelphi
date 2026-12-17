@@ -907,6 +907,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   system frees the evaluator of its type info, and the new one did not get the
   lookup. `TBoldSystemTypeInfo` now keeps it (`OnLookupOclDefinition`) and
   gives it to every evaluator it creates (#156)
+- `TBoldOclRepository` left its lookup of named OCL definitions (`%Name`) on
+  its system handle when `SystemHandle` was set to nil or the repository was
+  freed, and the handle went on asking it: a detached repository still
+  answered, and after the repository was freed, `%Name` raised an access
+  violation. The repository now takes its lookup off the handle in both cases,
+  as long as the handle still asks it: a handle asks the repository attached
+  last, and freeing an earlier one leaves that one in place. A system handle
+  that is destroyed takes the lookup off its type info handle, which can
+  outlive it. Both handles show the installed lookup in a new read-only
+  `OclDefinitionLookUp`. `BoldOclRepository` also compiles with Free Pascal
+  now; it is in no Lazarus package yet (#161)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of
