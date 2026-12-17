@@ -18,6 +18,8 @@ type
   TTestBoldPMappersDefault = class(TBoldTestCase)
   published
     procedure TestBoldMaxTimestampConstant;
+    // With an EmptyStringMarker a nullable string column became NOT NULL (#11)
+    procedure TestEmptyStringMarkerKeepsNullableStringColumn;
   end;
 
   { Regression fixture for the PMCreate error-path leak (issue #64).
@@ -45,8 +47,14 @@ uses
   SysUtils,
   Classes,
   BoldSystem,
+  BoldSystemRT,
+  BoldPMappers,
   BoldPMappersSQL,
+  BoldPMappersDefault,
+  BoldPMappersAttributeDefault,
+  BoldSQLDatabaseConfig,
   BoldTestModel,
+  jehoBoldTestDataModule,
   maan_UndoRedoBase;
 
 { TTestBoldPMappersDefault }
@@ -56,6 +64,44 @@ begin
   // Verify BoldMaxTimestamp constant is defined and usable
   // NewIdFromQuery uses this to determine if a timestamped ID should be created
   Assert.AreEqual(High(Integer), BOLDMAXTIMESTAMP, 'BoldMaxTimestamp should be MaxInt');
+end;
+
+// Oracle stores an empty string as NULL, so Bold writes EmptyStringMarker in
+// its place; a string attribute the model allows to be null must still map
+// to a nullable column. #11 reported NOT NULL (ORA-01400 on saving a null).
+procedure TTestBoldPMappersDefault.TestEmptyStringMarkerKeepsNullableStringColumn;
+var
+  DataModule: TjehodmBoldTest;
+  Config: TBoldSQLDatabaseConfig;
+  SystemMapper: TBoldSystemDefaultMapper;
+  ClassTypeInfo: TBoldClassTypeInfo;
+  MemberRTInfo: TBoldMemberRTInfo;
+  ObjectMapper: TBoldObjectPersistenceMapper;
+  Mapper: TBoldMemberSQLMapper;
+begin
+  DataModule := TjehodmBoldTest.Create(nil);
+  Config := TBoldSQLDatabaseConfig.Create;
+  SystemMapper := nil;
+  try
+    Config.EmptyStringMarker := #1;
+    Assert.IsFalse(Config.StoreEmptyStringsAsNULL, 'precondition: an empty string is stored as the marker');
+    ClassTypeInfo := DataModule.BoldSystemTypeInfoHandle1.StaticSystemTypeInfo.ClassTypeInfoByExpressionName['ClassA'];
+    MemberRTInfo := ClassTypeInfo.MemberRTInfoByExpressionName['aString'];
+    Assert.IsTrue((MemberRTInfo as TBoldAttributeRTInfo).AllowNull, 'precondition: the model allows ClassA.aString to be null');
+
+    SystemMapper := TBoldSystemDefaultMapper.CreateFromMold(DataModule.BoldModel1.MoldModel,
+      DataModule.BoldModel1.TypeNameDictionary, nil, Config, nil);
+    ObjectMapper := SystemMapper.ObjectPersistenceMappers[ClassTypeInfo.TopSortedIndex];
+    Mapper := ObjectMapper.MemberPersistenceMappers[ObjectMapper.MemberMapperIndexByMemberIndex[MemberRTInfo.Index]]
+      as TBoldMemberSQLMapper;
+    Assert.IsTrue(Mapper is TBoldPMString, 'precondition: a string mapper, got ' + Mapper.ClassName);
+    Assert.IsTrue(Mapper.AllowNull, 'the column of a nullable string attribute must allow null');
+    Assert.AreEqual('', Mapper.AllowNullAsSQL, 'the column definition must not say NOT NULL');
+  finally
+    SystemMapper.Free;
+    Config.Free;
+    DataModule.Free;
+  end;
 end;
 
 { TTestBoldPMCreateErrorPath }
