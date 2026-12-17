@@ -398,6 +398,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows no system "Bad Image" message box.
 
 ### Changed
+- `TBoldPMString.CreateFromMold` no longer sets `AllowNull` again when an
+  `EmptyStringMarker` is set. The 26.8.0 fix for #11 did nothing: the base
+  mapper already takes `AllowNull` from the model, and did before that fix,
+  so a nullable string column was nullable with a marker too. A test now
+  covers it; the ORA-01400 reported in #11 had another cause (#11)
 - BoldDraft's LCL and FMX clients share their commands (#144, part of #128):
   `TModelEditorCommands` (`Tools/ModelEditor/Core/BoldModelEditorCommands.pas`)
   does what each client's actions did in code written twice: New, Open,

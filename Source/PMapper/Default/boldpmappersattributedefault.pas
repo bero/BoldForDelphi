@@ -332,13 +332,9 @@ begin
       raise EBold.CreateFmt(sAttributeMustNotAllowNullIfEmptyStringsStoreAsNull, [
         MoldClass.Name, MoldMember.Name]);
     fAllowNull := True;
-  end
-  else if SystemPersistenceMapper.SQLDataBaseConfig.EmptyStringMarker <> '' then
-  begin
-    // When using EmptyStringMarker (e.g. for Oracle), preserve model's AllowNull setting
-    // This ensures columns with AllowNull=True are created as nullable
-    fAllowNull := ModelAllowNull;
   end;
+  // Otherwise, also with an EmptyStringMarker (Oracle), the column allows null
+  // as the model says: TBoldMemberSQLMapper.CreateFromMold took it over (#11)
 end;
 
 function TBoldPMString.GetColumnTypeAsSQL(ColumnIndex: Integer): string;
