@@ -50,8 +50,15 @@ begin
   Result := not TestZeosEngineIsPostgres;
 end;
 
+// On the connection itself: Bold's wrapper still expects its transaction (#38)
+procedure LoseTransaction(DataModule: TdmUndoRedo);
+begin
+  (DataModule.BoldPersistenceHandleDB1.DatabaseAdapter as TBoldDatabaseAdapterZeos).Connection.Rollback;
+end;
+
 initialization
   RegisterUndoRedoDMConnector(ConnectZeos, nil);
   RegisterUndoRedoSecondDatabase(OpenSecondDatabase);
+  RegisterUndoRedoLoseTransaction(LoseTransaction);
 
 end.

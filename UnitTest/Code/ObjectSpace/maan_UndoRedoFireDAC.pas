@@ -127,9 +127,16 @@ begin
   FireDACModule.FDConnection2.Open;
 end;
 
+// On the connection itself: Bold's wrapper still expects its transaction (#38)
+procedure LoseTransaction(DataModule: TdmUndoRedo);
+begin
+  UndoRedoFireDAC.FDConnection1.Rollback;
+end;
+
 initialization
   RegisterUndoRedoDMConnector(ConnectFireDAC, PrepareSystem2);
   RegisterUndoRedoSecondDatabase(OpenSecondDatabase);
+  RegisterUndoRedoLoseTransaction(LoseTransaction);
 
 finalization
   // Runs before the finalization of FireDAC and BoldTestDatabaseConfig, which

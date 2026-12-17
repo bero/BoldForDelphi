@@ -11,7 +11,7 @@
   Shared between DUnitX and FPCUnit. The guard fixture runs on dmUndoRedo
   (FireDAC under Delphi, Zeos under Free Pascal); the StartTransaction fixture
   uses a hand-written fake database, as Delphi-Mocks needs Delphi's extended
-  RTTI. }
+  RTTI. The lost-transaction fixture (#38) runs on dmUndoRedo as well. }
 
 interface
 
@@ -135,12 +135,32 @@ type
     procedure TestStartTransactionIsCommittedWhenDatabaseStartedOne;
   end;
 
+  { A transaction lost in the middle of a save (#38): a connection reset makes
+    the server roll the transaction back, and the statements after it ran one
+    by one in autocommit, so only part of the save reached the database.
+    UndoRedoLoseTransaction rolls back on the connection behind Bold's back,
+    as the server does; Zeos under Free Pascal, FireDAC under Delphi. }
+  {$IFNDEF FPC}
+  [Category('PMapper')]
+  {$ENDIF}
+  TTestBoldLostTransaction = class(TBoldTestCase)
+  private
+    function SomeClassRowCount: Integer;
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure TestSaveFailsWhenTheTransactionIsLost;
+    procedure TestMapperCommitFailsWhenTheTransactionIsLost;
+  end;
+
 implementation
 
 uses
   BoldDefs,
   BoldDefaultId,
   BoldSystem,
+  BoldLogHandler,
   BoldTestModel,
   maan_UndoRedoBase;
 
@@ -498,8 +518,128 @@ begin
   Assert.AreEqual(1, fDatabase.CommitCount, 'the mapper must commit the transaction it started');
 end;
 
+{ TTestBoldLostTransaction }
+
+type
+  // Loses the transaction when the first statement of a save is logged, that
+  // is just before the adapter checks its transaction and runs the statement
+  TLoseTransactionAtFirstStatement = class(TBoldLogHandler)
+  public
+    Database: IBoldDatabase;
+    Lost: Boolean;
+    procedure Log(const s: string; LogType: TBoldLogType = ltInfo); override;
+  end;
+
+procedure TLoseTransactionAtFirstStatement.Log(const s: string; LogType: TBoldLogType);
+begin
+  if not Lost and Database.InTransaction then
+  begin
+    Lost := True;
+    UndoRedoLoseTransaction;
+  end;
+end;
+
+procedure TTestBoldLostTransaction.SetUp;
+begin
+  inherited;
+  EnsureDM;
+  if not dmUndoRedo.BoldSystemHandle1.Active then
+    dmUndoRedo.BoldSystemHandle1.Active := True;
+end;
+
+procedure TTestBoldLostTransaction.TearDown;
+begin
+  if Assigned(dmUndoRedo) then
+  begin
+    if dmUndoRedo.BoldSystemHandle1.Active then
+    begin
+      dmUndoRedo.BoldSystemHandle1.System.Discard;
+      dmUndoRedo.BoldSystemHandle1.Active := False;
+    end;
+    FreeAndNil(dmUndoRedo);
+  end;
+  inherited;
+end;
+
+// The rows of SomeClass's table: an UPDATE that changes nothing reports the
+// rows it matched, the same on every adapter
+function TTestBoldLostTransaction.SomeClassRowCount: Integer;
+var
+  ObjectMapper: TBoldObjectSQLMapper;
+begin
+  ObjectMapper := dmUndoRedo.BoldPersistenceHandleDB1.PersistenceControllerDefault.PersistenceMapper.
+    ObjectPersistenceMappers[dmUndoRedo.BoldSystemHandle1.System.BoldSystemTypeInfo.
+    ClassTypeInfoByExpressionName['SomeClass'].TopSortedIndex] as TBoldObjectSQLMapper;
+  Result := UndoRedoExecSQL('UPDATE ' + ObjectMapper.MainTable.SQLName + ' SET BOLD_TYPE = BOLD_TYPE');
+end;
+
+procedure TTestBoldLostTransaction.TestSaveFailsWhenTheTransactionIsLost;
+var
+  Sys: TBoldSystem;
+  Hook: TLoseTransactionAtFirstStatement;
+  SavedHandler: TBoldLogHandler;
+  RowsBefore, i: Integer;
+  Lost: Boolean;
+  Raised: string;
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  RowsBefore := SomeClassRowCount;
+  for i := 1 to 3 do
+    TSomeClass.Create(Sys).aString := 'Lost' + IntToStr(i);
+  Hook := TLoseTransactionAtFirstStatement.Create;
+  Hook.Database := dmUndoRedo.BoldPersistenceHandleDB1.DataBaseInterface;
+  SavedHandler := BoldSQLLogHandler;
+  BoldSQLLogHandler := Hook;
+  Raised := '';
+  try
+    try
+      dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+    except
+      on E: Exception do
+        Raised := E.ClassName + ': ' + E.Message;
+    end;
+  finally
+    BoldSQLLogHandler := SavedHandler;
+    Lost := Hook.Lost;
+    Hook.Free;
+  end;
+  Assert.IsTrue(Lost, 'precondition: the save ran a statement inside its transaction');
+  Assert.AreEqual(RowsBefore, SomeClassRowCount,
+    'no row of the save may reach the database once its transaction is lost; raised: ' + Raised);
+  Assert.IsTrue(Pos(BOLD_DATABASE_ERROR_TRANSACTION_LOST, Raised) > 0,
+    'the save must fail on the lost transaction, before any statement runs outside it; raised: ' + Raised);
+end;
+
+procedure TTestBoldLostTransaction.TestMapperCommitFailsWhenTheTransactionIsLost;
+var
+  Mapper: TTestableSystemMapper;
+  Database: IBoldDatabase;
+  Raised: string;
+begin
+  // The mapper of the save, cast to reach its protected StartTransaction and Commit
+  Mapper := TTestableSystemMapper(dmUndoRedo.BoldPersistenceHandleDB1.PersistenceControllerDefault.PersistenceMapper);
+  Database := dmUndoRedo.BoldPersistenceHandleDB1.DataBaseInterface;
+  Assert.IsFalse(Database.InTransaction, 'precondition: no transaction is open');
+  Mapper.StartTransactionForTest;
+  Assert.IsTrue(Database.InTransaction, 'precondition: the mapper started a transaction');
+  UndoRedoLoseTransaction;
+  Raised := '';
+  try
+    Mapper.CommitForTest;
+  except
+    on E: Exception do
+      Raised := E.Message;
+  end;
+  // The adapter must take back the transaction it expected without an error
+  Database.RollBack;
+  Assert.AreEqual(Format(BOLD_DATABASE_ERROR_TRANSACTION_LOST_AT_COMMIT,
+    [dmUndoRedo.BoldPersistenceHandleDB1.PersistenceControllerDefault.PersistenceMapper.ClassName]), Raised,
+    'committing a transaction that is gone must fail, not do nothing');
+end;
+
 initialization
   BoldRegisterTest(TTestBoldPMTransactionGuards);
   BoldRegisterTest(TTestBoldSystemSQLMapperStartTransaction);
+  BoldRegisterTest(TTestBoldLostTransaction);
 
 end.

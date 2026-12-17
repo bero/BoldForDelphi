@@ -115,6 +115,13 @@ type
     returns the number of rows it changed, the same on every adapter. For tests
     that change the database behind Bold's back. }
   function UndoRedoExecSQL(const SQL: string): Integer;
+  { The connector's hook for UndoRedoLoseTransaction. }
+  procedure RegisterUndoRedoLoseTransaction(Hook: TUndoRedoDMConnector);
+  { Rolls back the open transaction of the first system's connection on the
+    connection itself, behind Bold's back, as a database server does when the
+    connection resets (#38). Bold's wrapper still expects its transaction.
+    Raises when the connector has none. }
+  procedure UndoRedoLoseTransaction;
 
 var
   dmUndoRedo: TdmUndoRedo;
@@ -130,6 +137,7 @@ var
   RegisteredConnector: TUndoRedoDMConnector = nil;
   RegisteredPrepareSystem2: TUndoRedoDMConnector = nil;
   RegisteredSecondDatabase: TUndoRedoSecondDatabase = nil;
+  RegisteredLoseTransaction: TUndoRedoDMConnector = nil;
 
 procedure RegisterUndoRedoDMConnector(Connector, PrepareSystem2: TUndoRedoDMConnector);
 begin
@@ -153,6 +161,18 @@ begin
   if not Assigned(RegisteredSecondDatabase) then
     raise Exception.Create('maan_UndoRedoBase: the database connector registers no second database');
   Result := RegisteredSecondDatabase(dmUndoRedo);
+end;
+
+procedure RegisterUndoRedoLoseTransaction(Hook: TUndoRedoDMConnector);
+begin
+  RegisteredLoseTransaction := Hook;
+end;
+
+procedure UndoRedoLoseTransaction;
+begin
+  if not Assigned(RegisteredLoseTransaction) then
+    raise Exception.Create('maan_UndoRedoBase: the database connector cannot lose a transaction');
+  RegisteredLoseTransaction(dmUndoRedo);
 end;
 
 function UndoRedoExecSQL(const SQL: string): Integer;
