@@ -36,6 +36,8 @@ type
     procedure TestAnotherConnectionSharesTheInMemoryDatabase;
     procedure TestAllTableNamesMatchesPattern;
     procedure TestInvalidSQLRaisesBoldDatabaseError;
+    // The message kept only the provider's text, not its class or code (#39)
+    procedure TestInvalidSQLErrorNamesTheProviderError;
     procedure TestBatchOfStatementsRunsEveryStatement;
     procedure TestParamValuesSurviveBoldBatchSequence;
     procedure TestClearParamsThenSameSQLRecreatesTheParams;
@@ -254,6 +256,28 @@ procedure TTestBoldZeosAdapter.TestInvalidSQLRaisesBoldDatabaseError;
 begin
   Assert.WillRaise(ExecInvalidSQL, EBoldDatabaseError, 'a Zeos error surfaces as EBoldDatabaseError');
   Assert.IsFalse(fDatabase.InTransaction, 'the read transaction of the failed statement is rolled back');
+end;
+
+procedure TTestBoldZeosAdapter.TestInvalidSQLErrorNamesTheProviderError;
+var
+  Raised: Boolean;
+begin
+  Raised := False;
+  try
+    ExecInvalidSQL;
+  except
+    on E: EBoldDatabaseError do
+    begin
+      Raised := True;
+      Assert.AreEqual('EZSQLException', E.OriginalExceptionClass, 'the provider error');
+      // 'Unknown Error: EZSQLException <code>: <provider text>'
+      Assert.AreEqual(1, Pos(Format(BOLD_DATABASE_ERROR_UNKNOWN, [E.OriginalExceptionClass + ' ']), E.Message),
+        'the message starts with the provider error class, followed by its code: ' + E.Message);
+      Assert.IsTrue(Pos(': ' + E.OriginalExceptionMessage, E.Message) > 0,
+        'the message keeps the provider text: ' + E.Message);
+    end;
+  end;
+  Assert.IsTrue(Raised, 'invalid SQL must raise EBoldDatabaseError');
 end;
 
 procedure TTestBoldZeosAdapter.TestBatchOfStatementsRunsEveryStatement;

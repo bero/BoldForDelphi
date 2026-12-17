@@ -17,6 +17,9 @@ type
     // A vendor library FireDAC cannot load was reported as "Unknown Error" (#133)
     [Test]
     procedure TestLibraryLoadFailureIsAClientLibraryError;
+    // The unknown-error message kept the text but not the class of the error (#39)
+    [Test]
+    procedure TestUnknownErrorNamesTheOriginalClass;
   end;
 
 implementation
@@ -54,6 +57,34 @@ begin
   finally
     Mapped.Free;
     LoadError.Free;
+    BoldConnection.Free;
+    FDConnection.Free;
+    Config.Free;
+  end;
+end;
+
+procedure TTestBoldFireDACInterfaces.TestUnknownErrorNamesTheOriginalClass;
+var
+  FDConnection: TFDConnection;
+  Config: TBoldSQLDataBaseConfig;
+  BoldConnection: TBoldFireDACConnection;
+  PlainError: Exception;
+  Mapped: EBoldDatabaseError;
+begin
+  Config := TBoldSQLDataBaseConfig.Create;
+  FDConnection := TFDConnection.Create(nil);
+  BoldConnection := TBoldFireDACConnection.Create(FDConnection, Config);
+  PlainError := EConvertError.Create('not a number');
+  Mapped := nil;
+  try
+    Mapped := BoldConnection.GetDatabaseError(PlainError);
+    Assert.AreEqual(EBoldDatabaseError.ClassName, Mapped.ClassName, 'an error FireDAC does not classify');
+    Assert.AreEqual(Format(BOLD_DATABASE_ERROR_UNKNOWN, ['EConvertError: not a number']), Mapped.Message,
+      'the message names the class of the original error');
+    Assert.AreEqual('EConvertError', Mapped.OriginalExceptionClass);
+  finally
+    Mapped.Free;
+    PlainError.Free;
     BoldConnection.Free;
     FDConnection.Free;
     Config.Free;
