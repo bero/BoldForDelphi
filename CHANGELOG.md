@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A CI check that every Delphi design-time package (`dclBold*.dproj`) defines
+  `NoObjectSpaceTransactions` in its Base property group, the only place TMS
+  Smart Setup reads it, and that `bold.inc` leaves it off for everything
+  else: `packages/check_package_defines.sh`, the first step of the Linux FPC
+  workflow. The 12.3 package lost the define twice (#85)
 - Timers through Bold's environment (#136):
   `TBoldEnvironmentConfiguration.CreateTimer` gives a `TBoldTimer` with the
   API of `TTimer` (`Enabled`, `Interval`, `OnTimer`, periodic, disabled after
