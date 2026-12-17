@@ -130,24 +130,15 @@ end;
 function MakeName( Name : AYaccStackElement; Offs : integer ) : AYaccStackElement;
 begin
   result := AYaccStackElement.CreateOffs( Offs );
-  {$IFDEF BOLD_UNICODE}
   Result.Name := BoldSharedStringManager.GetSharedString(Name.Lexeme.Buffer);
   if CharInSet(Result.Name[1], ['A'..'Z']) then Result.NameIsType := true;
-  {$ELSE}
-  Result.Name := BoldSharedStringManager.GetSharedString(Name.Lexeme.Buffer);
-  if Result.Name[1] in ['A'..'Z'] then Result.NameIsType := true;
-  {$ENDIF}
 end;
 
 function MakeDeclarator( VarName, VarType : AYaccStackElement; Offs : integer ) : AYaccStackElement;
 begin
   result := AYaccStackElement.CreateOffs( Offs );
   if assigned( varName ) then
-    {$IFDEF BOLD_UNICODE}
     result.Name := BoldSharedStringManager.GetSharedString(VarName.Lexeme.Buffer);
-    {$ELSE}
-    result.Name := BoldSharedStringManager.GetSharedString(VarName.Lexeme.Buffer);
-    {$ENDIF}
   if assigned( varType ) then begin
     result.DeclaratorTypeList := VarType.List;
     result.SimpleTypeSpecifierIsEnum := VarType.SimpleTypeSpecifierIsEnum;
@@ -249,23 +240,15 @@ end;
 function MakeLiteralDate(Date: AYaccStackElement; Offs: integer ) : AYaccStackElement;
 var
   node : TBoldOCLDateLiteral;
-  {$IFDEF BOLD_UNICODE}
   sDate: string;
-  {$ENDIF}
   y, m, d: integer;
 begin
   result := AYaccStackElement.CreateOffs( offs );
   node := TBoldOCLDateLiteral.create;
-  {$IFDEF BOLD_UNICODE}
   sDate := Date.lexeme.buffer;
   y := StrToInt(copy(sDate, 2, 4));
   m := StrToInt(copy(sDate, 7, 2));
   d := StrToInt(copy(sDate, 10, 2));
-  {$ELSE}
-  y := StrToInt(copy(Date.lexeme.buffer, 2, 4));
-  m := StrToInt(copy(Date.lexeme.buffer, 7, 2));
-  d := StrToInt(copy(Date.lexeme.buffer, 10, 2));
-  {$ENDIF}
   try
     Node.DateValue := EncodeDate(y, m, d);
   except
@@ -279,23 +262,15 @@ end;
 function MakeLiteralTime(Time: AYaccStackElement; Offs: integer ) : AYaccStackElement;
 var
   node : TBoldOCLTimeLiteral;
-  {$IFDEF BOLD_UNICODE}
   sTime: string;
-  {$ENDIF}
   h, m, s: integer;
 begin
   result := AYaccStackElement.CreateOffs( offs );
   node := TBoldOCLTimeLiteral.create;
-  {$IFDEF BOLD_UNICODE}
   sTime := Time.lexeme.buffer;
   h := StrToInt(copy(sTime, 2, 2));
   m := StrToInt(copy(sTime, 5, 2));
   s := StrToIntDef(copy(sTime, 8, 2), 0);
-  {$ELSE}
-  h := StrToInt(copy(Time.lexeme.buffer, 2, 2));
-  m := StrToInt(copy(Time.lexeme.buffer, 5, 2));
-  s := StrToIntDef(copy(Time.lexeme.buffer, 8, 2), 0);
-  {$ENDIF}
   try
     Node.TimeValue := EncodeTime(h, m, s, 0);
   except

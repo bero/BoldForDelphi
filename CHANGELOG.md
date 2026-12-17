@@ -600,6 +600,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   database validator) raise that error and informational messages go to the log.
 
 ### Removed
+- `BOLD_UNICODE`, which `bold.inc` defined for every supported Delphi. The OCL
+  parser (`boldoclconstructors.inc`) and the DevExpress units no longer test it
+  or `BOLD_DELPHI16_OR_LATER`; `bolddelphiver.inc` still defines the version
+  defines for applications. Under Free Pascal, which never defined
+  `BOLD_UNICODE`, the OCL parser now compiles the same code as under Delphi
+  (#21)
 - `BoldEnvironmentAllowBothUseVCL`, which needed the removed CLX environment and
   did not compile (#118)
 - The Getting Started expert (`BoldGettingStartedExpert`,

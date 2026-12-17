@@ -139,14 +139,9 @@ Illegal symbol combination
   {$DEFINE BOLD_INLINE}
 {$ENDIF}
 
-{$UNDEF BOLD_UNICODE}
-{$IFDEF BOLD_DELPHI13_OR_LATER}
-  {$DEFINE BOLD_UNICODE}
-{$ENDIF}
-
-{$IFDEF BOLD_UNICODE}
+{$IFNDEF FPC}
   {$STRINGCHECKS OFF} // http://www.micro-isv.asia/2008/10/needless-string-checks-with-ensureunicodestring/
-{$ENDIF BOLD_UNICODE}
+{$ENDIF}
 
   // Use OXML instead of MSXML for XML operations (faster and can handle larger XML)
 {.$DEFINE OXML}

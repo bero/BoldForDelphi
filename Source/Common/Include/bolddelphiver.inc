@@ -1,4 +1,7 @@
 ﻿// Determine delphi version from compiler version
+// Bold supports Delphi 11.3 and later and no longer tests BOLD_DELPHI16_OR_LATER
+// (#21); it stays, like the other defines for older versions, for the
+// applications that still test it.
 
 {$IFDEF VER140}              // Delphi 6
   {$DEFINE BOLD_DELPHI6}
