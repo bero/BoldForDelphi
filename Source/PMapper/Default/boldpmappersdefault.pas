@@ -1459,8 +1459,11 @@ begin
           raise EBoldInternal.CreateFmt(sTypeAndIDColumnMissing, [classname, aQuery.SQLText]);
 
 
-        aQuery.AssignSQL(SQL);
+        // ParamCheck before the SQL: FireDAC creates the parameters as the SQL
+        // is assigned and ignores a change made after it. The mapper's shared
+        // exec query can arrive with it off (#160).
         aQuery.ParamCheck := true;
+        aQuery.AssignSQL(SQL);
         while not OldDataQuery.Eof do
         begin
           NewId := SystemPersistenceMapper.NewIdFromQuery(OldDataQuery, NO_CLASS, TypeColumnIndex, IdColumnIndex, BOLDMAXTIMESTAMP);
@@ -1596,6 +1599,9 @@ begin
     aQuery.ClearParams;
     if BoldStringsUpdating(aQuery.SQLStrings) then
       aQuery.SQLStrings.EndUpdate;
+    // The system mapper hands this query to every user: pass it on with
+    // ParamCheck on, as a new query starts (#160)
+    aQuery.ParamCheck := true;
     SystemPersistenceMapper.ReleaseExecQuery(aQuery);
   end;
 
@@ -2702,6 +2708,8 @@ begin
       end;
     finally
       ReleaseQuery(aQuery);
+      // Shared with every user of the mapper: back to ParamCheck on (#160)
+      aExecQuery.ParamCheck := true;
       ReleaseExecQuery(aExecQuery);
     end;
   end;

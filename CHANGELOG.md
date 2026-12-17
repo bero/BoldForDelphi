@@ -910,6 +910,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   ignores the flag; FireDAC and UniDAC act on it. The FireDAC, UniDAC and Zeos
   adapters now switch it back on when a query returns to the pool, so every
   query from the pool starts with it on, as a new one does (#157)
+- The system persistence mapper gives one exec query to all its users.
+  `TBoldObjectDefaultMapper.PMUpdate`, on every update, and
+  `TBoldSystemDefaultMapper.GetNewTimeStamp`, on a save of a model with
+  timestamps that has no `NewTimeStampEvent` and writes no clock log, switched
+  its `ParamCheck` off and left it so. `PMTemporalUpdate`, the update of
+  versioned classes, assigned its SQL before switching `ParamCheck` on, a
+  change FireDAC ignores once the SQL is assigned, so on FireDAC it could get
+  no parameters for its `ParamByName` calls. `PMTemporalUpdate` now sets
+  `ParamCheck` before the SQL, as `PMDelete` does, and `PMUpdate` and
+  `GetNewTimeStamp` switch it back on before they release the query (#160)
 - Since 26.8.0, a system handle that was deactivated and activated again lost
   the lookup of named OCL definitions (`%Name`, from a `TBoldOclRepository`)
   for type-level OCL, for example `TBoldExpressionHandle.StaticBoldType`: "Can

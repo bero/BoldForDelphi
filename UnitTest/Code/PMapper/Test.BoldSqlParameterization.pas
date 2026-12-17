@@ -60,6 +60,7 @@ type
     procedure TestMultilinkFetchUsesParams;
     procedure TestDeleteUsesParams;
     procedure TestConditionFetchReturnsQueryWithParamCheckOn;
+    procedure TestUpdateLeavesExecQueryWithParamCheckOn;
   end;
 
   { Fragment-level tests for the IN-list bucket padding: id lists are padded
@@ -356,6 +357,45 @@ begin
     for i := 0 to cQueriesToTake - 1 do
       Database.ReleaseQuery(Queries[i]);
   end;
+end;
+
+procedure TTestBoldSqlParameterization.TestUpdateLeavesExecQueryWithParamCheckOn;
+var
+  Obj: TSomeClass;
+  Mapper: TBoldSystemDefaultMapper;
+
+  // A routine of its own, so the interface it takes is released when it returns
+  function ExecQueryHasParamCheckOn: Boolean;
+  var
+    Query: IBoldExecQuery;
+  begin
+    Query := Mapper.GetExecQuery;
+    try
+      Result := Query.ParamCheck;
+    finally
+      Mapper.ReleaseExecQuery(Query);
+    end;
+  end;
+
+begin
+  Obj := TSomeClass.Create(GetSystem);
+  Obj.aString := 'Issue160';
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+  Mapper := (GetSystem.PersistenceController as TBoldPersistenceControllerDefault).PersistenceMapper;
+
+  // #160: the system mapper keeps one exec query and hands it to every user.
+  // TBoldObjectDefaultMapper.PMUpdate switches its ParamCheck off and leaves
+  // it so. PMTemporalUpdate (versioned classes) gets the same query, assigns
+  // its SQL and only then switches ParamCheck on: FireDAC then creates no
+  // parameters, and its ParamByName calls fail.
+  FCapture.Clear;
+  Obj.aString := 'Issue160 updated';
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+  Assert.IsTrue(FCapture.ContainsText('UPDATE'),
+    'the save must update the object (scenario precondition - no UPDATE means PMUpdate did not run)');
+
+  Assert.IsTrue(ExecQueryHasParamCheckOn,
+    'the exec query the mapper hands out after an update must have ParamCheck on');
 end;
 
 { TTestBoldIdListWhereFragment }
