@@ -192,12 +192,18 @@ type
     procedure TestCanEvaluateInPS_IsEmpty;
     procedure TestCanEvaluateInPS_Includes;
     procedure TestCanEvaluateInPS_OclIsKindOf;
+
+    // FetchFromClassList answers a link from a current class extent only when
+    // it need not fetch an invalid candidate (#97)
+    procedure TestSingleLinkFromClassExtentLeavesInvalidCandidatesAlone;
+    procedure TestIndirectMultiLinkFromClassExtentLeavesInvalidLinksAlone;
   end;
 
 implementation
 
 uses
   TypInfo,
+  BoldDefs,
   BoldSQLDatabaseConfig;
 
 { TTestBoldLinks }
@@ -2108,6 +2114,191 @@ begin
   CTI := Sys.BoldSystemTypeInfo.ClassTypeInfoByExpressionName['SomeClass'];
   Sys.CanEvaluateInPS('self.oclIsKindOf(SomeClass)', CTI);
   Assert.Pass('OclIsKindOf OCL-to-SQL executed');
+end;
+
+// The non-embedded end of a single-single association (SomeClass.next; the
+// object stores previous) is answered from a current SomeClass extent by
+// looking for the object whose previous points here. A candidate whose
+// previous is invalid must not be fetched to find out: before #97 each was
+// fetched with a SELECT of its own and made current behind the caller's back.
+procedure TTestBoldLinks.TestSingleLinkFromClassExtentLeavesInvalidCandidatesAlone;
+var
+  Sys: TBoldSystem;
+  Extent: TBoldObjectList;
+  First, Second, Lone: TSomeClass;
+  Capture: TBatchSQLCapture;
+  SavedHandler: TBoldLogHandler;
+  i: Integer;
+
+  function Find(const Name: string): TSomeClass;
+  var
+    j: Integer;
+  begin
+    for j := 0 to Extent.Count - 1 do
+      if TSomeClass(Extent[j]).aString = Name then
+        Exit(TSomeClass(Extent[j]));
+    Result := nil;
+    Assert.Fail('no SomeClass named ' + Name);
+  end;
+
+  procedure CheckCandidatesInvalid(const When: string);
+  var
+    j: Integer;
+  begin
+    for j := 1 to 3 do
+      Assert.IsTrue(Find('Other' + IntToStr(j)).M_previous.BoldPersistenceState = bvpsInvalid,
+        When + ': Other' + IntToStr(j) + '.previous must stay invalid');
+  end;
+
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  First := TSomeClass.Create(Sys);
+  First.aString := 'First';
+  Second := TSomeClass.Create(Sys);
+  Second.aString := 'Second';
+  First.next := Second;
+  TSomeClass.Create(Sys).aString := 'Lone';
+  for i := 1 to 3 do
+    TSomeClass.Create(Sys).aString := 'Other' + IntToStr(i);
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+  Sys.Discard;
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Extent := Sys.ClassByExpressionName['SomeClass'];
+  Extent.EnsureObjects;
+  Assert.IsTrue(Extent.BoldPersistenceState = bvpsCurrent, 'precondition: the SomeClass extent is current');
+  First := Find('First');
+  Lone := Find('Lone');
+  for i := 1 to 3 do
+    Find('Other' + IntToStr(i)).M_previous.Invalidate;
+  CheckCandidatesInvalid('precondition');
+  Assert.IsTrue(Lone.M_next.BoldPersistenceState = bvpsInvalid, 'precondition: Lone.next is not fetched yet');
+  Assert.IsTrue(First.M_next.BoldPersistenceState = bvpsInvalid, 'precondition: First.next is not fetched yet');
+
+  Capture := TBatchSQLCapture.Create;
+  SavedHandler := BoldSQLLogHandler;
+  BoldSQLLogHandler := Capture;
+  try
+    // No object in memory points at Lone, but the invalid candidates might:
+    // memory cannot answer, so the one query of the DB path must
+    Lone.M_next.EnsureContentsCurrent;
+    Assert.AreEqual(1, Capture.StatementCount('SELECT'),
+      'Lone.next must be fetched with one query, not one per invalid candidate. SQL: ' + Capture.CapturedText);
+    Assert.IsNull(Lone.next, 'nothing follows Lone');
+    CheckCandidatesInvalid('after Lone.next');
+
+    // Second's current previous points at First: memory answers
+    Capture.Clear;
+    First.M_next.EnsureContentsCurrent;
+    Assert.AreEqual(0, Capture.StatementCount('SELECT'),
+      'First.next is found in memory. SQL: ' + Capture.CapturedText);
+    Second := Find('Second');
+    Assert.IsTrue(First.next = Second, 'Second follows First');
+    CheckCandidatesInvalid('after First.next');
+  finally
+    BoldSQLLogHandler := SavedHandler;
+    Capture.Free;
+  end;
+end;
+
+// Book.Topic runs through the link class topicbook. With the topicbook extent
+// current, the multilink is answered from the loaded link objects, which takes
+// both of their references. A link object whose Book reference is invalid
+// must not be fetched to find out: before #97 each was fetched with a SELECT
+// of its own and made current, although it belonged to another book.
+procedure TTestBoldLinks.TestIndirectMultiLinkFromClassExtentLeavesInvalidLinksAlone;
+var
+  Sys: TBoldSystem;
+  Books, Links: TBoldObjectList;
+  Book1, Book2: TBook;
+  OtherLinks: TBoldObjectList;
+  Capture: TBatchSQLCapture;
+  SavedHandler: TBoldLogHandler;
+  SelectCount, i: Integer;
+
+  function NewBook(const Title: string; const Topic1, Topic2: string): TBook;
+  var
+    Topic: TTopic;
+  begin
+    Result := CreateBook(Sys, nil);
+    Result.Title := Title;
+    Topic := CreateTopic(Sys, nil);
+    Topic.name := Topic1;
+    Result.Topic.Add(Topic);
+    Topic := CreateTopic(Sys, nil);
+    Topic.name := Topic2;
+    Result.Topic.Add(Topic);
+  end;
+
+  function FindBook(const Title: string): TBook;
+  var
+    j: Integer;
+  begin
+    for j := 0 to Books.Count - 1 do
+      if TBook(Books[j]).Title = Title then
+        Exit(TBook(Books[j]));
+    Result := nil;
+    Assert.Fail('no Book titled ' + Title);
+  end;
+
+  procedure CheckOtherLinksInvalid(const When: string);
+  var
+    j: Integer;
+  begin
+    for j := 0 to OtherLinks.Count - 1 do
+      Assert.IsTrue(Ttopicbook(OtherLinks[j]).M_Book.BoldPersistenceState = bvpsInvalid,
+        When + ': the Book reference of a link of Book2 must stay invalid');
+  end;
+
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  NewBook('Book1', 'T1', 'T2');
+  NewBook('Book2', 'T3', 'T4');
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+  Sys.Discard;
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Books := Sys.ClassByExpressionName['Book'];
+  Books.EnsureObjects;
+  Book1 := FindBook('Book1');
+  Book2 := FindBook('Book2');
+  Links := Sys.ClassByExpressionName['topicbook'];
+  Links.EnsureObjects;
+  Assert.IsTrue(Links.BoldPersistenceState = bvpsCurrent, 'precondition: the topicbook extent is current');
+  Assert.AreEqual(4, Links.Count, 'precondition: four link objects');
+  OtherLinks := TBoldObjectList.Create;
+  try
+    OtherLinks.DuplicateMode := bldmAllow;
+    for i := 0 to Links.Count - 1 do
+      if Ttopicbook(Links[i]).Book = Book2 then
+        OtherLinks.Add(Links[i]);
+    Assert.AreEqual(2, OtherLinks.Count, 'precondition: Book2 has two link objects');
+    for i := 0 to OtherLinks.Count - 1 do
+      Ttopicbook(OtherLinks[i]).M_Book.Invalidate;
+    CheckOtherLinksInvalid('precondition');
+    Assert.IsTrue(Book1.M_Topic.BoldPersistenceState = bvpsInvalid, 'precondition: Book1.Topic is not fetched yet');
+
+    Capture := TBatchSQLCapture.Create;
+    SavedHandler := BoldSQLLogHandler;
+    BoldSQLLogHandler := Capture;
+    try
+      Book1.M_Topic.EnsureContentsCurrent;
+      SelectCount := Capture.StatementCount('SELECT');
+      Assert.AreEqual(1, SelectCount,
+        'Book1.Topic must be fetched with one query, not one per invalid link object. SQL: ' + Capture.CapturedText);
+    finally
+      BoldSQLLogHandler := SavedHandler;
+      Capture.Free;
+    end;
+    CheckOtherLinksInvalid('after Book1.Topic');
+    Assert.AreEqual(2, Book1.Topic.Count, 'Book1 has two topics');
+  finally
+    OtherLinks.Free;
+  end;
 end;
 
 initialization
