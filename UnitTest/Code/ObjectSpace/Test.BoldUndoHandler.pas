@@ -130,6 +130,8 @@ type
 
     procedure TestRedoObjectCreation;
 
+    procedure TestUndoEmptyBlockAddsNoRedoBlock;
+
     // Tests migrated from maan_Modify
 
     procedure TestModifyPersistentAttributeCurrent;
@@ -996,6 +998,26 @@ begin
   finally
     ParentId.Free;
   end;
+end;
+
+// #86: undoing a block with no changes moves nothing to the redo list. The
+// value space DoUndoInTransaction prepared for the redo block must then be
+// freed: before the fix it was orphaned, which the leak checks catch (heaptrc
+// under Free Pascal, FastMM FullDebugMode under Delphi), not the asserts.
+procedure TTestBoldUndoHandler.TestUndoEmptyBlockAddsNoRedoBlock;
+var
+  BlockName: string;
+  RedoCount: Integer;
+begin
+  BlockName := UndoHandler.SetCheckPoint('Empty');
+  Assert.IsFalse(UndoHandler.UndoBlocks.BlockByName[BlockName].ContainsChanges,
+    'precondition: the block has no changes');
+  RedoCount := UndoHandler.RedoBlocks.Count;
+
+  UndoHandler.UndoBlock(BlockName);
+
+  Assert.IsNull(UndoHandler.UndoBlocks.BlockByName[BlockName], 'the undone block must leave the undo list');
+  Assert.AreEqual(RedoCount, UndoHandler.RedoBlocks.Count, 'a block without changes must not become a redo block');
 end;
 
 // Tests migrated from maan_Modify
