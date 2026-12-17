@@ -915,9 +915,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   as long as the handle still asks it: a handle asks the repository attached
   last, and freeing an earlier one leaves that one in place. A system handle
   that is destroyed takes the lookup off its type info handle, which can
-  outlive it. Both handles show the installed lookup in a new read-only
-  `OclDefinitionLookUp`. `BoldOclRepository` also compiles with Free Pascal
-  now; it is in no Lazarus package yet (#161)
+  outlive it. A type info handle shared by several system handles keeps the
+  lookup installed last when another of them lets go of its own. Both handles
+  show the installed lookup in a new read-only `OclDefinitionLookUp`.
+  `BoldOclRepository` also compiles with Free Pascal now; it is in no Lazarus
+  package yet (#161)
 - `TBoldXMLDocument.LoadXML` raised its parse error without the parser's reason;
   the message now ends with it. Under Free Pascal, `TBoldXMLDocument.RootXML`
   started with a line break, and `LoadXML` leaked the partly read document of

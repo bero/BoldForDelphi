@@ -11,6 +11,7 @@ uses
   BoldSystem,
   BoldSystemRT,
   BoldHandles,
+  BoldSystemHandle,
   BoldOclRepository,
   jehoBoldTestDataModule;  // For TjehodmBoldTest
 
@@ -38,6 +39,7 @@ type
     procedure TestFreedRepositoryIsNotLookedUpAfterReactivation;
     procedure TestFreeingEarlierRepositoryKeepsLaterOne;
     procedure TestTypeInfoHandleOutlivingSystemHandleDropsLookUp;
+    procedure TestSharedTypeInfoHandleKeepsOtherSystemsRepository;
   end;
 
 implementation
@@ -191,6 +193,31 @@ begin
   Assert.AreEqual(Format(sCannotFindOCLDefinitionWithoutRepository, [cDefinition]),
     TypeLevelErrorIn(TypeInfoHandle.StaticSystemTypeInfo),
     'the type info handle must no longer ask the repository of a system handle that is gone');
+end;
+
+// Several system handles can share one type info handle (one model, several
+// systems), each with its own repository. The type info handle asks the
+// repository installed last; another system handle letting go of its own
+// repository must leave that one in place.
+procedure TTestBoldOclRepository.TestSharedTypeInfoHandleKeepsOtherSystemsRepository;
+var
+  SecondHandle: TBoldSystemHandle;
+  Later: TBoldOclRepository;
+begin
+  Later := nil;
+  SecondHandle := TBoldSystemHandle.Create(nil);
+  try
+    SecondHandle.SystemTypeInfoHandle := FDataModule.BoldSystemTypeInfoHandle1;
+    Later := CreateRepository;
+    Later.SystemHandle := SecondHandle;
+    FRepository.SystemHandle := nil;
+    Assert.AreEqual('', TypeLevelErrorIn(FDataModule.BoldSystemTypeInfoHandle1.StaticSystemTypeInfo),
+      'type-level OCL through the shared type info handle must still find ' + cDefinition +
+      ' in the repository of the other system handle');
+  finally
+    Later.Free;
+    SecondHandle.Free;
+  end;
 end;
 
 initialization

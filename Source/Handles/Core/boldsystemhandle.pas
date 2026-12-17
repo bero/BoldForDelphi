@@ -356,10 +356,21 @@ begin
 end;
 
 procedure TBoldSystemHandle.InstallOclDefinitionLookUp(const Value: TBoldLookUpOclDefinition);
+var
+  Installed: TBoldLookUpOclDefinition;
 begin
-  fOnLookupOclDefinition := Value;
   if assigned(SystemTypeInfoHandle) then
-    SystemTypeInfoHandle.InstallOclDefinitionLookUp(Value);
+  begin
+    // Several system handles can share a type info handle; it asks the lookup
+    // installed last. A new lookup replaces it, but taking this handle's own
+    // lookup off must leave the one another handle installed since (#161).
+    Installed := SystemTypeInfoHandle.OclDefinitionLookUp;
+    if Assigned(Value) or
+       ((TMethod(Installed).Code = TMethod(fOnLookupOclDefinition).Code) and
+        (TMethod(Installed).Data = TMethod(fOnLookupOclDefinition).Data)) then
+      SystemTypeInfoHandle.InstallOclDefinitionLookUp(Value);
+  end;
+  fOnLookupOclDefinition := Value;
      
   if Active then
     System.Evaluator.SetLookupOclDefinition(value);
