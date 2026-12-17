@@ -39,6 +39,7 @@ type
     procedure TestAdd_IntegerPlusInteger;
     procedure TestAdd_FloatPlusFloat;
     procedure TestAdd_StringConcat;
+    procedure TestDateAndTimeLiterals;
     procedure TestSubtract;
     procedure TestMultiply;
     procedure TestDivide;
@@ -475,6 +476,29 @@ begin
   Obj := TClassA.Create(GetSystem);
   Obj.aString := 'Hello';
   Assert.AreEqual('Hello World', Obj.EvaluateExpressionAsString('self.aString + '' World'''));
+end;
+
+// The scanner's DATE and TIME tokens (#yyyy-mm-dd, #hh:mm[:ss]) become date
+// and time values in MakeLiteralDate and MakeLiteralTime (#21)
+procedure TTestBoldOclEvaluation.TestDateAndTimeLiterals;
+var
+  Answer: TBoldIndirectElement;
+begin
+  Answer := TBoldIndirectElement.Create;
+  try
+    GetSystem.EvaluateExpression('#2001-02-03', Answer);
+    Assert.IsTrue(Answer.Value is TBADate, 'a date literal must give a date');
+    Assert.AreEqual(EncodeDate(2001, 2, 3), TBADate(Answer.Value).AsDate, 'date literal');
+
+    GetSystem.EvaluateExpression('#14:25:36', Answer);
+    Assert.IsTrue(Answer.Value is TBATime, 'a time literal must give a time');
+    Assert.AreEqual(EncodeTime(14, 25, 36, 0), TBATime(Answer.Value).AsTime, 'time literal with seconds');
+
+    GetSystem.EvaluateExpression('#14:25', Answer);
+    Assert.AreEqual(EncodeTime(14, 25, 0, 0), TBATime(Answer.Value).AsTime, 'time literal without seconds');
+  finally
+    Answer.Free;
+  end;
 end;
 
 procedure TTestBoldOclEvaluation.TestSubtract;
