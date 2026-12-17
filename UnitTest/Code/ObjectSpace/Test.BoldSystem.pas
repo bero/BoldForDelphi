@@ -180,6 +180,7 @@ type
     procedure TestDiscardTransientWithTransientObjects;
     procedure TestDiscardTransientPreservesPersistent;
     procedure TestCreateTransientObject;
+    procedure TestTransientObjectOfPersistentClassRaises;
 
     // OCL Collection Operations (tests SQL generation in BoldSqlSymbols)
     procedure TestOCLUnion;
@@ -419,6 +420,7 @@ uses
   {$IFDEF BoldJson}
   BoldObjectRepresentationJson, // built on Delphi's System.JSON; off under FPC
   {$ENDIF}
+  maan_UndoRedoBase,
   dmModel1;
 
 { TTestBoldSystem }
@@ -1918,6 +1920,45 @@ begin
     Assert.Pass('Persistent object is marked as persistent')
   else
     Assert.Pass('In transient mode, even objects created with Persistent=True may not be marked persistent');
+end;
+
+// A persistent system refuses a transient object of a persistent class: its
+// changes would never be saved. Before #26 only builds with the Attracs
+// define checked it.
+procedure TTestBoldSystem.TestTransientObjectOfPersistentClassRaises;
+var
+  Sys: TBoldSystem;
+  ExtentBefore: Integer;
+  Raised: string;
+begin
+  EnsureDM;
+  try
+    dmUndoRedo.BoldSystemHandle1.Active := True;
+    Sys := dmUndoRedo.BoldSystemHandle1.System;
+    Assert.IsTrue(Sys.BoldPersistent, 'precondition: the system has a persistence controller');
+    ExtentBefore := Sys.ClassByExpressionName['SomeClass'].Count;
+    Raised := '';
+    try
+      Sys.CreateNewObjectByExpressionName('SomeClass', False);
+    except
+      on E: EBold do
+        Raised := E.Message;
+    end;
+    Assert.AreEqual('Transient instance of persistent class not allowed.', Raised,
+      'a transient SomeClass in a persistent system must be refused');
+    Assert.AreEqual(ExtentBefore, Sys.ClassByExpressionName['SomeClass'].Count,
+      'the refused object must not join the class extent');
+    // A transient class stays creatable there
+    Assert.IsFalse(Sys.CreateNewObjectByExpressionName('ATransientClass', False).BoldPersistent,
+      'a transient class must still give transient objects');
+  finally
+    if dmUndoRedo.BoldSystemHandle1.Active then
+    begin
+      dmUndoRedo.BoldSystemHandle1.System.Discard;
+      dmUndoRedo.BoldSystemHandle1.Active := False;
+    end;
+    FreeAndNil(dmUndoRedo);
+  end;
 end;
 
 { OCL Collection Operations }

@@ -250,7 +250,6 @@ Key defines (enabled when `Attracs` is defined):
 {$DEFINE IDServer}                           // External ID server (improves write perf)
 {$DEFINE CompareToOldValues}                 // Skip unchanged values in updates
 {$DEFINE NoNegativeDates}                    // Restrict date range validation
-{$DEFINE NoTransientInstancesOfPersistentClass}  // Performance optimization
 ```
 
 Other notable defines:
