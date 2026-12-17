@@ -9,6 +9,8 @@ uses
   SysUtils,
   BoldTestFramework,
   BoldElements,
+  BoldSubscription,
+  BoldSystemRT,
   BoldExpressionHandle,
   jehoBoldTestDataModule;  // For TjehodmBoldTest
 
@@ -19,14 +21,18 @@ type
   TTestBoldSystemHandle = class(TBoldTestCase)
   private
     FDataModule: TjehodmBoldTest;
+    fEvaluatorDestroyed: Boolean;
     // The lookup of named OCL definitions (%Name), as a TBoldOclRepository
     // installs it
     function LookUpOclDefinition(Name: string): string;
+    procedure EvaluatorEvent(Originator: TObject; OriginalEvent: TBoldEvent;
+      RequestedEvent: TBoldRequestedEvent);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
   published
     procedure TestOclDefinitionLookUpAfterReactivation;
+    procedure TestDestroyingTheSystemFreesTheTypeInfoEvaluator;
   end;
 
 implementation
@@ -87,6 +93,39 @@ begin
   end;
   Assert.AreSame(TypeBefore, TypeAfter,
     'the type of %' + cDefinitionName + ' must not change when the system is replaced');
+end;
+
+procedure TTestBoldSystemHandle.EvaluatorEvent(Originator: TObject; OriginalEvent: TBoldEvent;
+  RequestedEvent: TBoldRequestedEvent);
+begin
+  if OriginalEvent = beDestroying then
+    fEvaluatorDestroyed := True;
+end;
+
+// #35: the evaluator of the system type info is a publisher. A data module
+// that owns the type info handle can be freed after BoldSubscription's
+// finalization, whose leak check then reported it ("PublisherCount = 1",
+// "Leaks: TBoldOcl"). Destroying the system frees that evaluator; the type
+// info makes a new one when one is asked for (with the lookup, #156).
+procedure TTestBoldSystemHandle.TestDestroyingTheSystemFreesTheTypeInfoEvaluator;
+var
+  TypeInfo: TBoldSystemTypeInfo;
+  Subscriber: TBoldPassthroughSubscriber;
+begin
+  FDataModule.BoldSystemHandle1.Active := True;
+  TypeInfo := FDataModule.BoldSystemTypeInfoHandle1.StaticSystemTypeInfo;
+  Assert.IsTrue(FDataModule.BoldSystemHandle1.System.BoldSystemTypeInfo = TypeInfo,
+    'precondition: the system runs on the type info of the handle');
+  fEvaluatorDestroyed := False;
+  Subscriber := TBoldPassthroughSubscriber.Create(EvaluatorEvent);
+  try
+    TypeInfo.Evaluator.AddSubscription(Subscriber, beDestroying, beDestroying);
+    FDataModule.BoldSystemHandle1.Active := False;
+    Assert.IsTrue(fEvaluatorDestroyed, 'destroying the system must free the evaluator of its type info');
+    Assert.IsNotNull(TypeInfo.Evaluator, 'the type info makes a new evaluator when one is asked for');
+  finally
+    Subscriber.Free;
+  end;
 end;
 
 initialization
