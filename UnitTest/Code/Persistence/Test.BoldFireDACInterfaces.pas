@@ -20,6 +20,9 @@ type
     // The unknown-error message kept the text but not the class of the error (#39)
     [Test]
     procedure TestUnknownErrorNamesTheOriginalClass;
+    // ... and an engine error's message did not name its error code (#39)
+    [Test]
+    procedure TestEngineErrorNamesItsErrorCode;
   end;
 
 implementation
@@ -85,6 +88,37 @@ begin
   finally
     Mapped.Free;
     PlainError.Free;
+    BoldConnection.Free;
+    FDConnection.Free;
+    Config.Free;
+  end;
+end;
+
+procedure TTestBoldFireDACInterfaces.TestEngineErrorNamesItsErrorCode;
+var
+  FDConnection: TFDConnection;
+  Config: TBoldSQLDataBaseConfig;
+  BoldConnection: TBoldFireDACConnection;
+  EngineError: EFDDBEngineException;
+  Mapped: EBoldDatabaseError;
+begin
+  Config := TBoldSQLDataBaseConfig.Create;
+  FDConnection := TFDConnection.Create(nil);
+  BoldConnection := TBoldFireDACConnection.Create(FDConnection, Config);
+  // Not er_FD_AccCantLoadLibrary: GetDatabaseError maps that one to a client
+  // library error (#133). The appended error carries the engine's own code,
+  // which ErrorCode reports; the exception owns it.
+  EngineError := EFDDBEngineException.Create(er_FD_SQLiteGeneral, 'disk I/O error');
+  EngineError.AppendError(1, 42, 'disk I/O error', '', ekOther, -1, -1);
+  Mapped := nil;
+  try
+    Mapped := BoldConnection.GetDatabaseError(EngineError);
+    Assert.AreEqual(EBoldDatabaseError.ClassName, Mapped.ClassName, 'an engine error FireDAC does not classify');
+    Assert.AreEqual(Format(BOLD_DATABASE_ERROR_UNKNOWN, ['EFDDBEngineException 42: disk I/O error']), Mapped.Message,
+      'the message names the class and the error code of the engine error');
+  finally
+    Mapped.Free;
+    EngineError.Free;
     BoldConnection.Free;
     FDConnection.Free;
     Config.Free;
