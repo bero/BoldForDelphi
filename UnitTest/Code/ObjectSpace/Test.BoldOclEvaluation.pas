@@ -344,6 +344,9 @@ type
     procedure TestEvaluatorTimerTickRefreshesNowAndToday;
     procedure TestEvaluatorOnAWorkerThreadMakesNoTimer;
     procedure TestEvaluatorWithoutAnEnvironmentMakesNoTimer;
+
+    // --- OCL log ---
+    procedure TestOclLogWritesResultsWithoutEvaluatingOcl;
   end;
 
 implementation
@@ -351,6 +354,7 @@ implementation
 uses
   DateUtils,
   BoldEnvironment,
+  BoldLogHandler,
   BoldOcl,
   BoldSystemRT,
   Test.BoldEnvironment;
@@ -2761,6 +2765,72 @@ begin
     Assert.IsFalse((oEvaluator.VariableByName['now'].Value as TBADateTime).IsNull, 'now has a value');
   finally
     oEvaluator.Free;
+  end;
+end;
+
+type
+  // Keeps the lines the OCL log writes
+  TOclLogCapture = class(TBoldLogHandler)
+  public
+    Lines: TStringList;
+    procedure Log(const s: string; LogType: TBoldLogType = ltInfo); override;
+  end;
+
+procedure TOclLogCapture.Log(const s: string; LogType: TBoldLogType);
+begin
+  Lines.Add(s);
+end;
+
+// #40: BoldOCLLog wrote an object result as QuotedStr(AsString). AsString
+// evaluates the object's string representation, which is OCL, so the log
+// re-entered the evaluation it traces, without bound while derived members
+// were being derived. Objects are now logged by their DebugInfo, lists by
+// class and count, and only other values as their string.
+procedure TTestBoldOclEvaluation.TestOclLogWritesResultsWithoutEvaluatingOcl;
+var
+  Obj: TClassA;
+  Capture: TOclLogCapture;
+  SavedHandler: TBoldLogHandler;
+  Answer: TBoldIndirectElement;
+
+  // The line of the last evaluation: nested evaluations log before it
+  function LastLine: string;
+  begin
+    Assert.IsTrue(Capture.Lines.Count > 0, 'the OCL log must have written a line');
+    Result := Capture.Lines[Capture.Lines.Count - 1];
+  end;
+
+  function EndsWith(const Text, Tail: string): Boolean;
+  begin
+    Result := Copy(Text, Length(Text) - Length(Tail) + 1, MaxInt) = Tail;
+  end;
+
+begin
+  Obj := TClassA.Create(GetSystem);
+  Obj.aString := 'Issue40';
+  Answer := TBoldIndirectElement.Create;
+  Capture := TOclLogCapture.Create;
+  Capture.Lines := TStringList.Create;
+  SavedHandler := BoldOCLLogHandler;
+  BoldOCLLogHandler := Capture;
+  try
+    GetSystem.EvaluateExpression('ClassA.allInstances->first', Answer);
+    Assert.IsTrue(Answer.Value = Obj, 'precondition: the expression returns the object');
+    Assert.IsTrue(EndsWith(LastLine, '=' + Obj.DebugInfo),
+      'an object result is logged by its DebugInfo, not by evaluating its string representation: ' + LastLine);
+
+    GetSystem.EvaluateExpression('ClassA.allInstances', Answer);
+    Assert.IsTrue(EndsWith(LastLine, Format('=%s(count=1)', [Answer.Value.ClassName])),
+      'a list result is logged by class and count: ' + LastLine);
+
+    GetSystem.EvaluateExpression('ClassA.allInstances->first.aString', Answer);
+    Assert.IsTrue(EndsWith(LastLine, '=' + QuotedStr('Issue40')),
+      'any other result is logged as its quoted string: ' + LastLine);
+  finally
+    BoldOCLLogHandler := SavedHandler;
+    Capture.Lines.Free;
+    Capture.Free;
+    Answer.Free;
   end;
 end;
 
