@@ -12,7 +12,7 @@ qualified association used as a two-dimensional index, and reverse derivation.
 
 Open `Conway.dproj`. It carries Bold's source folders as relative paths
 (`..\..\..\Source\...`), so it builds from the repository as it stands. It is a
-VCL application and the project targets Win32 only.
+VCL application; the project targets Win32 and Win64.
 
 The project builds clean, at roughly 229,000 lines. The one hint that remains,
 an unused private `ActiveCount`, comes from the generated

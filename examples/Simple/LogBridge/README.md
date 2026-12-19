@@ -6,8 +6,8 @@ application already has.
 ## Running it
 
 Open `LogBridgeDemo.dproj` in Delphi and run it. It is a console program that
-uses only `BoldLogInterfaces` and `BoldLogSinks`; the project enables only the
-Win32 platform so far. It registers the built-in `TBoldFileLogSink`, writes a
+uses only `BoldLogInterfaces` and `BoldLogSinks`; the project targets Win32
+and Win64. It registers the built-in `TBoldFileLogSink`, writes a
 few messages at different levels, narrows the sink to errors and back, and
 writes everything to `LogBridgeDemo.log` in the working directory. It then
 waits for Enter.

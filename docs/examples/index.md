@@ -187,7 +187,7 @@ In `examples/Simple/GUIControls`. All are Delphi VCL programs with a `.dpr` and 
 |---------|---------------|------------|
 | [OclWorkbench](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/OclWorkbench) | An OCL console against a live system | Yes, Delphi VCL |
 | [SaveAndGenerateTest](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/SaveAndGenerateTest) | Saving a model and generating code from application code | Yes, Delphi VCL |
-| [LogBridge](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/LogBridge) | Sending Bold's log to your application's logging | Yes, Delphi console (Win32 project) |
+| [LogBridge](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/LogBridge) | Sending Bold's log to your application's logging | Yes, Delphi console |
 | [DefaultProject](https://github.com/bero/BoldForDelphi/tree/develop/examples/Repository/DefaultProject) | The minimal skeleton of a Bold application | `.dpr` |
 
 ## Larger applications
