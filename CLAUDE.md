@@ -242,19 +242,25 @@ statically with Delphi 12.
 
 ## Compiler Directives (bold.inc)
 
-The `{$DEFINE Attracs}` block at end of bold.inc enables optimizations used by Attracs. When `Attracs` is NOT defined, several features are disabled for broader compatibility.
+No build in this repository defines `Attracs`; an application can define it in its project options.
+bold.inc ends with an `{$IFNDEF Attracs}` block, so in every build and test run here that block switches
+these off, even where bold.inc defined them earlier:
 
-Key defines (enabled when `Attracs` is defined):
 ```pascal
-{$DEFINE SpanFetch}                          // Efficient batch fetching
-{$DEFINE IDServer}                           // External ID server (improves write perf)
-{$DEFINE CompareToOldValues}                 // Skip unchanged values in updates
-{$DEFINE NoNegativeDates}                    // Restrict date range validation
+{$UNDEF SpanFetch}                 // Efficient batch fetching (also commented out earlier)
+{$UNDEF CompareToOldValues}        // Skip unchanged values in updates
+{$UNDEF IDServer}                  // External ID server (improves write perf)
+{$UNDEF NoNegativeDates}           // Restrict date range validation
+{$UNDEF ConvertZeroDateToDateNil}  // Read the zero date (1899) from the database as nil
+{$DEFINE NoMayUpdate}              // No MayUpdate/MayCommit queries (defined earlier too)
 ```
+
+Code under `{$IFDEF Attracs}` or one of these defines is therefore compiled by no build here, and no
+test covers it.
 
 Other notable defines:
 ```pascal
-{$DEFINE BoldJson}           // JSON serialization support (always on)
+{$DEFINE BoldJson}           // JSON serialization support (Delphi only, not under FPC)
 {$DEFINE BOLD_NO_QUERIES}    // Turns off query mechanism (always on)
 {$DEFINE BOLD_XMLDOM}        // Delphi XML streaming on Xml.xmldom (OmniXML) instead of MSXML;
                              // set by bold.inc off Windows, define it to test it on Windows
