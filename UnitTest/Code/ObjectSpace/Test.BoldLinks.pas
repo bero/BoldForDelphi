@@ -40,6 +40,10 @@ type
     FPSClassTypeInfo: TBoldClassTypeInfo;
     procedure EvaluateIncludingSelfInPS;
     procedure EvaluateExcludingSelfInPS;
+    // Evaluates Expr from Root in memory and in the persistence layer: both
+    // must give the same objects, whose aString values, sorted, are Expected
+    procedure CheckCollectInPS(Capture: TBatchSQLCapture; Root: TBoldElement;
+      const Expr, Expected: string);
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -166,6 +170,12 @@ type
     [Category('DB')]
     {$ENDIF}
     procedure TestCollectRoleInPS_MatchesInMemory;
+    // collect where links are empty (multi-valued) or nil (single-valued):
+    // the persistence layer must drop them as the in-memory collect does (#96)
+    {$IFNDEF FPC}
+    [Category('DB')]
+    {$ENDIF}
+    procedure TestCollectRoleInPS_EmptyAndNilLinks;
     {$IFNDEF FPC}
     [Category('DB')]
     {$ENDIF}
@@ -1755,52 +1765,72 @@ begin
     '. Last failure reason: ' + LastFailureReasonText);
 end;
 
+{ Distinct ids, sorted: OCL collect yields a bag, the SQL form a set. }
+function DistinctIdsOf(const AList: TBoldObjectList): string;
+var
+  Ids: TStringList;
+  i: Integer;
+begin
+  Ids := TStringList.Create;
+  try
+    Ids.Sorted := True;
+    Ids.Duplicates := dupIgnore;
+    for i := 0 to AList.Count - 1 do
+      Ids.Add(AList[i].BoldObjectLocator.BoldObjectID.AsString);
+    result := Ids.CommaText;
+  finally
+    Ids.Free;
+  end;
+end;
+
+{ The aString values of a list of SomeClass objects, distinct and sorted }
+function DistinctNamesOf(const AList: TBoldObjectList): string;
+var
+  Names: TStringList;
+  i: Integer;
+begin
+  Names := TStringList.Create;
+  try
+    Names.Sorted := True;
+    Names.Duplicates := dupIgnore;
+    for i := 0 to AList.Count - 1 do
+      Names.Add((AList[i] as TSomeClass).aString);
+    result := Names.CommaText;
+  finally
+    Names.Free;
+  end;
+end;
+
+procedure TTestBoldLinks.CheckCollectInPS(Capture: TBatchSQLCapture; Root: TBoldElement;
+  const Expr, Expected: string);
+var
+  InMemory, InPS: TBoldIndirectElement;
+begin
+  InMemory := TBoldIndirectElement.Create;
+  InPS := TBoldIndirectElement.Create;
+  try
+    Root.EvaluateExpression(Expr, InMemory, False);
+    Capture.Clear;
+    Root.EvaluateExpression(Expr, InPS, True);
+    Assert.IsTrue(Capture.StatementCount('SELECT') > 0,
+      Expr + ': evaluating in PS must execute SQL - nothing was captured, so it did not run in the persistence layer');
+    Assert.IsTrue(InPS.Value is TBoldObjectList, Expr + ': the PS result must be an object list');
+    Assert.AreEqual(Expected, DistinctNamesOf(InMemory.Value as TBoldObjectList),
+      Expr + ': the in-memory result');
+    Assert.AreEqual(DistinctIdsOf(InMemory.Value as TBoldObjectList), DistinctIdsOf(InPS.Value as TBoldObjectList),
+      Expr + ': the PS result must equal the in-memory result. SQL: ' + Capture.CapturedText);
+  finally
+    InPS.Free;
+    InMemory.Free;
+  end;
+end;
+
 procedure TTestBoldLinks.TestCollectRoleInPS_MatchesInMemory;
 var
   Sys: TBoldSystem;
   P1, P2, C1, C2, C3: TSomeClass;
   Capture: TBatchSQLCapture;
   SavedHandler: TBoldLogHandler;
-
-  { Distinct ids, sorted: OCL collect yields a bag, the SQL form a set. }
-  function DistinctIdsOf(const AList: TBoldObjectList): string;
-  var
-    Ids: TStringList;
-    i: Integer;
-  begin
-    Ids := TStringList.Create;
-    try
-      Ids.Sorted := True;
-      Ids.Duplicates := dupIgnore;
-      for i := 0 to AList.Count - 1 do
-        Ids.Add(AList[i].BoldObjectLocator.BoldObjectID.AsString);
-      result := Ids.CommaText;
-    finally
-      Ids.Free;
-    end;
-  end;
-
-  procedure CheckSameResult(Root: TBoldElement; const Expr: string);
-  var
-    InMemory, InPS: TBoldIndirectElement;
-  begin
-    InMemory := TBoldIndirectElement.Create;
-    InPS := TBoldIndirectElement.Create;
-    try
-      Root.EvaluateExpression(Expr, InMemory, False);
-      Capture.Clear;
-      Root.EvaluateExpression(Expr, InPS, True);
-      Assert.IsTrue(Capture.StatementCount('SELECT') > 0,
-        Expr + ': evaluating in PS must execute SQL - nothing was captured, so it did not run in the persistence layer');
-      Assert.IsTrue(InPS.Value is TBoldObjectList, Expr + ': the PS result must be an object list');
-      Assert.AreEqual(DistinctIdsOf(InMemory.Value as TBoldObjectList), DistinctIdsOf(InPS.Value as TBoldObjectList),
-        Expr + ': the PS result must equal the in-memory result. SQL: ' + Capture.CapturedText);
-    finally
-      InPS.Free;
-      InMemory.Free;
-    end;
-  end;
-
 begin
   Sys := dmUndoRedo.BoldSystemHandle1.System;
   P1 := TSomeClass.Create(Sys);
@@ -1823,11 +1853,54 @@ begin
   BoldSQLLogHandler := Capture;
   try
     // single-valued role from a collection: both children point at P1
-    CheckSameResult(P1, 'self.child->collect(parent)');
+    CheckCollectInPS(Capture, P1, 'self.child->collect(parent)', 'P1');
     // the implicit form is rewritten to the same collect node
-    CheckSameResult(P1, 'self.child.parent');
+    CheckCollectInPS(Capture, P1, 'self.child.parent', 'P1');
     // multi-valued role from a collection
-    CheckSameResult(Sys, 'SomeClass.allInstances->select(aString = ''P1'')->collect(child)');
+    CheckCollectInPS(Capture, Sys, 'SomeClass.allInstances->select(aString = ''P1'')->collect(child)', 'C1,C2');
+  finally
+    BoldSQLLogHandler := SavedHandler;
+    Capture.Free;
+  end;
+end;
+
+procedure TTestBoldLinks.TestCollectRoleInPS_EmptyAndNilLinks;
+var
+  Sys: TBoldSystem;
+  P1, P2, C1, C2: TSomeClass;
+  Capture: TBatchSQLCapture;
+  SavedHandler: TBoldLogHandler;
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  // P1 has the children C1 and C2, P2 has none; P1 and P2 have no parent
+  P1 := TSomeClass.Create(Sys);
+  P1.aString := 'P1';
+  P2 := TSomeClass.Create(Sys);
+  P2.aString := 'P2';
+  C1 := TSomeClass.Create(Sys);
+  C1.aString := 'C1';
+  C1.parent := P1;
+  C2 := TSomeClass.Create(Sys);
+  C2.aString := 'C2';
+  C2.parent := P1;
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  Capture := TBatchSQLCapture.Create;
+  SavedHandler := BoldSQLLogHandler;
+  BoldSQLLogHandler := Capture;
+  try
+    // the collection the collect starts from is an empty multi-link
+    CheckCollectInPS(Capture, P2, 'self.child->collect(parent)', '');
+    // a multi-valued role that is empty for the only object, and for one of two
+    CheckCollectInPS(Capture, Sys,
+      'SomeClass.allInstances->select(aString = ''P2'')->collect(child)', '');
+    CheckCollectInPS(Capture, Sys,
+      'SomeClass.allInstances->select((aString = ''P1'') or (aString = ''P2''))->collect(child)', 'C1,C2');
+    // a single-valued role that is nil for one of two objects, and for both
+    CheckCollectInPS(Capture, Sys,
+      'SomeClass.allInstances->select((aString = ''P1'') or (aString = ''C1''))->collect(parent)', 'P1');
+    CheckCollectInPS(Capture, Sys,
+      'SomeClass.allInstances->select((aString = ''P1'') or (aString = ''P2''))->collect(parent)', '');
   finally
     BoldSQLLogHandler := SavedHandler;
     Capture.Free;
