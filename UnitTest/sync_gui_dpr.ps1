@@ -1,4 +1,5 @@
-# Bold for Delphi - keep UnitTestGUI.dpr's unit list identical to UnitTest.dpr's
+# Bold for Delphi - keep UnitTestGUI.dpr's unit list identical to UnitTest.dpr's,
+# and UnitTestGUI.dproj's unit search path identical to UnitTest.dproj's
 #
 # The console runner (UnitTest.dpr) is the source of truth for which test units
 # exist. The GUI runner (UnitTestGUI.dpr, TestInsight / DUnitX VCL logger) must
@@ -6,11 +7,13 @@
 # uses clause of UnitTestGUI.dpr from UnitTest.dpr, swapping the console-only
 # TestRunner unit for the GUI logger units and leaving out the other console-only
 # units (the FastMM4 line, TestVclExceptionReporter), and leaves the program body
-# alone. The Windows CI workflow runs it with -Check.
+# alone. Those units need the same folders, so it also copies the unit search path
+# of the Base configuration from UnitTest.dproj to UnitTestGUI.dproj; nothing else
+# in the dproj changes. The Windows CI workflow runs it with -Check.
 #
 # USAGE:
-#   .\sync_gui_dpr.ps1          # rewrite UnitTestGUI.dpr
-#   .\sync_gui_dpr.ps1 -Check   # exit 1 if UnitTestGUI.dpr is out of sync, change nothing
+#   .\sync_gui_dpr.ps1          # rewrite UnitTestGUI.dpr and UnitTestGUI.dproj where they differ
+#   .\sync_gui_dpr.ps1 -Check   # exit 1 if either is out of sync, change nothing
 
 param(
     [switch]$Check
@@ -66,15 +69,43 @@ end.
 "@
 $Gui = $Gui -replace "(?<!\r)\n", "`r`n"
 
+# The unit search path: the DCC_UnitSearchPath of the Base property group of
+# UnitTestGUI.dproj is the one of UnitTest.dproj, character for character, as the
+# order decides between units of the same name (the stub folders rely on it). The
+# configurations that add to it in UnitTest.dproj (DebugUniDAC, DebugFastMM4) have
+# no counterpart in UnitTestGUI.dproj.
+$ConsoleProj = Join-Path $ScriptDir "UnitTest.dproj"
+$GuiProj = Join-Path $ScriptDir "UnitTestGUI.dproj"
+$BaseGroup = [regex]::Escape('<PropertyGroup Condition="''$(Base)''!=''''">')
+$BaseSearchPath = "(?s)$BaseGroup(?:(?!</PropertyGroup>).)*?<DCC_UnitSearchPath>([^<]*)</DCC_UnitSearchPath>"
+$ConsoleProjText = [System.IO.File]::ReadAllText($ConsoleProj)
+$GuiProjText = [System.IO.File]::ReadAllText($GuiProj)
+$cm = [regex]::Match($ConsoleProjText, $BaseSearchPath)
+if (-not $cm.Success) { throw "no DCC_UnitSearchPath in the Base property group of $ConsoleProj" }
+$gm = [regex]::Match($GuiProjText, $BaseSearchPath)
+if (-not $gm.Success) { throw "no DCC_UnitSearchPath in the Base property group of $GuiProj" }
+$GuiPath = $gm.Groups[1]
+$NewGuiProjText = $GuiProjText.Substring(0, $GuiPath.Index) + $cm.Groups[1].Value +
+    $GuiProjText.Substring($GuiPath.Index + $GuiPath.Length)
+
 $Current = if (Test-Path $GuiDpr) { [System.IO.File]::ReadAllText($GuiDpr) } else { "" }
-if ($Current -eq $Gui) {
-    Write-Host "UnitTestGUI.dpr is in sync with UnitTest.dpr" -ForegroundColor Green
+$OutOfSync = @()
+if ($Current -ne $Gui) { $OutOfSync += "UnitTestGUI.dpr (uses clause)" }
+if ($GuiProjText -ne $NewGuiProjText) { $OutOfSync += "UnitTestGUI.dproj (unit search path)" }
+if ($OutOfSync.Count -eq 0) {
+    Write-Host "UnitTestGUI.dpr and UnitTestGUI.dproj are in sync with UnitTest.dpr and UnitTest.dproj" -ForegroundColor Green
     exit 0
 }
 if ($Check) {
-    Write-Host "UnitTestGUI.dpr is OUT OF SYNC with UnitTest.dpr - run sync_gui_dpr.ps1" -ForegroundColor Red
+    Write-Host ("OUT OF SYNC with the console runner: " + ($OutOfSync -join ", ") + " - run sync_gui_dpr.ps1") -ForegroundColor Red
     exit 1
 }
-[System.IO.File]::WriteAllText($GuiDpr, $Gui, $Utf8Bom)
-$Count = ([regex]::Matches($GuiUnits, "(?m)^\s+[A-Za-z_][\w.]*")).Count
-Write-Host "UnitTestGUI.dpr rewritten: $Count units (from UnitTest.dpr)" -ForegroundColor Green
+if ($Current -ne $Gui) {
+    [System.IO.File]::WriteAllText($GuiDpr, $Gui, $Utf8Bom)
+    $Count = ([regex]::Matches($GuiUnits, "(?m)^\s+[A-Za-z_][\w.]*")).Count
+    Write-Host "UnitTestGUI.dpr rewritten: $Count units (from UnitTest.dpr)" -ForegroundColor Green
+}
+if ($GuiProjText -ne $NewGuiProjText) {
+    [System.IO.File]::WriteAllText($GuiProj, $NewGuiProjText, $Utf8Bom)
+    Write-Host "UnitTestGUI.dproj rewritten: the unit search path of UnitTest.dproj" -ForegroundColor Green
+}

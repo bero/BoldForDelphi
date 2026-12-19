@@ -89,7 +89,9 @@ Rules that keep a test portable:
 1. Put the unit in the `Code/` folder of the area it tests.
 2. Add it to the `uses` clause of `UnitTest.dpr` and to `UnitTest.dproj`.
 3. Run `sync_gui_dpr.ps1`, which copies the unit list to `UnitTestGUI.dpr` without the console-only units
-   (`TestRunner`, `TestVclExceptionReporter`). The Windows CI workflow fails while the two lists differ.
+   (`TestRunner`, `TestVclExceptionReporter`), and the unit search path of `UnitTest.dproj` to `UnitTestGUI.dproj`.
+   A new folder goes on the search path of `UnitTest.dproj` first. The Windows CI workflow fails while the two
+   runners differ.
 4. Add it to the `uses` clause of `FPC/UnitTestFPC.lpr`. `FPC/build.sh` finds every folder under `Code/` by itself.
 
 ### Tests that need a database

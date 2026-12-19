@@ -57,8 +57,11 @@ jobs:
 
       # UnitTestGUI.dpr's uses clause is generated from UnitTest.dpr. A test unit
       # added to UnitTest.dpr only was left out of the GUI runner unnoticed (five
-      # of them by 2026-12-19). PowerShell, which the Linux container lacks.
-      - name: Check that UnitTestGUI.dpr lists the units of UnitTest.dpr (#84)
+      # of them by 2026-12-19), and the GUI project then lacked two folders those
+      # units need. Nothing here builds the GUI runner, so the script also checks
+      # that UnitTestGUI.dproj has the unit search path of UnitTest.dproj.
+      # PowerShell, which the Linux container lacks.
+      - name: Check that the GUI test runner has the units and search path of the console runner (#84)
         shell: pwsh
         run: ./UnitTest/sync_gui_dpr.ps1 -Check
 
