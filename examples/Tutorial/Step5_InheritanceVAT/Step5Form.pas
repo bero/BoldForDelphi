@@ -1,4 +1,4 @@
-{$INCLUDE bold.inc}
+﻿{$INCLUDE bold.inc}
 unit Step5Form;
 
 { ============================================================================
@@ -116,6 +116,10 @@ type
     pnlTop: TPanel;
     lblTitle: TLabel;
     lblCustomerCount: TBoldLabel;
+
+    { UPPER PART - customers on the left; VAT rates above invoices on the right }
+    pnlUpper: TPanel;
+    pnlRight: TPanel;
 
     { LEFT PANEL - All Customers (polymorphic list) }
     pnlLeft: TPanel;

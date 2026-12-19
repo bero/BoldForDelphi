@@ -14,14 +14,6 @@ object frmStep5: TfrmStep5
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   TextHeight = 15
-  object SplitterLeft: TSplitter
-    Left = 320
-    Top = 35
-    Width = 5
-    Height = 365
-    Color = clSilver
-    ParentColor = False
-  end
   object SplitterItems: TSplitter
     Left = 0
     Top = 400
@@ -47,7 +39,7 @@ object frmStep5: TfrmStep5
       Top = 8
       Width = 250
       Height = 20
-      Caption = 'Step 5: Inheritance & VAT'
+      Caption = 'Step 5: Inheritance && VAT'
       Font.Charset = DEFAULT_CHARSET
       Font.Color = 11561472
       Font.Height = -15
@@ -70,464 +62,506 @@ object frmStep5: TfrmStep5
       ParentFont = False
     end
   end
-  object pnlLeft: TPanel
+  object pnlUpper: TPanel
     Left = 0
     Top = 35
-    Width = 320
+    Width = 1000
     Height = 365
-    Align = alLeft
+    Align = alTop
     BevelOuter = bvNone
     Color = clWhite
     ParentBackground = False
     TabOrder = 1
-    DesignSize = (
-      320
-      365)
-    object lblCustomers: TLabel
-      Left = 8
-      Top = 5
-      Width = 120
-      Height = 17
-      Caption = 'All Customers'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 11561472
-      Font.Height = -13
-      Font.Name = 'Segoe UI Semibold'
-      Font.Style = []
-      ParentFont = False
-    end
-    object grdCustomers: TBoldGrid
-      Left = 8
-      Top = 25
-      Width = 304
-      Height = 270
-      AddNewAtEnd = False
-      Anchors = [akLeft, akTop, akRight, akBottom]
-      BoldAutoColumns = False
-      BoldShowConstraints = False
-      BoldHandle = lhaCustomers
-      BoldProperties.InternalDrag = False
-      Columns = <
-        item
-          BoldProperties.Expression = ''
-          Color = 15790320
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end
-        item
-          BoldProperties.Expression = 'oclType.name'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clNavy
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = [fsItalic]
-          Title.Caption = 'Type'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end
-        item
-          BoldProperties.Expression = 'name'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Caption = 'Name'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end
-        item
-          BoldProperties.Expression = 'city'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Caption = 'City'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end>
-      DefaultRowHeight = 22
-      EnableColAdjust = False
-      FixedColor = 15790320
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 4210752
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
+    object pnlLeft: TPanel
+      Left = 0
+      Top = 0
+      Width = 320
+      Height = 365
+      Align = alLeft
+      BevelOuter = bvNone
+      Color = clWhite
+      ParentBackground = False
       TabOrder = 0
-      TitleFont.Charset = DEFAULT_CHARSET
-      TitleFont.Color = 4210752
-      TitleFont.Height = -11
-      TitleFont.Name = 'Segoe UI Semibold'
-      TitleFont.Style = []
-      ColWidths = (
-        17
-        70
-        120
-        80)
+      DesignSize = (
+        320
+        365)
+      object lblCustomers: TLabel
+        Left = 8
+        Top = 5
+        Width = 120
+        Height = 17
+        Caption = 'All Customers'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 11561472
+        Font.Height = -13
+        Font.Name = 'Segoe UI Semibold'
+        Font.Style = []
+        ParentFont = False
+      end
+      object grdCustomers: TBoldGrid
+        Left = 8
+        Top = 25
+        Width = 304
+        Height = 270
+        AddNewAtEnd = False
+        Anchors = [akLeft, akTop, akRight, akBottom]
+        BoldAutoColumns = False
+        BoldShowConstraints = False
+        BoldHandle = lhaCustomers
+        BoldProperties.InternalDrag = False
+        Columns = <
+          item
+            BoldProperties.Expression = ''
+            Color = 15790320
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 4210752
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            Title.Font.Charset = DEFAULT_CHARSET
+            Title.Font.Color = clWindowText
+            Title.Font.Height = -12
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = []
+            LookUpProperties.Expression = ''
+          end
+          item
+            BoldProperties.Expression = 'oclType.asString'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = clNavy
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = [fsItalic]
+            Title.Caption = 'Type'
+            Title.Font.Charset = DEFAULT_CHARSET
+            Title.Font.Color = clWindowText
+            Title.Font.Height = -12
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = []
+            LookUpProperties.Expression = ''
+          end
+          item
+            BoldProperties.Expression = 'name'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 4210752
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            Title.Caption = 'Name'
+            Title.Font.Charset = DEFAULT_CHARSET
+            Title.Font.Color = clWindowText
+            Title.Font.Height = -12
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = []
+            LookUpProperties.Expression = ''
+          end
+          item
+            BoldProperties.Expression = 'city'
+            Font.Charset = DEFAULT_CHARSET
+            Font.Color = 4210752
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            Font.Style = []
+            Title.Caption = 'City'
+            Title.Font.Charset = DEFAULT_CHARSET
+            Title.Font.Color = clWindowText
+            Title.Font.Height = -12
+            Title.Font.Name = 'Segoe UI'
+            Title.Font.Style = []
+            LookUpProperties.Expression = ''
+          end>
+        DefaultRowHeight = 22
+        EnableColAdjust = False
+        FixedColor = 15790320
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 4210752
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 0
+        TitleFont.Charset = DEFAULT_CHARSET
+        TitleFont.Color = 4210752
+        TitleFont.Height = -11
+        TitleFont.Name = 'Segoe UI Semibold'
+        TitleFont.Style = []
+        ColWidths = (
+          17
+          70
+          120
+          80)
+      end
+      object btnNewCompany: TButton
+        Left = 8
+        Top = 303
+        Width = 95
+        Height = 25
+        Anchors = [akLeft, akBottom]
+        Caption = 'New Company'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 4210752
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 1
+        OnClick = btnNewCompanyClick
+      end
+      object btnNewPerson: TButton
+        Left = 110
+        Top = 303
+        Width = 95
+        Height = 25
+        Anchors = [akLeft, akBottom]
+        Caption = 'New Person'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 4210752
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 2
+        OnClick = btnNewPersonClick
+      end
+      object btnDeleteCustomer: TButton
+        Left = 212
+        Top = 303
+        Width = 75
+        Height = 25
+        Anchors = [akLeft, akBottom]
+        Caption = 'Delete'
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = clMaroon
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 3
+        OnClick = btnDeleteCustomerClick
+      end
     end
-    object btnNewCompany: TButton
-      Left = 8
-      Top = 303
-      Width = 95
-      Height = 25
-      Anchors = [akLeft, akBottom]
-      Caption = 'New Company'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 4210752
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
+    object SplitterLeft: TSplitter
+      Left = 320
+      Top = 0
+      Width = 5
+      Height = 365
+      Color = clSilver
+      ParentColor = False
+    end
+    object pnlRight: TPanel
+      Left = 325
+      Top = 0
+      Width = 675
+      Height = 365
+      Align = alClient
+      BevelOuter = bvNone
+      Color = clWhite
+      ParentBackground = False
       TabOrder = 1
-      OnClick = btnNewCompanyClick
-    end
-    object btnNewPerson: TButton
-      Left = 110
-      Top = 303
-      Width = 95
-      Height = 25
-      Anchors = [akLeft, akBottom]
-      Caption = 'New Person'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 4210752
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 2
-      OnClick = btnNewPersonClick
-    end
-    object btnDeleteCustomer: TButton
-      Left = 212
-      Top = 303
-      Width = 75
-      Height = 25
-      Anchors = [akLeft, akBottom]
-      Caption = 'Delete'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = clMaroon
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 3
-      OnClick = btnDeleteCustomerClick
-    end
-  end
-  object pnlVATRates: TPanel
-    Left = 325
-    Top = 35
-    Width = 675
-    Height = 160
-    Align = alNone
-    Anchors = [akLeft, akTop, akRight]
-    BevelOuter = bvNone
-    Color = clWhite
-    ParentBackground = False
-    TabOrder = 2
-    DesignSize = (
-      675
-      160)
-    object lblVATRates: TLabel
-      Left = 8
-      Top = 5
-      Width = 65
-      Height = 17
-      Caption = 'VAT Rates'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 11561472
-      Font.Height = -13
-      Font.Name = 'Segoe UI Semibold'
-      Font.Style = []
-      ParentFont = False
-    end
-    object grdVATRates: TBoldGrid
-      Left = 8
-      Top = 25
-      Width = 659
-      Height = 95
-      AddNewAtEnd = False
-      Anchors = [akLeft, akTop, akRight]
-      BoldAutoColumns = False
-      BoldShowConstraints = False
-      BoldHandle = lhaVATRates
-      BoldProperties.InternalDrag = False
-      Columns = <
-        item
-          BoldProperties.Expression = ''
-          Color = 15790320
+      object pnlVATRates: TPanel
+        Left = 0
+        Top = 0
+        Width = 675
+        Height = 160
+        Align = alTop
+        BevelOuter = bvNone
+        Color = clWhite
+        ParentBackground = False
+        TabOrder = 0
+        DesignSize = (
+          675
+          160)
+        object lblVATRates: TLabel
+          Left = 8
+          Top = 5
+          Width = 65
+          Height = 17
+          Caption = 'VAT Rates'
           Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
+          Font.Color = 11561472
+          Font.Height = -13
+          Font.Name = 'Segoe UI Semibold'
           Font.Style = []
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+          ParentFont = False
         end
-        item
-          BoldProperties.Expression = 'name'
+        object grdVATRates: TBoldGrid
+          Left = 8
+          Top = 25
+          Width = 659
+          Height = 95
+          AddNewAtEnd = False
+          Anchors = [akLeft, akTop, akRight]
+          BoldAutoColumns = False
+          BoldShowConstraints = False
+          BoldHandle = lhaVATRates
+          BoldProperties.InternalDrag = False
+          Columns = <
+            item
+              BoldProperties.Expression = ''
+              Color = 15790320
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'name'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Name'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'percentage'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Percentage'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end>
+          DefaultRowHeight = 22
+          EnableColAdjust = False
+          FixedColor = 15790320
           Font.Charset = DEFAULT_CHARSET
           Font.Color = 4210752
           Font.Height = -11
           Font.Name = 'Segoe UI'
           Font.Style = []
-          Title.Caption = 'Name'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+          ParentFont = False
+          TabOrder = 0
+          TitleFont.Charset = DEFAULT_CHARSET
+          TitleFont.Color = 4210752
+          TitleFont.Height = -11
+          TitleFont.Name = 'Segoe UI Semibold'
+          TitleFont.Style = []
+          ColWidths = (
+            17
+            200
+            80)
         end
-        item
-          BoldProperties.Expression = 'percentage'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Caption = 'Percentage'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end>
-      DefaultRowHeight = 22
-      EnableColAdjust = False
-      FixedColor = 15790320
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 4210752
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 0
-      TitleFont.Charset = DEFAULT_CHARSET
-      TitleFont.Color = 4210752
-      TitleFont.Height = -11
-      TitleFont.Name = 'Segoe UI Semibold'
-      TitleFont.Style = []
-      ColWidths = (
-        17
-        200
-        80)
-    end
-    object bnVATRates: TBoldNavigator
-      Left = 8
-      Top = 128
-      Width = 162
-      Height = 25
-      BoldHandle = lhaVATRates
-      TabOrder = 1
-      ImageIndices.nbFirst = -1
-      ImageIndices.nbPrior = -1
-      ImageIndices.nbNext = -1
-      ImageIndices.nbLast = -1
-      ImageIndices.nbInsert = -1
-      ImageIndices.nbDelete = -1
-      ImageIndices.nbMoveUp = -1
-      ImageIndices.nbMoveDown = -1
-      DeleteQuestion = 'Delete VAT rate?'
-      UnlinkQuestion = 'Unlink "%1:s" from "%2:s"?'
-      RemoveQuestion = 'Remove "%1:s" from the list?'
-    end
-  end
-  object SplitterMiddle: TSplitter
-    Left = 325
-    Top = 195
-    Width = 675
-    Height = 5
-    Cursor = crVSplit
-    Align = alNone
-    Anchors = [akLeft, akTop, akRight]
-    Color = clSilver
-    ParentColor = False
-  end
-  object pnlInvoices: TPanel
-    Left = 325
-    Top = 200
-    Width = 675
-    Height = 200
-    Align = alNone
-    Anchors = [akLeft, akTop, akRight, akBottom]
-    BevelOuter = bvNone
-    Color = clWhite
-    ParentBackground = False
-    TabOrder = 3
-    DesignSize = (
-      675
-      200)
-    object lblInvoices: TLabel
-      Left = 8
-      Top = 5
-      Width = 145
-      Height = 17
-      Caption = 'Invoices for Customer'
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 11561472
-      Font.Height = -13
-      Font.Name = 'Segoe UI Semibold'
-      Font.Style = []
-      ParentFont = False
-    end
-    object grdInvoices: TBoldGrid
-      Left = 8
-      Top = 25
-      Width = 659
-      Height = 130
-      AddNewAtEnd = False
-      Anchors = [akLeft, akTop, akRight, akBottom]
-      BoldAutoColumns = False
-      BoldShowConstraints = False
-      BoldHandle = lhaInvoices
-      BoldProperties.InternalDrag = False
-      Columns = <
-        item
-          BoldProperties.Expression = ''
-          Color = 15790320
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+        object bnVATRates: TBoldNavigator
+          Left = 8
+          Top = 128
+          Width = 162
+          Height = 25
+          BoldHandle = lhaVATRates
+          TabOrder = 1
+          ImageIndices.nbFirst = -1
+          ImageIndices.nbPrior = -1
+          ImageIndices.nbNext = -1
+          ImageIndices.nbLast = -1
+          ImageIndices.nbInsert = -1
+          ImageIndices.nbDelete = -1
+          ImageIndices.nbMoveUp = -1
+          ImageIndices.nbMoveDown = -1
+          DeleteQuestion = 'Delete VAT rate?'
+          UnlinkQuestion = 'Unlink "%1:s" from "%2:s"?'
+          RemoveQuestion = 'Remove "%1:s" from the list?'
         end
-        item
-          BoldProperties.Expression = 'invoiceNumber'
+      end
+      object SplitterMiddle: TSplitter
+        Left = 0
+        Top = 160
+        Width = 675
+        Height = 5
+        Cursor = crVSplit
+        Align = alTop
+        Color = clSilver
+        ParentColor = False
+      end
+      object pnlInvoices: TPanel
+        Left = 0
+        Top = 165
+        Width = 675
+        Height = 200
+        Align = alClient
+        BevelOuter = bvNone
+        Color = clWhite
+        ParentBackground = False
+        TabOrder = 1
+        DesignSize = (
+          675
+          200)
+        object lblInvoices: TLabel
+          Left = 8
+          Top = 5
+          Width = 145
+          Height = 17
+          Caption = 'Invoices for Customer'
           Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
+          Font.Color = 11561472
+          Font.Height = -13
+          Font.Name = 'Segoe UI Semibold'
           Font.Style = []
-          Title.Caption = 'Invoice #'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+          ParentFont = False
         end
-        item
-          BoldProperties.Expression = 'invoiceDate'
+        object grdInvoices: TBoldGrid
+          Left = 8
+          Top = 25
+          Width = 659
+          Height = 130
+          AddNewAtEnd = False
+          Anchors = [akLeft, akTop, akRight, akBottom]
+          BoldAutoColumns = False
+          BoldShowConstraints = False
+          BoldHandle = lhaInvoices
+          BoldProperties.InternalDrag = False
+          Columns = <
+            item
+              BoldProperties.Expression = ''
+              Color = 15790320
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'invoiceNumber'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Invoice #'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'invoiceDate'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Date'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'dueDate'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Due Date'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'isPaid'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Paid'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end
+            item
+              BoldProperties.Expression = 'totalAmount'
+              Font.Charset = DEFAULT_CHARSET
+              Font.Color = 4210752
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = []
+              Title.Caption = 'Total'
+              Title.Font.Charset = DEFAULT_CHARSET
+              Title.Font.Color = clWindowText
+              Title.Font.Height = -12
+              Title.Font.Name = 'Segoe UI'
+              Title.Font.Style = []
+              LookUpProperties.Expression = ''
+            end>
+          DefaultRowHeight = 22
+          EnableColAdjust = False
+          FixedColor = 15790320
           Font.Charset = DEFAULT_CHARSET
           Font.Color = 4210752
           Font.Height = -11
           Font.Name = 'Segoe UI'
           Font.Style = []
-          Title.Caption = 'Date'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+          ParentFont = False
+          TabOrder = 0
+          TitleFont.Charset = DEFAULT_CHARSET
+          TitleFont.Color = 4210752
+          TitleFont.Height = -11
+          TitleFont.Name = 'Segoe UI Semibold'
+          TitleFont.Style = []
+          ColWidths = (
+            17
+            80
+            90
+            50
+            90)
         end
-        item
-          BoldProperties.Expression = 'isPaid'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Caption = 'Paid'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
+        object bnInvoices: TBoldNavigator
+          Left = 8
+          Top = 163
+          Width = 162
+          Height = 25
+          Anchors = [akLeft, akBottom]
+          BoldHandle = lhaInvoices
+          TabOrder = 1
+          ImageIndices.nbFirst = -1
+          ImageIndices.nbPrior = -1
+          ImageIndices.nbNext = -1
+          ImageIndices.nbLast = -1
+          ImageIndices.nbInsert = -1
+          ImageIndices.nbDelete = -1
+          ImageIndices.nbMoveUp = -1
+          ImageIndices.nbMoveDown = -1
+          DeleteQuestion = 'Delete invoice?'
+          UnlinkQuestion = 'Unlink "%1:s" from "%2:s"?'
+          RemoveQuestion = 'Remove "%1:s" from the list?'
         end
-        item
-          BoldProperties.Expression = 'totalAmount'
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = 4210752
-          Font.Height = -11
-          Font.Name = 'Segoe UI'
-          Font.Style = []
-          Title.Caption = 'Total'
-          Title.Font.Charset = DEFAULT_CHARSET
-          Title.Font.Color = clWindowText
-          Title.Font.Height = -12
-          Title.Font.Name = 'Segoe UI'
-          Title.Font.Style = []
-          LookUpProperties.Expression = ''
-        end>
-      DefaultRowHeight = 22
-      EnableColAdjust = False
-      FixedColor = 15790320
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 4210752
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-      TabOrder = 0
-      TitleFont.Charset = DEFAULT_CHARSET
-      TitleFont.Color = 4210752
-      TitleFont.Height = -11
-      TitleFont.Name = 'Segoe UI Semibold'
-      TitleFont.Style = []
-      ColWidths = (
-        17
-        80
-        90
-        50
-        90)
-    end
-    object bnInvoices: TBoldNavigator
-      Left = 8
-      Top = 163
-      Width = 162
-      Height = 25
-      Anchors = [akLeft, akBottom]
-      BoldHandle = lhaInvoices
-      TabOrder = 1
-      ImageIndices.nbFirst = -1
-      ImageIndices.nbPrior = -1
-      ImageIndices.nbNext = -1
-      ImageIndices.nbLast = -1
-      ImageIndices.nbInsert = -1
-      ImageIndices.nbDelete = -1
-      ImageIndices.nbMoveUp = -1
-      ImageIndices.nbMoveDown = -1
-      DeleteQuestion = 'Delete invoice?'
-      UnlinkQuestion = 'Unlink "%1:s" from "%2:s"?'
-      RemoveQuestion = 'Remove "%1:s" from the list?'
+      end
     end
   end
   object pnlItems: TPanel
@@ -539,7 +573,7 @@ object frmStep5: TfrmStep5
     BevelOuter = bvNone
     Color = clWhite
     ParentBackground = False
-    TabOrder = 4
+    TabOrder = 2
     DesignSize = (
       1000
       200)
@@ -727,7 +761,7 @@ object frmStep5: TfrmStep5
     BevelOuter = bvNone
     Color = clWhitesmoke
     ParentBackground = False
-    TabOrder = 5
+    TabOrder = 3
     object lblStatus: TLabel
       Left = 240
       Top = 22

@@ -253,6 +253,7 @@ On the first run the database is empty. A suggested order:
 
 3. **Create invoices and items**:
    - Select a customer and click **Insert** in the Invoices navigator.
+   - Type an Invoice #, a Date and a Due Date. The database does not accept an invoice without a due date.
    - Select the invoice and click **Insert** in the Items navigator.
    - Type a Description, a Quantity and a Unit Price.
    - Pick a VAT rate from the drop-down list.
@@ -315,7 +316,7 @@ all customers through `lhaCustomers`.
 | `Customer.allInstances` | All customers (both classes) |
 | `Company.allInstances` | Only companies |
 | `PrivatePerson.allInstances` | Only private persons |
-| `oclType.name` | The class name as a string ("Company" or "PrivatePerson") |
+| `oclType.asString` | The class name as a string ("Company" or "PrivatePerson") |
 | `oclIsTypeOf(Company)` | True if the class is exactly Company |
 | `oclIsKindOf(Customer)` | True if the class is Customer or a subclass of it |
 | `oclAsType(Company).vatNumber` | Cast to Company, then read VATNumber |
