@@ -30,6 +30,7 @@ uses
   Test.BoldCondition,
   Test.BoldContainers,
   Test.BoldDataSet,
+  Test.BoldDerivedHandle,
   Test.BoldGridCore,
   Test.BoldNavigatorCore,
   Test.BoldDbCopy,
