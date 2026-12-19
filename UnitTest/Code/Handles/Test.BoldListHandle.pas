@@ -64,6 +64,10 @@ type
     procedure TestMutableListWithAFilterIsTheListBeforeIt;
     procedure TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
 
+    // ObjectList and MutableObjectList are nil when the list holds values
+    // that are not objects (#17)
+    procedure TestObjectListsOfAListOfAttributesAreNil;
+
     // Assigning the same comparer again sorts again; the same filter again
     // filters again, so that a filter whose condition changed can be applied
     // (#140: the column filters of the Bold grids)
@@ -330,6 +334,8 @@ begin
     Assert.IsTrue(GetListHandle.MutableList = ClassAExtent,
       'MutableList is the extent of ClassA, the list of the expression');
     Assert.IsTrue(GetListHandle.MutableList.CanCreateNew, 'and a new object can be added to it');
+    Assert.IsTrue(GetListHandle.MutableObjectList = ClassAExtent,
+      'MutableObjectList is the same list, as an object list');
   finally
     GetListHandle.BoldComparer := nil;
     GetListHandle.BoldFilter := nil;
@@ -356,6 +362,18 @@ end;
 procedure TTestBoldListHandle.TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
 begin
   CheckMutableList(True, True);
+end;
+
+procedure TTestBoldListHandle.TestObjectListsOfAListOfAttributesAreNil;
+begin
+  TClassA.Create(GetSystem).aString := 'one';
+  TClassA.Create(GetSystem).aString := 'two';
+  GetListHandle.Expression := 'ClassA.allInstances.aString';
+  Assert.IsNotNull(GetListHandle.List, 'the handle has a list');
+  Assert.AreEqual(2, GetListHandle.Count, 'of the two strings');
+  Assert.IsFalse(GetListHandle.List is TBoldObjectList, 'which holds no objects');
+  Assert.IsNull(GetListHandle.ObjectList, 'so ObjectList is nil');
+  Assert.IsNull(GetListHandle.MutableObjectList, 'and so is MutableObjectList');
 end;
 
 procedure TTestBoldListHandle.TestAssigningTheSameFilterAgainFiltersAgain;
