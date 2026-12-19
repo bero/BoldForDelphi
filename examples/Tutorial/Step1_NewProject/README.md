@@ -115,9 +115,8 @@ you get stuck.
 
 ### 1. Create the project and the data module
 
-1. Start from an empty VCL application. The step folder has one, `Step1User.dproj`; `Step_1.groupproj` opens it
-   together with the finished `Step1.dproj`. You can also create your own with **File > New > Windows VCL
-   Application**.
+1. Start from an empty VCL application: **File > New > Windows VCL Application**. `Step1.dproj` in this folder
+   is the finished version to compare with.
 2. Give the project Bold's search path: copy it from `Step1.dproj` (**Project > Options > Building > Delphi
    Compiler > Search path**). Without it the project does not find Bold's units.
 3. Add a data module with **File > New > Other > Delphi Files > Data Module** and save it as
@@ -220,7 +219,7 @@ Drop these components on the data module and set their properties as in the tabl
 Then copy the code of `Shared/InvoiceDataModule.pas` into your unit: the units of its `uses` clause, the private
 fields, `GetIniFileName`, `DatabaseName`, `SetupPersistence`, `EnsureDatabaseExists`, `OpenSystem` and the event
 handlers. Without an `.ini` file next to the executable, `DatabaseName` names the database after the executable,
-for example `Step1User.db`. The next section explains what the code does.
+for example `Project1.db`. The next section explains what the code does.
 
 ## Use the Finished Files (Quick Start)
 

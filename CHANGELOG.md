@@ -611,6 +611,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   database validator) raise that error and informational messages go to the log.
 
 ### Removed
+- The tutorial's `Step1User` and `Step2User` projects and the `Step_1` and
+  `Step_2` group projects that held them. `Step1User` was an empty VCL
+  application, which **File > New** makes as well; `Step2User` was the same
+  empty form under another name, without Bold's search path, and no README
+  named it. Step 1's README starts from **File > New** now (#150)
 - `BOLD_UNICODE`, which `bold.inc` defined for every supported Delphi. The OCL
   parser (`boldoclconstructors.inc`) and the DevExpress units no longer test it
   or `BOLD_DELPHI16_OR_LATER`; `bolddelphiver.inc` still defines the version
