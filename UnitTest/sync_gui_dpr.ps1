@@ -4,7 +4,9 @@
 # exist. The GUI runner (UnitTestGUI.dpr, TestInsight / DUnitX VCL logger) must
 # compile the same units or it silently runs a subset. This script rewrites the
 # uses clause of UnitTestGUI.dpr from UnitTest.dpr, swapping the console-only
-# TestRunner unit for the GUI logger units, and leaves the program body alone.
+# TestRunner unit for the GUI logger units and leaving out the other console-only
+# units (the FastMM4 line, TestVclExceptionReporter), and leaves the program body
+# alone. The Windows CI workflow runs it with -Check.
 #
 # USAGE:
 #   .\sync_gui_dpr.ps1          # rewrite UnitTestGUI.dpr
@@ -29,6 +31,12 @@ $Units = $m.Groups[1].Value
 
 # Console-only: the FastMM4 line that check_memory.ps1's DebugFastMM4 build puts first
 $Units = [regex]::Replace($Units, "(?m)^.*\bBOLD_FASTMM4\b.*\r?\n", "")
+
+# Console-only: TestVclExceptionReporter turns an exception the VCL gives to
+# Application.HandleException into a line on ErrOutput and a failing exit code. The
+# GUI runner has no console and keeps the VCL's own message box. It is the last unit.
+$Units = [regex]::Replace($Units, ",\r?\n\s*TestVclExceptionReporter in '[^']*';", ";")
+if ($Units -match "\bTestVclExceptionReporter\b") { throw "expected TestVclExceptionReporter as the last unit of $ConsoleDpr" }
 
 # Console-only entry point -> GUI runner units
 $RunnerLine = "  TestRunner in 'Code\Main\TestRunner.pas',"

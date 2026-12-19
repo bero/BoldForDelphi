@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- A CI check that the Delphi GUI test runner (`UnitTestGUI.dpr`) compiles the
+  test units of the console runner: `UnitTest\sync_gui_dpr.ps1 -Check`, the
+  first step of the Windows FPC workflow. Five test units added to
+  `UnitTest.dpr` since 2026-11-29 were missing from it and are back;
+  `TestVclExceptionReporter` stays in the console runner only (#84)
 - A CI check that every Delphi design-time package (`dclBold*.dproj`) defines
   `NoObjectSpaceTransactions` in its Base property group, the only place TMS
   Smart Setup reads it, and that `bold.inc` leaves it off for everything

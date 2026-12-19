@@ -5,7 +5,8 @@ name: FPC tests (Windows)
 # UTF-8 as its system code page, which hides what a Windows code page (1252 on
 # the runner) shows: text that goes through an AnsiString and comes out as '?'
 # or empty. Until this job, only a manual run on Windows found that.
-# 32-bit Windows is not a target of the Free Pascal build.
+# 32-bit Windows is not a target of the Free Pascal build. The first step checks
+# that the Delphi GUI test runner lists the units of the console runner (#84).
 
 on:
   push:
@@ -53,6 +54,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      # UnitTestGUI.dpr's uses clause is generated from UnitTest.dpr. A test unit
+      # added to UnitTest.dpr only was left out of the GUI runner unnoticed (five
+      # of them by 2026-12-19). PowerShell, which the Linux container lacks.
+      - name: Check that UnitTestGUI.dpr lists the units of UnitTest.dpr (#84)
+        shell: pwsh
+        run: ./UnitTest/sync_gui_dpr.ps1 -Check
 
       # Paths are relative to the workspace, the folder the steps start in:
       # in Git Bash the runner's variables hold Windows paths with backslashes.
