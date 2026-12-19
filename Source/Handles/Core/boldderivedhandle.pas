@@ -49,10 +49,7 @@ uses
 
   BoldCoreConsts,
   BoldSystemRT,
-  {$IFDEF ATTRACS}
   BoldPerformanceStub,
-  BoldStubDefs,
-  {$ENDIF}
   BoldDefs;
 
 
@@ -69,16 +66,15 @@ begin
 end;
 
 procedure TBoldDerivedHandle.DeriveAndSubscribe(DerivedObject: TObject; Subscriber: TBoldSubscriber);
-{$IFDEF ATTRACS}
 var
-  PerformanceMeasurement : TPerformanceMeasurement;
+  PerformanceMeasurement: TPerformanceMeasurement;
   HandleLongName: string;
 begin
   if csDestroying in ComponentState then
     raise EBold.CreateFmt('%s.DeriveAndSubscribe: %s Handle is in csDestroying state, can not DeriveAndSubscribe.', [classname, name]);
   PerformanceMeasurement := TPerformanceMeasurement.ReStart;
   try
-    Assert (DerivedObject is TBoldIndirectElement);
+    Assert(DerivedObject is TBoldIndirectElement);
     if Assigned(fOnDeriveAndSubscribe) then
       fOnDeriveAndSubscribe(Self, EffectiveRootValue, TBoldIndirectElement(DerivedObject), Subscriber);
   finally
@@ -88,19 +84,10 @@ begin
         HandleLongName := Owner.Name + '.' + Self.Name
       else
         HandleLongName := Self.Name;
-
       PerformanceMeasurement.WhatMeasured := 'Deriving TBoldDerivedHandle ' + HandleLongName;
       PerformanceMeasurement.Trace;
-    end; // if TimeTaken too long
-  end; //finally
-{$ELSE}
-begin
-  if csDestroying in ComponentState then
-    raise EBold.CreateFmt('%s.DeriveAndSubscribe: %s Handle is in csDestroying state, can not DeriveAndSubscribe.', [classname, name]);
-  Assert(DerivedObject is TBoldIndirectElement);
-    if Assigned(fOnDeriveAndSubscribe) then
-      fOnDeriveAndSubscribe(Self, EffectiveRootValue, TBoldIndirectElement(DerivedObject), Subscriber);
-{$ENDIF}
+    end;
+  end;
 end;
 
 function TBoldDerivedHandle.GetStaticBoldType: TBoldElementTypeInfo;

@@ -403,6 +403,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows no system "Bad Image" message box.
 
 ### Changed
+- `TBoldDerivedHandle` no longer tests the `ATTRACS` define. Like the cursor,
+  expression, filtered and sorted handles since 26.1.0, it always times its
+  derivation through `BoldPerformanceStub`, whose methods do nothing. No unit
+  in `Source/Handles` tests `ATTRACS` any more (#18)
 - `TBoldPMString.CreateFromMold` no longer sets `AllowNull` again when an
   `EmptyStringMarker` is set. The 26.8.0 fix for #11 did nothing: the base
   mapper already takes `AllowNull` from the model, and did before that fix,
