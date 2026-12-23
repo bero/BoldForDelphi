@@ -8,11 +8,17 @@ uses
   BoldPersistenceHandle, BoldPersistenceHandleDB,
   BoldModel, BoldTypeNameHandle, Budgetclasses, BoldElements,
   BoldSortedHandle, BoldRootedHandles, BoldAbstractListHandle,
-  BoldCursorHandle, BoldListHandle, BoldAbstractModel, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
+  BoldCursorHandle, BoldListHandle, BoldAbstractModel, DB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client, FireDAC.DApt,
+  FireDAC.Phys.SQLite,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
   BoldAbstractPersistenceHandleDB;
 
 type
+  EBudgetDatabase = class(Exception);
+
   TdmMain = class(TDataModule)
     BoldSystemHandle1: TBoldSystemHandle;
     BoldModel1: TBoldModel;
@@ -27,15 +33,20 @@ type
     bcCells: TBoldComparer;
     blhAllCell: TBoldListHandle;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
     function bcColumnCompare(Item1, Item2: TBoldElement): Integer;
     function bcRowCompare(Item1, Item2: TBoldElement): Integer;
     function bcCellsCompare(Item1, Item2: TBoldElement): Integer;
-    procedure IBDatabase1BeforeConnect(Sender: TObject);
+    procedure DataModuleCreate(Sender: TObject);
+    procedure FDConnection1BeforeConnect(Sender: TObject);
   private
-    { Private declarations }
+    FCreatingDatabase: Boolean;
   public
+    function DatabaseFileName: string;
+    function DatabaseExists: Boolean;
+    procedure CreateDatabase;
+    procedure EnsureDatabase;
     function getBudgetByName(const BudgetName: string): TBudget;
     function GetElementById(const Id: string): TBoldElement;
     function GetIdForElement(Element: TBoldElement): string;
@@ -49,8 +60,73 @@ uses
   BoldSystem,
   BoldID,
   BoldDefaultID,
+  BoldSQLDatabaseConfig,
   BoldUtils;
 {$R *.DFM}
+
+const
+  cDatabaseFile = 'XMLDispatcher.db';
+
+resourcestring
+  sNoDatabase = 'There is no database yet (%s). Call EnsureDatabase before you open the system.';
+  sCloseSystemFirst = 'Close the system before you create the database.';
+  sCannotDelete = 'The database file %s cannot be deleted. Is another program using it?';
+
+procedure TdmMain.DataModuleCreate(Sender: TObject);
+begin
+  // The engine is set here and not in the form file: an engine read from a form file does
+  // not initialise the adapter's SQL settings. Of Bold's engines, InterBase dialect 3 has
+  // the SQL closest to SQLite's.
+  BoldDatabaseAdapterFireDAC1.DatabaseEngine := dbeInterbaseSQLDialect3;
+  FDConnection1.Params.Database := DatabaseFileName;
+end;
+
+// The SQLite file sits next to the program, whatever the current folder is.
+function TdmMain.DatabaseFileName: string;
+begin
+  Result := ExtractFilePath(ParamStr(0)) + cDatabaseFile;
+end;
+
+function TdmMain.DatabaseExists: Boolean;
+begin
+  Result := FileExists(DatabaseFileName);
+end;
+
+// Creates an empty database, in place of one that exists: the caller asks the user first.
+procedure TdmMain.CreateDatabase;
+begin
+  if BoldSystemHandle1.Active then
+    raise EBudgetDatabase.Create(sCloseSystemFirst);
+  FDConnection1.Close;
+  if DatabaseExists and not SysUtils.DeleteFile(DatabaseFileName) then
+    raise EBudgetDatabase.CreateFmt(sCannotDelete, [DatabaseFileName]);
+  FCreatingDatabase := True;
+  try
+    // FireDAC creates the SQLite file when it connects; Bold then writes its tables into it.
+    FDConnection1.Open;
+    BoldPersistenceHandleDB1.CreateDataBaseSchema(True);
+  finally
+    FCreatingDatabase := False;
+    FDConnection1.Close;
+  end;
+end;
+
+// Called before the system is opened: the first time there is no database, so it is created.
+// A database that exists is left as it is.
+procedure TdmMain.EnsureDatabase;
+begin
+  if not DatabaseExists then
+    CreateDatabase;
+end;
+
+// Connecting to a file that is not there would create an empty one, and opening the system
+// would then fail on a missing table. EnsureDatabase prevents that; this is for code that
+// opens the system without it.
+procedure TdmMain.FDConnection1BeforeConnect(Sender: TObject);
+begin
+  if not FCreatingDatabase and not DatabaseExists then
+    raise EBudgetDatabase.CreateFmt(sNoDatabase, [DatabaseFileName]);
+end;
 
 function TdmMain.getBudgetByName(const BudgetName: string): TBudget;
 var
@@ -164,11 +240,6 @@ begin
     obj := Element as TBoldObject;
     Result := Format('%s', [obj.BoldObjectLocator.BoldObjectID.AsString]);
   end
-end;
-
-procedure TdmMain.IBDatabase1BeforeConnect(Sender: TObject);
-begin
-  IBDatabase1.DatabaseName := 'localhost:' + GetModuleFileNameAsString(True) + ExtractFileName(IBDatabase1.DatabaseName);
 end;
 
 end.

@@ -5,7 +5,7 @@ interface
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   BoldSubscription, BoldElements, BoldManipulators, BoldXMLProducers,
-  BoldStringList, MSXML_TLB, BudgetClasses, BoldHandle,
+  BoldStringList, Bold_MSXML_TLB, BudgetClasses, BoldHandle,
   BoldServerHandles, BoldComServerHandles, BoldXMLDispatcher, BoldXMLRequests,
   BoldControlPack, BoldStringControlPack;
 
@@ -84,7 +84,10 @@ begin
   if (BudgetName <> '') then
   begin
     if not dmMain.BoldSystemHandle1.Active then
+    begin
+      dmMain.EnsureDatabase;
       dmMain.BoldSystemHandle1.Active := true;
+    end;
     Budget := dmMain.getBudgetByName(BudgetName);
     if not Assigned(Budget) then
       raise EBold.Create('Budget not found');

@@ -36,7 +36,7 @@ uses
   BoldAppDataModUnit,
   BudgetClasses,
   BoldHandle,
-  BoldReferenceHandle, BoldIBDatabaseAction
+  BoldReferenceHandle
   ;
 
 type
@@ -76,7 +76,6 @@ type
     cmdCreateDB: TButton;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     cmdOpen: TButton;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
     procedure HelloWorldHTMLTag(Sender: TObject; Tag: TTag;
       const TagString: String; TagParams: TStrings;
       var ReplaceText: String);
@@ -90,8 +89,9 @@ type
     procedure btnClearCellsClick(Sender: TObject);
     procedure BoldActivateSystemAction1SystemClosed(Sender: TObject);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
-    procedure BoldIBAliasAction1AliasCreated(Sender: TObject);
     procedure Button1Click(Sender: TObject);
+    procedure cmdCreateDBClick(Sender: TObject);
+    procedure ActionList1Execute(Action: TBasicAction; var Handled: Boolean);
   private
     { Private declarations }
   public
@@ -109,10 +109,16 @@ var
 implementation
 
 uses
+  Dialogs,
+  UITypes,
   dmXMLProducerForBudget
   ;
 
 {$R *.DFM}
+
+resourcestring
+  sRecreateDatabase = 'The database %s exists. Delete it with everything in it and create an empty one?';
+  sDatabaseCreated = 'Database created: %s';
 
 procedure TMainForm.HelloWorldHTMLTag(Sender: TObject; Tag: TTag;
   const TagString: String; TagParams: TStrings; var ReplaceText: String);
@@ -248,6 +254,7 @@ procedure TMainForm.EnableControls;
 begin
   btnCreateCells.Enabled := dmMain.BoldSystemHandle1.Active;
   btnClearCells.Enabled := dmMain.BoldSystemHandle1.Active;
+  cmdCreateDB.Enabled := not dmMain.BoldSystemHandle1.Active;
 end;
 
 procedure TMainForm.BoldActivateSystemAction1SystemClosed(Sender: TObject);
@@ -260,9 +267,21 @@ begin
   EnableControls;
 end;
 
-procedure TMainForm.BoldIBAliasAction1AliasCreated(Sender: TObject);
+// Runs before an action of the list does. Open system the first time: there is no database
+// yet, so it is created first.
+procedure TMainForm.ActionList1Execute(Action: TBasicAction; var Handled: Boolean);
 begin
-  EnableControls;
+  if (Action = BoldActivateSystemAction1) and not dmMain.BoldSystemHandle1.Active then
+    dmMain.EnsureDatabase;
+end;
+
+procedure TMainForm.cmdCreateDBClick(Sender: TObject);
+begin
+  if dmMain.DatabaseExists and
+    (MessageDlg(Format(sRecreateDatabase, [dmMain.DatabaseFileName]), mtWarning, [mbYes, mbNo], 0, mbNo) <> mrYes) then
+    Exit;
+  dmMain.CreateDatabase;
+  ShowMessage(Format(sDatabaseCreated, [dmMain.DatabaseFileName]));
 end;
 
 procedure TMainForm.Button1Click(Sender: TObject);

@@ -22,25 +22,26 @@ ask.
 | `XMLDispatcher.dpr` | VCL application, also a COM server | owns the budget model, the database, and a `TBoldXMLDispatcher` with two actions |
 | `WebApplicationDll.dpr` | ISAPI library | receives HTTP, builds an XML request, calls the COM server, applies `Budget.xsl`, returns HTML |
 
-`XMLDispatcher` has a `.dproj` (Win32 only, Debug and Release) with no unit
-search path, so Bold's source folders have to be on the IDE's library path.
-`WebApplicationDll` has only the `.dpr`. COM and ISAPI make the demo Windows
-only.
+`XMLDispatcher` has a `.dproj` (Win32 and Win64, Debug and Release) whose unit
+search path points at Bold's source folders in this repository, so it builds
+as cloned. `WebApplicationDll` has only the `.dpr`. COM and ISAPI make the demo
+Windows only.
 
 ## Running it
 
-1. Build and run `XMLDispatcher.exe`. It registers itself as a COM server under
-   the class id `{DCDA95FC-5719-4A65-B04E-89DE2DCC6DE5}`, name
+1. Build and run `XMLDispatcher.exe`. It is a COM server with the class id
+   `{DCDA95FC-5719-4A65-B04E-89DE2DCC6DE5}`, name
    `XMLDispatcher.XMLDispatcher`, through `TBoldComServerConnectionFactory` in
-   `ServerCode.pas`.
-2. The database is InterBase. `BoldAppDataModUnit.dfm` names it
-   `XMLDISPATCHER.GDB`, and `IBDatabase1BeforeConnect` rewrites that at runtime
-   into `'localhost:' + GetModuleFileNameAsString(True) + 'XMLDISPATCHER.GDB'`.
-   `GetModuleFileNameAsString(True)` includes the exe's own file name, so the
-   path comes out as `...\XMLDispatcher.exeXMLDISPATCHER.GDB`; it needs
-   `ExtractFilePath` around it. Press **Create DB**, then **Open system**. The
-   IBX adapter is under `Source\Deprecated\Persistance\IBX` and is not in the
-   maintained package set.
+   `ServerCode.pas`. An ordinary start writes nothing to the registry. The
+   registry entry that lets another program start it, which the browser half
+   needs, is written when the program is started once with `/regserver` (or
+   `/regserverperuser`).
+2. The database is a SQLite file, `XMLDispatcher.db`, next to the program,
+   reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1`
+   on `dmMain`. No database server is needed. Press **Open system**: the first
+   time, when there is no database, it creates one. **Create DB** replaces the
+   database with an empty one; it asks first, and is disabled while the system
+   is open.
 3. Create budgets, rows and columns from the popup menu on each grid, then press
    **Create Cells** to fill in the grid of cells, and **Update DB**.
 4. Type a budget name into the edit box and press **Get XML** next to it. The
@@ -48,7 +49,9 @@ only.
    fastest way to see what the producer emits without involving a web server.
 5. For the browser half, deploy `WebApplicationDll.dll` to a web server and put
    `Budget.xsl` in the same directory as the DLL. Request
-   `.../WebApplicationDll.dll/home?who=<budget name>`.
+   `.../WebApplicationDll.dll/home?who=<budget name>`. The library compiles
+   (Win32 and Win64); the browser half has not been run since the move from
+   InterBase to FireDAC.
 
 ## The model
 
@@ -184,9 +187,18 @@ result as the response content.
   modes. The stylesheets in the sibling `XML2` demo use the real
   `http://www.w3.org/1999/XSL/Transform` namespace.
 - The whole XML and COM layer is built on MSXML and Bold's COM object space.
-  `webModule.pas` and `dmXMLProducerForBudget.pas` use a unit `MSXML_TLB`, which
-  is not in the repository; Bold's own import of the MSXML type library is
-  `Bold_MSXML_TLB`, in `Source\Common\MSXML`.
+  `webModule.pas` and `dmXMLProducerForBudget.pas` use `Bold_MSXML_TLB`, Bold's
+  own import of the MSXML type library, in `Source\Common\MSXML`.
+- `TdmMain.DataModuleCreate` sets the adapter's `DatabaseEngine` in code
+  (`dbeInterbaseSQLDialect3`: of Bold's engines, the one whose SQL is closest
+  to SQLite's). An engine read from the form file would not initialise the
+  adapter's SQL settings, because the setter skips that while a form loads.
+- The database is created by `TdmMain.EnsureDatabase`, which the form calls
+  from `ActionList1Execute` (it runs before the stock **Open system** action)
+  and the producer calls before it opens the system for a request. Code that
+  sets `BoldSystemHandle1.Active` without it gets an exception from
+  `FDConnection1BeforeConnect` and no empty file; Bold's FireDAC adapter wraps
+  it as `EBoldDatabaseError`, `Unknown Error: EBudgetDatabase: ...`.
 - `TdmMain.GetElementById` and `GetIdForElement` in `BoldAppDataModUnit.pas`
   implement a second, hand-rolled id scheme of the form
   `<object id>:<member index>`. Nothing in the demo calls either of them; the
@@ -198,7 +210,7 @@ result as the response content.
 | File | What it holds |
 | --- | --- |
 | `XMLDispatcher.dpr` / `.dproj` | the server application |
-| `BoldAppDataModUnit.pas` / `.dfm` | the model, the system and persistence handles, the IB database, the list handles and comparers |
+| `BoldAppDataModUnit.pas` / `.dfm` | the model, the system and persistence handles, the FireDAC connection and adapter, the list handles and comparers |
 | `BoldAppMain.pas` / `.dfm` | the administration form, `CreateCells`, and the raw-XML memo |
 | `dmXMLProducerForBudget.pas` / `.dfm` | the dispatcher, the producer, the manipulator and the COM server handle |
 | `ServerCode.pas` | registers the COM server factory |

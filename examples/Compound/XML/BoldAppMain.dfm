@@ -357,8 +357,9 @@ object MainForm: TMainForm
     Top = 384
     Width = 75
     Height = 25
-    Action = BoldIBDatabaseAction1
+    Caption = 'Create DB'
     TabOrder = 9
+    OnClick = cmdCreateDBClick
   end
   object cmdOpen: TButton
     Left = 184
@@ -369,6 +370,7 @@ object MainForm: TMainForm
     TabOrder = 11
   end
   object ActionList1: TActionList
+    OnExecute = ActionList1Execute
     Left = 288
     Top = 320
     object BoldActivateSystemAction1: TBoldActivateSystemAction
@@ -386,13 +388,6 @@ object MainForm: TMainForm
       Category = 'Bold Actions'
       Caption = 'Update DB'
       BoldSystemHandle = dmMain.BoldSystemHandle1
-    end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
-      Category = 'Bold Actions'
-      Caption = 'Create DB'
-      BoldSystemHandle = dmMain.BoldSystemHandle1
-      Username = 'SYSDBA'
-      Password = 'masterkey'
     end
   end
   object blhAllBudget: TBoldListHandle

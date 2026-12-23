@@ -35,7 +35,7 @@ uses
   BoldXMLRequests,
   BoldStringList,
   BoldSOAP_TLB,
-  MSXML_TLB,
+  Bold_MSXML_TLB,
   BoldDefs,
   comobj
   ;
