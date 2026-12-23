@@ -1,4 +1,9 @@
-# OCL Variables
+# OCL Variables - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 An OCL expression in a DFM is evaluated against one object, so on its own it can
 only see that object and what it can navigate to. `TBoldOclVariables` widens

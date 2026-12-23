@@ -3,7 +3,7 @@ object FMain: TFMain
   Top = 143
   Width = 927
   Height = 643
-  Caption = 'Lock Manager Administrator'
+  Caption = 'Lock Manager Administrator - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

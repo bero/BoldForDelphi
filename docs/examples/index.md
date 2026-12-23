@@ -139,77 +139,77 @@ Leave out a key to use its default. The client libraries named in `VendorLib` ar
 `examples/Tutorial`: a five-step course for newcomers, in Delphi with the VCL and SQLite through FireDAC. Each step
 has a finished project; steps 1 and 2 also have a starting project to build the step yourself.
 
-| Step | Topic |
-|------|-------|
-| [1. New project](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step1_NewProject) | The model, the system, persistence to SQLite |
-| [2. Customer CRUD](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step2_CustomerCRUD) | List handles, grids and navigators |
-| [3. Invoices](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step3_Invoices) | Associations and handle chaining for master-detail |
-| [4. OCL expressions](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step4_OclExpressions) | Filtering, sorting and aggregating with OCL; derived attributes |
-| [5. Inheritance and VAT](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step5_InheritanceVAT) | Inheritance (Company and PrivatePerson) and a lookup class for VAT rates |
+| Step | Toolchain | Topic |
+|------|-----------|-------|
+| [1. New project](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step1_NewProject) | Delphi, VCL | The model, the system, persistence to SQLite |
+| [2. Customer CRUD](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step2_CustomerCRUD) | Delphi, VCL | List handles, grids and navigators |
+| [3. Invoices](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step3_Invoices) | Delphi, VCL | Associations and handle chaining for master-detail |
+| [4. OCL expressions](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step4_OclExpressions) | Delphi, VCL | Filtering, sorting and aggregating with OCL; derived attributes |
+| [5. Inheritance and VAT](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial/Step5_InheritanceVAT) | Delphi, VCL | Inheritance (Company and PrivatePerson) and a lookup class for VAT rates |
 
 ## Object space
 
 In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 
-| Example | What it shows | Runs today |
-|---------|---------------|------------|
-| [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | A list handle rooted on another list handle | Yes (FireDAC, UniDAC or XML) |
-| [AssociationClass](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/AssociationClass) | An association that carries data of its own | `.dpr`, IBX |
-| [Constraints](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Constraints) | OCL constraints on classes and attributes | `.dpr`, IBX |
-| [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Attribute types of your own | `.dpr`, IBX |
-| [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |
-| [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Attributes computed from OCL and kept current | `.dpr`, IBX |
-| [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | `TBoldDerivedHandle`: a value computed in Delphi code | `.dpr`, IBX |
-| [DerivedRelations](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedRelations) | Associations derived by OCL | `.dpr`, IBX |
-| [OclVariables](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OclVariables) | `TBoldOclVariables`: values from outside the object in an expression | `.dpr`, IBX |
-| [OptimisticLocking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OptimisticLocking) | Detecting that someone else saved the object first | `.dpr`, IBX |
-| [ReverseDerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/ReverseDerivedAttributes) | Derived attributes that can be written | `.dpr`, IBX |
-| [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | `.dpr`, IBX |
-| [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Object versioning: every save keeps the old version | `.dpr`, IBX |
-| [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Object-space transactions: all or nothing in memory | `.dpr`, IBX |
+| Example | Toolchain | What it shows | Runs today |
+|---------|-----------|---------------|------------|
+| [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | Delphi, VCL | A list handle rooted on another list handle | Yes (FireDAC, UniDAC or XML) |
+| [AssociationClass](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/AssociationClass) | Delphi, VCL | An association that carries data of its own | `.dpr`, IBX |
+| [Constraints](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Constraints) | Delphi, VCL | OCL constraints on classes and attributes | `.dpr`, IBX |
+| [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | `.dpr`, IBX |
+| [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | Delphi, VCL | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |
+| [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Delphi, VCL | Attributes computed from OCL and kept current | `.dpr`, IBX |
+| [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | Delphi, VCL | `TBoldDerivedHandle`: a value computed in Delphi code | `.dpr`, IBX |
+| [DerivedRelations](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedRelations) | Delphi, VCL | Associations derived by OCL | `.dpr`, IBX |
+| [OclVariables](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OclVariables) | Delphi, VCL | `TBoldOclVariables`: values from outside the object in an expression | `.dpr`, IBX |
+| [OptimisticLocking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OptimisticLocking) | Delphi, VCL | Detecting that someone else saved the object first | `.dpr`, IBX |
+| [ReverseDerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/ReverseDerivedAttributes) | Delphi, VCL | Derived attributes that can be written | `.dpr`, IBX |
+| [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | Delphi, VCL | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | `.dpr`, IBX |
+| [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Delphi, VCL | Object versioning: every save keeps the old version | `.dpr`, IBX |
+| [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Delphi, VCL | Object-space transactions: all or nothing in memory | `.dpr`, IBX |
 
 ## User interface controls
 
 In `examples/Simple/GUIControls`. All are Delphi VCL programs with a `.dpr` and IBX.
 
-| Example | What it shows |
-|---------|---------------|
-| [BoldImage](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/BoldImage) | `TBoldImage` and typed blobs with a MIME content type |
-| [ComboBox](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/ComboBox) | `TBoldComboBox`: the edit area and the list follow different handles |
-| [MultiLang](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/MultiLang) | Attributes with one value per language |
-| [Renderers](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/Renderers) | Renderers: custom display, editing and colouring of a value |
-| [SimpleTreeView](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/SimpleTreeView) | `TBoldTreeView` built from node descriptions |
-| [TreeView](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/TreeView) | `TBoldTreeView` with caption nodes and more |
+| Example | Toolchain | What it shows |
+|---------|-----------|---------------|
+| [BoldImage](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/BoldImage) | Delphi, VCL | `TBoldImage` and typed blobs with a MIME content type |
+| [ComboBox](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/ComboBox) | Delphi, VCL | `TBoldComboBox`: the edit area and the list follow different handles |
+| [MultiLang](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/MultiLang) | Delphi, VCL | Attributes with one value per language |
+| [Renderers](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/Renderers) | Delphi, VCL | Renderers: custom display, editing and colouring of a value |
+| [SimpleTreeView](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/SimpleTreeView) | Delphi, VCL | `TBoldTreeView` built from node descriptions |
+| [TreeView](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/GUIControls/TreeView) | Delphi, VCL | `TBoldTreeView` with caption nodes and more |
 
 ## Tools and infrastructure
 
-| Example | What it shows | Runs today |
-|---------|---------------|------------|
-| [OclWorkbench](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/OclWorkbench) | An OCL console against a live system | Yes, Delphi VCL |
-| [SaveAndGenerateTest](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/SaveAndGenerateTest) | Saving a model and generating code from application code | Yes, Delphi VCL |
-| [LogBridge](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/LogBridge) | Sending Bold's log to your application's logging | Yes, Delphi console |
-| [DefaultProject](https://github.com/bero/BoldForDelphi/tree/develop/examples/Repository/DefaultProject) | The minimal skeleton of a Bold application | `.dpr` |
+| Example | Toolchain | What it shows | Runs today |
+|---------|-----------|---------------|------------|
+| [OclWorkbench](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/OclWorkbench) | Delphi, VCL | An OCL console against a live system | Yes |
+| [SaveAndGenerateTest](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/Tools/SaveAndGenerateTest) | Delphi, VCL | Saving a model and generating code from application code | Yes |
+| [LogBridge](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/LogBridge) | Delphi, console | Sending Bold's log to your application's logging | Yes |
+| [DefaultProject](https://github.com/bero/BoldForDelphi/tree/develop/examples/Repository/DefaultProject) | Delphi, VCL | The minimal skeleton of a Bold application | `.dpr` |
 
 ## Larger applications
 
 In `examples/Compound`.
 
-| Example | What it shows | Runs today |
-|---------|---------------|------------|
-| [Invoicing](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) | One model, an FMX client, an LCL client, console runners and tests, on SQLite or XML | Yes: [FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/FMX) (Delphi), [LCL](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) and [Zeos](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/Zeos) (Lazarus) |
-| [ASP](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ASP) | An object space served over HTTP by an ISAPI extension | Yes, Delphi, Windows |
-| [Conway](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Conway) | Game of Life computed entirely by OCL derivations | Yes, Delphi VCL, no database |
-| [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Nearly every Bold-aware VCL feature in one form | Builds, Delphi VCL (`.dproj`); FireDAC on PostgreSQL or SQL Server |
-| [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | The Building demo with the object space in a COM server | `.dpr`, IBX, COM |
-| [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Remote navigation compared with a COM service object | `.dpr`, IBX, COM |
-| [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |
-| [ExternalPersistence2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence2) | The same, with the mapping declared in the model | `.dpr`, IBX |
-| [HTTPPMapper](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/HTTPPMapper) | Three tiers: Bold's persistence protocol over HTTP | `.dpr`, IBX |
-| [Locking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Locking) | Pessimistic locking with a lock manager, and change propagation | `.dpr`, IBX, COM |
-| [ModelEvolution](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ModelEvolution) | Evolving the database and upgrading objects to a new model | `.dpr`, IBX |
-| [ProdStruct](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ProdStruct) | A bill of materials, derivation in code, a tree view | `.dpr`, IBX |
-| [XML](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML) | A model served to a browser as XML and edited back | `.dproj`, IBX, COM, ISAPI |
-| [XML2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML2) | A generic XML exporter, OCL sent from the browser | `.dpr`, IBX, COM, ISAPI |
+| Example | Toolchain | What it shows | Runs today |
+|---------|-----------|---------------|------------|
+| [Invoicing](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) | Delphi and Lazarus; FMX, LCL and console | One model, an FMX client, an LCL client, console runners and tests, on SQLite or XML | Yes: [FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/FMX) (Delphi), [LCL](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) and [Zeos](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/Zeos) (Lazarus) |
+| [ASP](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ASP) | Delphi, VCL and an ISAPI library | An object space served over HTTP by an ISAPI extension | Yes, Windows |
+| [Conway](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Conway) | Delphi, VCL | Game of Life computed entirely by OCL derivations | Yes, no database |
+| [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Delphi, VCL | Nearly every Bold-aware VCL feature in one form | Builds (`.dproj`); FireDAC on PostgreSQL or SQL Server |
+| [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | Delphi, VCL | The Building demo with the object space in a COM server | `.dpr`, IBX, COM |
+| [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Delphi, VCL | Remote navigation compared with a COM service object | `.dpr`, IBX, COM |
+| [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Delphi, VCL | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |
+| [ExternalPersistence2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence2) | Delphi, VCL | The same, with the mapping declared in the model | `.dpr`, IBX |
+| [HTTPPMapper](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/HTTPPMapper) | Delphi, VCL and an ISAPI library | Three tiers: Bold's persistence protocol over HTTP | `.dpr`, IBX |
+| [Locking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Locking) | Delphi, VCL | Pessimistic locking with a lock manager, and change propagation | `.dpr`, IBX, COM |
+| [ModelEvolution](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ModelEvolution) | Delphi, VCL | Evolving the database and upgrading objects to a new model | `.dpr`, IBX |
+| [ProdStruct](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ProdStruct) | Delphi, VCL | A bill of materials, derivation in code, a tree view | `.dpr`, IBX |
+| [XML](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML) | Delphi, VCL and an ISAPI library | A model served to a browser as XML and edited back | `.dproj`, IBX, COM, ISAPI |
+| [XML2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML2) | Delphi, VCL and an ISAPI library | A generic XML exporter, OCL sent from the browser | `.dpr`, IBX, COM, ISAPI |
 
 ## PDF guides
 

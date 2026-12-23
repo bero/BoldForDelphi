@@ -1,4 +1,9 @@
-# Optimistic Locking
+# Optimistic Locking - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Two people read the same object, both change it, both save. Without a check the
 second save silently overwrites the first. Bold's optimistic locking compares

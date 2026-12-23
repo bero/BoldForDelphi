@@ -1,7 +1,7 @@
 object MainForm: TMainForm
   Left = 2
   Top = 1
-  Caption = 'Bold Master-Detail Demo'
+  Caption = 'Bold Master-Detail Demo - VCL'
   ClientHeight = 500
   ClientWidth = 800
   Color = clWhite

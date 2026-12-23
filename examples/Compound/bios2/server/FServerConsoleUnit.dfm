@@ -4,7 +4,7 @@ object Form1: TForm1
   Width = 384
   Height = 248
   Action = BoldIBDatabaseAction1
-  Caption = 'Create DB'
+  Caption = 'Create DB - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

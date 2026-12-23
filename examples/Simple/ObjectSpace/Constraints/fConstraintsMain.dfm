@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -1
   Width = 693
   Height = 582
-  Caption = 'Constraints Demo'
+  Caption = 'Constraints Demo - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

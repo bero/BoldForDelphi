@@ -1,4 +1,7 @@
-# Step 3: Invoices and Associations
+# Step 3: Invoices and Associations - VCL
+
+This step is part of the VCL tutorial: a Delphi program with VCL forms, for Windows. For FireMonkey (FMX) or
+Lazarus (LCL), see the [tutorial overview](../README.md).
 
 In this step you learn how Bold models relationships between objects, and you build a master-detail UI: select a
 customer to see its invoices, select an invoice to see its items.

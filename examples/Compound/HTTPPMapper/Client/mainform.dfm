@@ -3,7 +3,7 @@ object allform: Tallform
   Top = 51
   Width = 612
   Height = 450
-  Caption = 'Buildings and owners'
+  Caption = 'Buildings and owners - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

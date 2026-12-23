@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -2
   Width = 476
   Height = 554
-  Caption = 'Form1'
+  Caption = 'Derived Handle - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

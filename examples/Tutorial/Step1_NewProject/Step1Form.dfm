@@ -1,7 +1,7 @@
 object frmStep1: TfrmStep1
   Left = 0
   Top = 0
-  Caption = 'Bold Tutorial - Step 1: New Project'
+  Caption = 'Bold Tutorial - Step 1: New Project - VCL'
   ClientHeight = 300
   ClientWidth = 500
   Color = clWhite

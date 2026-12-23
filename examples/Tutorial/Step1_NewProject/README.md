@@ -1,4 +1,7 @@
-# Step 1: New Project Setup
+# Step 1: New Project Setup - VCL
+
+This step is part of the VCL tutorial: a Delphi program with VCL forms, for Windows. For FireMonkey (FMX) or
+Lazarus (LCL), see the [tutorial overview](../README.md).
 
 In this step you learn what Bold is and create your first Bold project: the UML model, the object space, and the
 persistence that stores objects in a database.

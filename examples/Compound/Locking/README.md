@@ -1,4 +1,9 @@
-# Locking Demo
+# Locking Demo - VCL
+
+This is a VCL example: its programs are Delphi programs with VCL forms, for
+Windows. For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 Two or more clients editing the same objects at the same time, with a lock
 manager deciding who is allowed to. This is the only demo in the repository that

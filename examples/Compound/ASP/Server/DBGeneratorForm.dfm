@@ -1,7 +1,7 @@
 object frmDBGen: TfrmDBGen
   Left = 428
   Top = 226
-  Caption = ' Database Generator for ASP example'
+  Caption = ' Database Generator for ASP example - VCL'
   ClientHeight = 103
   ClientWidth = 420
   Color = clBtnFace

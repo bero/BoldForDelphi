@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -2
   Width = 595
   Height = 479
-  Caption = 'BE_SQLHandle'
+  Caption = 'SQL Handle - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 117
   Width = 741
   Height = 502
-  Caption = 'Lists of employees'
+  Caption = 'Lists of employees - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

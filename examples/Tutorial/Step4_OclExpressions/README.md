@@ -1,4 +1,7 @@
-# Step 4: OCL Expressions
+# Step 4: OCL Expressions - VCL
+
+This step is part of the VCL tutorial: a Delphi program with VCL forms, for Windows. For FireMonkey (FMX) or
+Lazarus (LCL), see the [tutorial overview](../README.md).
 
 In this step you learn the **Object Constraint Language (OCL)**, Bold's query language. You will:
 

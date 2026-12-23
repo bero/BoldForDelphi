@@ -3,7 +3,7 @@ object Form2: TForm2
   Top = -2
   Width = 527
   Height = 226
-  Caption = 'Account server client'
+  Caption = 'Account server client - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

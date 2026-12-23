@@ -1,4 +1,9 @@
-# Save and Generate
+# Save and Generate - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 The Bold model round trip, driven from ordinary application code instead of
 from the IDE.

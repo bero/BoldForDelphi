@@ -3,7 +3,7 @@ object frmMainForm: TfrmMainForm
   Top = 385
   Width = 170
   Height = 99
-  Caption = 'MainForm'
+  Caption = 'HTTP Persistence Mapper: Database Generator - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

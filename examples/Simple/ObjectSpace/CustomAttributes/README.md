@@ -1,4 +1,9 @@
-# Custom Attribute Types
+# Custom Attribute Types - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Bold's attribute types are not a closed set. A model attribute type is a row in
 a type-name dictionary naming a Delphi class, a persistence mapper, an accessor

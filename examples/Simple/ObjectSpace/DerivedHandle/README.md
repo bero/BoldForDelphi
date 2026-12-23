@@ -1,4 +1,9 @@
-# Derived Handle
+# Derived Handle - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 `TBoldDerivedHandle` is the escape hatch for a value OCL cannot express. You
 write Delphi in `OnDeriveAndSubscribe` to produce the result, and in the same

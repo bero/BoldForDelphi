@@ -4,7 +4,7 @@ object Form1: TForm1
   Width = 502
   Height = 340
   Action = Action1
-  Caption = 'MainForm'
+  Caption = 'Custom Attribute Types - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

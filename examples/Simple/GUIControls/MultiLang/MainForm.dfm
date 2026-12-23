@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 2
   Width = 732
   Height = 466
-  Caption = 'Form1'
+  Caption = 'Multi-Language Attributes - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

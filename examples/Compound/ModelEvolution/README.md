@@ -1,4 +1,9 @@
-# Model Evolution
+# Model Evolution - VCL
+
+This is a VCL example: its programs are Delphi programs with VCL forms, for
+Windows. For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 Two versions of the same application against the same database. Version 2
 changes the model in three ways that a running system normally cannot survive,

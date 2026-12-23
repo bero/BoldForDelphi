@@ -14,7 +14,7 @@ uses
 
 begin
   Application.Initialize;
-  Application.Title := 'Bold Image Viewer Demo';
+  Application.Title := 'Bold Image Viewer Demo - VCL';
   Application.CreateForm(TfrmMain, frmMain);
   Application.Run;
 end.

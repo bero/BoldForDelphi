@@ -1,4 +1,9 @@
-# External Persistence 2
+# External Persistence 2 - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The same demo as `ExternalPersistence`, with the mapping code deleted.
 

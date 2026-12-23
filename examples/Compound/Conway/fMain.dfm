@@ -1,7 +1,7 @@
 object frmMain: TfrmMain
   Left = 0
   Top = -1
-  Caption = 'Conway'#39's Game of Life'
+  Caption = 'Conway'#39's Game of Life - VCL'
   ClientHeight = 500
   ClientWidth = 854
   Color = clBtnFace

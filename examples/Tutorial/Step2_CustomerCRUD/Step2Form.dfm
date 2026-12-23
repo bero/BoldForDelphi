@@ -1,7 +1,7 @@
 object frmStep2: TfrmStep2
   Left = 0
   Top = 0
-  Caption = 'Bold Tutorial - Step 2: Customer CRUD'
+  Caption = 'Bold Tutorial - Step 2: Customer CRUD - VCL'
   ClientHeight = 500
   ClientWidth = 600
   Color = clWhite

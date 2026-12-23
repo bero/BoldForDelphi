@@ -3,7 +3,7 @@ object frmServerConsole: TfrmServerConsole
   Top = 3
   Width = 348
   Height = 209
-  Caption = 'Server Console'
+  Caption = 'Server Console - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

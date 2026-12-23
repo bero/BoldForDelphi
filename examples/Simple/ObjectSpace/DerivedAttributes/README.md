@@ -1,4 +1,9 @@
-# Derived Attributes
+# Derived Attributes - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 A derived attribute has no column in the database. Bold computes it from an OCL
 expression, and because the evaluation is subscribed, recomputes it whenever

@@ -22,7 +22,7 @@ begin
   ReportMemoryLeaksOnShutdown := True;
   Application.Initialize;
   Application.MainFormOnTaskbar := True;
-  Application.Title := 'Bold OCL Workbench';
+  Application.Title := 'Bold OCL Workbench - VCL';
   Application.CreateForm(TDemoDataModule, dmDemo);
   Application.CreateForm(TfrmOclWorkbench, frmOclWorkbench);
   Application.Run;

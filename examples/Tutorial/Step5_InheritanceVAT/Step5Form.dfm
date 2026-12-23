@@ -1,7 +1,7 @@
 object frmStep5: TfrmStep5
   Left = 0
   Top = 0
-  Caption = 'Bold Tutorial - Step 5: Inheritance & VAT'
+  Caption = 'Bold Tutorial - Step 5: Inheritance & VAT - VCL'
   ClientHeight = 700
   ClientWidth = 1000
   Color = clWhite

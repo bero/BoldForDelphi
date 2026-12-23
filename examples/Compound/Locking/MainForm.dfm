@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -2
   Width = 522
   Height = 394
-  Caption = 'Form1'
+  Caption = 'Locking Demo - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

@@ -1,4 +1,9 @@
-# Transactions
+# Transactions - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Bold transactions are about the object space, not about the database.
 `StartTransaction`, `CommitTransaction` and `RollbackTransaction` bracket a set

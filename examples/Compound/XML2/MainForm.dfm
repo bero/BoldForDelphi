@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = 209
   Width = 932
   Height = 666
-  Caption = 'frmMain'
+  Caption = 'OrgChart over XML - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

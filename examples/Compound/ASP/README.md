@@ -1,4 +1,10 @@
-# ASP Demo
+# ASP Demo - VCL
+
+This is a VCL example: its programs with a window (`ASPDemoClient` and
+`DBGenerator`) are Delphi programs with VCL forms, for Windows; `ASPserver` is a
+library (a DLL). For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing
+example's [FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 A Bold client that keeps no database of its own. Its whole object space is
 served over HTTP by a WebBroker ISAPI extension, which also exposes two named

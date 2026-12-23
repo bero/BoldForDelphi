@@ -3,7 +3,7 @@ object frmServer: TfrmServer
   Top = 163
   Width = 273
   Height = 65
-  Caption = 'Locking Demo Persistence Server'
+  Caption = 'Locking Demo Persistence Server - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

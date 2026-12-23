@@ -1,4 +1,9 @@
-# Conway's Game of Life
+# Conway's Game of Life - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The whole simulation lives in the model. Every cell on the board is a Bold
 object, the visible board is a derived attribute, and typing into the memo runs

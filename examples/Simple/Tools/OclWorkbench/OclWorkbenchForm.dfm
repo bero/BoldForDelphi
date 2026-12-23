@@ -1,7 +1,7 @@
 object frmOclWorkbench: TfrmOclWorkbench
   Left = 0
   Top = 0
-  Caption = 'Bold OCL Workbench'
+  Caption = 'Bold OCL Workbench - VCL'
   ClientHeight = 740
   ClientWidth = 1085
   Color = clBtnFace

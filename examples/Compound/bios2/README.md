@@ -1,4 +1,9 @@
-# Account Server
+# Account Server - VCL
+
+This is a VCL example: its programs are Delphi programs with VCL forms, for
+Windows. For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The smallest COM demo in the repository, and the one that asks a specific
 question: when the object space is on the other side of a process boundary,

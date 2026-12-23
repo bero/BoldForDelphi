@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = -5
   Width = 700
   Height = 505
-  Caption = 'Product Structures'
+  Caption = 'Product Structures - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

@@ -1,4 +1,10 @@
-# OrgChart over XML
+# OrgChart over XML - VCL
+
+This is a VCL example: its program with a window (`OrgChart`) is a Delphi
+program with VCL forms, for Windows; `OrgChartISAPI` is a library (a DLL). For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The same shape as the sibling `XML` demo, but generic in two places where that
 one is hand-written. The XML is produced by a reusable exporter that will walk

@@ -1,4 +1,10 @@
-# Budget over XML
+# Budget over XML - VCL
+
+This is a VCL example: its program with a window (`XMLDispatcher`) is a Delphi
+program with VCL forms, for Windows; `WebApplicationDll` is a library (a DLL).
+For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 A spreadsheet-shaped Bold model served to a web browser as XML, rendered to
 HTML by an XSL stylesheet, and edited back through an ordinary HTML form. The

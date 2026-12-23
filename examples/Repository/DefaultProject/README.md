@@ -1,4 +1,4 @@
-# Default Bold Project
+# Default Bold Project - VCL
 
 Not a demo of a feature, but the skeleton a new Bold application used to start
 from: the model, the handles and the persistence components wired together, an

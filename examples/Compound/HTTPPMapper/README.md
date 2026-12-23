@@ -1,4 +1,10 @@
-# HTTP Persistence Mapper
+# HTTP Persistence Mapper - VCL
+
+This is a VCL example: its programs with a window (`HTTPClient` and `DBGen`) are
+Delphi programs with VCL forms, for Windows; `BoldHTTPServer` is a library (a
+DLL). For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The smallest possible three-tier Bold application: a rich VCL client, an ISAPI
 DLL that forwards Bold's persistence protocol to a database, and a one-button

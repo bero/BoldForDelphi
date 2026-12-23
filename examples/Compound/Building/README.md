@@ -1,4 +1,9 @@
-# Buildings and Owners
+# Buildings and Owners - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The kitchen-sink demo for the Bold-aware VCL. One small model, one crowded
 form, and nearly every runtime feature Bold offers on top of a database:

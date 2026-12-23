@@ -1,4 +1,4 @@
-# Bold for Delphi Invoice Tutorial
+# Bold for Delphi Invoice Tutorial - VCL
 
 This tutorial builds an invoicing application with Bold for Delphi, in five steps, from an empty project. You need
 no earlier knowledge of Bold, ORM or object-oriented databases.

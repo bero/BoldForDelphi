@@ -1,7 +1,7 @@
 object Form1: TForm1
   Left = 0
   Top = 0
-  Caption = 'Bold ASP Demo Client'
+  Caption = 'Bold ASP Demo Client - VCL'
   ClientHeight = 561
   ClientWidth = 784
   Color = clBtnFace

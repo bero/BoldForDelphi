@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 2
   Width = 646
   Height = 412
-  Caption = 'Derived Relations Example'
+  Caption = 'Derived Relations Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

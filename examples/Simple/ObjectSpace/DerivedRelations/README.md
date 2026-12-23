@@ -1,4 +1,9 @@
-# Derived Relations
+# Derived Relations - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Associations can be derived as well as attributes. A derived role is computed
 by OCL over other roles, has no rows in a link table, and updates itself when

@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -1
   Width = 642
   Height = 340
-  Caption = 'Reverse Derived Attributes Example'
+  Caption = 'Reverse Derived Attributes Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

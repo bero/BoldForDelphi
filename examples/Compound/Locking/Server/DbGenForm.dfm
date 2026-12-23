@@ -3,7 +3,7 @@ object frmDBGen: TfrmDBGen
   Top = 285
   Width = 337
   Height = 103
-  Caption = 'Database Schema Gen for Locking Demo'
+  Caption = 'Database Schema Gen for Locking Demo - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

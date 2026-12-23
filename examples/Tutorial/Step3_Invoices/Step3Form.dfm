@@ -1,7 +1,7 @@
 object frmStep3: TfrmStep3
   Left = 0
   Top = 0
-  Caption = 'Bold Tutorial - Step 3: Invoices and Associations'
+  Caption = 'Bold Tutorial - Step 3: Invoices and Associations - VCL'
   ClientHeight = 600
   ClientWidth = 800
   Color = clWhite

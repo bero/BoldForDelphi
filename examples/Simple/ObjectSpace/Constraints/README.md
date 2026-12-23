@@ -1,4 +1,9 @@
-# Constraints
+# Constraints - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 A UML constraint is a boolean OCL expression attached to a class or an
 attribute. Bold evaluates constraints continuously, exposes each one as a

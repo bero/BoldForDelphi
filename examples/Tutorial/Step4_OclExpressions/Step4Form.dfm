@@ -1,7 +1,7 @@
 object frmStep4: TfrmStep4
   Left = 0
   Top = 0
-  Caption = 'Bold Tutorial - Step 4: OCL Expressions'
+  Caption = 'Bold Tutorial - Step 4: OCL Expressions - VCL'
   ClientHeight = 650
   ClientWidth = 900
   Color = clWhite

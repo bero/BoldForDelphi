@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = 107
   Width = 472
   Height = 380
-  Caption = 'frmMain'
+  Caption = 'Default Bold Project - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

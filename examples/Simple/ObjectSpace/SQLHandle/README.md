@@ -1,4 +1,9 @@
-# SQL Handle
+# SQL Handle - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 `TBoldSQLHandle` fetches a list of objects by handing a WHERE clause and an
 ORDER BY clause straight to the database, in the database's own SQL against

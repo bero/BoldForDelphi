@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 326
   Width = 490
   Height = 307
-  Caption = 'Form1'
+  Caption = 'Model Evolution: Batch Upgrader - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

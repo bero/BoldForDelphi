@@ -1,4 +1,9 @@
-# Buildings and Owners over COM
+# Buildings and Owners over COM - VCL
+
+This is a VCL example: its programs are Delphi programs with VCL forms, for
+Windows. For FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 The `Building` demo split across a process boundary. Same model, same form
 layout, same renderers, but the object space lives in a server process and the

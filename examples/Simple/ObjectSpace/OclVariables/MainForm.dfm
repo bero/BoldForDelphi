@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 1
   Width = 489
   Height = 369
-  Caption = 'Ocl Variable Example'
+  Caption = 'Ocl Variable Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

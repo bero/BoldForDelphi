@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -2
   Width = 641
   Height = 508
-  Caption = 'TreeView Example'
+  Caption = 'TreeView Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

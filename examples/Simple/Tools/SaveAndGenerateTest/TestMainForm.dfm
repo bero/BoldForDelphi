@@ -1,7 +1,7 @@
 object frmTestMain: TfrmTestMain
   Left = 0
   Top = 0
-  Caption = 'Test Save and Generate All'
+  Caption = 'Test Save and Generate All - VCL'
   ClientHeight = 450
   ClientWidth = 920
   Color = clBtnFace

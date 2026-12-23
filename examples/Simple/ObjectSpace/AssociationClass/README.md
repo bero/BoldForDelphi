@@ -1,4 +1,9 @@
-# Association Class
+# Association Class - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 An association in UML can carry data of its own. Bold implements that as an
 association class: a real, persistent class whose instances are the links.

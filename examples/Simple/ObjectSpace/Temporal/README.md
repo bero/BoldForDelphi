@@ -1,4 +1,9 @@
-# Document Versions
+# Document Versions - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Bold's Object Versioning Extension stops the database overwriting an object
 when it changes. Each save writes a new timestamped version and the old ones

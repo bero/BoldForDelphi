@@ -3,7 +3,7 @@ object MainForm: TMainForm
   Top = 2
   Width = 697
   Height = 442
-  Caption = 'MainForm'
+  Caption = 'Budget over XML - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

@@ -1,4 +1,9 @@
-# External Persistence
+# External Persistence - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 A Bold model whose objects are read out of a database Bold did not create and
 does not own. The external source here is the classic Borland **DBDEMOS Paradox

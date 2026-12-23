@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = 0
   Width = 480
   Height = 389
-  Caption = 'frmMain'
+  Caption = 'Bold Data Set and Reporting - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

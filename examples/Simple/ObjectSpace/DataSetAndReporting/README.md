@@ -1,4 +1,9 @@
-# Bold Data Set and Reporting
+# Bold Data Set and Reporting - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 `TBoldDataSet` presents a Bold list as an ordinary `TDataSet`. Anything that
 consumes a dataset, a report writer above all, can then consume Bold objects

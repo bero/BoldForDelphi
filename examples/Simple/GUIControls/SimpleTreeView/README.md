@@ -1,4 +1,9 @@
-# Simple Tree View
+# Simple Tree View - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 `TBoldTreeView` builds its tree from a list of *node descriptions*, each of
 which says: for this type of element, what text and icon to show, and which OCL

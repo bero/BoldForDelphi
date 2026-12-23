@@ -1,4 +1,9 @@
-# Multi-Language Attributes
+# Multi-Language Attributes - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 Bold can store one string per language in a single attribute. `TBAMLString`
 holds a value per language; `TBAMLValueSet` is an enumerated attribute whose

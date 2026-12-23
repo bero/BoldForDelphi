@@ -1,4 +1,9 @@
-# OCL Workbench
+# OCL Workbench - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 A place to type an OCL expression, run it against a live Bold system, and see
 exactly what came back: the OCL type, the Delphi class, and every element.

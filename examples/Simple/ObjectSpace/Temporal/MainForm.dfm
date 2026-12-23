@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = 2
   Width = 606
   Height = 577
-  Caption = 'frmMain'
+  Caption = 'Document Versions - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

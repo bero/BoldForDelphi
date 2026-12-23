@@ -1,4 +1,7 @@
-# Master-Detail
+# Master-Detail - VCL
+
+This is the VCL version: a Delphi program with VCL forms, for Windows. The same
+demo in FireMonkey is in [FMX](FMX/README.md).
 
 A detail list that follows the selected master row, with no code. Root one
 `TBoldListHandle` on another and give it a role name as its expression; Bold

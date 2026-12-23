@@ -3,7 +3,7 @@ object MainForm: TMainForm
   Top = 137
   Width = 878
   Height = 570
-  Caption = 'MainForm'
+  Caption = 'External Persistence 2 - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

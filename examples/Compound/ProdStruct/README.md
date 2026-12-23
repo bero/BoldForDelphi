@@ -1,4 +1,9 @@
-# Product Structure
+# Product Structure - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../Compound/Invoicing/LCL/README.md) clients.
 
 A bill of materials: assemblies contain products, and products can be
 assemblies, so the structure nests to any depth. The cost of an assembly is the

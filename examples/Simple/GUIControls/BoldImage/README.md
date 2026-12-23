@@ -1,4 +1,9 @@
-# Bold Image
+# Bold Image - VCL
+
+This is a VCL example: a Delphi program with VCL forms, for Windows. For
+FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
+[FMX](../../../Compound/Invoicing/FMX/README.md) and
+[LCL](../../../Compound/Invoicing/LCL/README.md) clients.
 
 A Bold `TypedBlob` attribute carries two things: the bytes, and a MIME content
 type describing them. `TBoldImage` uses the second to decide how to decode the

@@ -1,4 +1,7 @@
-# Step 2: Customer CRUD
+# Step 2: Customer CRUD - VCL
+
+This step is part of the VCL tutorial: a Delphi program with VCL forms, for Windows. For FireMonkey (FMX) or
+Lazarus (LCL), see the [tutorial overview](../README.md).
 
 In this step you build your first Bold UI, a form to create, read, update and delete customers. You will:
 

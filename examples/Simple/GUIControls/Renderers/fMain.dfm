@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = 2
   Width = 631
   Height = 371
-  Caption = 'Renderer Example'
+  Caption = 'Renderer Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

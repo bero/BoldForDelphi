@@ -3,7 +3,7 @@ object frmMain: TfrmMain
   Top = 1
   Width = 701
   Height = 444
-  Caption = 'Association Class Example'
+  Caption = 'Association Class Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

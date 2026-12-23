@@ -3,7 +3,7 @@ object Form1: TForm1
   Top = -1
   Width = 645
   Height = 463
-  Caption = 'Optimistic Locking Example'
+  Caption = 'Optimistic Locking Example - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
