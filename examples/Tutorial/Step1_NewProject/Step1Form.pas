@@ -1,4 +1,4 @@
-{$INCLUDE bold.inc}
+﻿{$INCLUDE bold.inc}
 unit Step1Form;
 
 { ============================================================================
@@ -61,6 +61,7 @@ type
     lblBoldStatus: TLabel;     // Shows whether Bold system is active
     btnOpenClose: TButton;     // Wired to BoldActivateSystemAction1 via DFM
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   private
     procedure UpdateStatusLabels;
@@ -101,6 +102,18 @@ begin
   dmInvoice.BoldActivateSystemAction1.OnSystemClosed := HandleSystemClosed;
   // Activate the Bold system (creates DB if needed, loads model, connects)
   dmInvoice.OpenSystem;
+end;
+
+{ FormDestroy
+  FormCreate hooked this form into the data module's BoldActivateSystemAction1.
+  Application frees this form before the data module, and the data module
+  closes the Bold system when it is freed: unhook here, or OnSystemClosed
+  would call this form after it is gone. }
+
+procedure TfrmStep1.FormDestroy(Sender: TObject);
+begin
+  dmInvoice.BoldActivateSystemAction1.OnSystemOpened := nil;
+  dmInvoice.BoldActivateSystemAction1.OnSystemClosed := nil;
 end;
 
 { UpdateStatusLabels

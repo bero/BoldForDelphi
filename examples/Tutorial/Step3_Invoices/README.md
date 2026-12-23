@@ -89,6 +89,20 @@ Customer.Invoices.Add(Invoice);
 
 When you delete an invoice, it disappears from its customer's `Invoices`.
 
+### What a Delete Does to the Linked Objects
+
+Each association end has a delete action, the tagged value `Bold.DeleteAction` in the model. It says what happens to
+the objects at that end when you delete the object the end belongs to:
+
+- `Items` has **Cascade**: deleting an invoice deletes its items too.
+- `Invoices` has **Prohibit**: a customer who has invoices cannot be deleted, and nothing is changed. Bold's own
+  error for that is general ("Object is related to other objects"), so `TCustomer.MayDelete` in
+  `Shared/Customer.inc` refuses first, with "This customer cannot be deleted, because it has invoices. Delete its
+  invoices first." Bold asks `MayDelete` before it deletes an object.
+
+An end of a plain association without a delete action allows the delete and only unlinks the objects at that end,
+so they stay in the database with nothing pointing at them.
+
 ## Handle Chaining: Master-Detail Made Simple
 
 ### The Concept
@@ -162,8 +176,10 @@ When you add an invoice through the UI:
 
 1. Click **Insert** in the navigator of the invoice grid.
 2. Bold creates a new Invoice and adds it to the current customer's `invoices`. Its `CompleteCreate` (in
-   `Shared/Invoice.inc`) sets the invoice date to today and the due date 14 days later: the model does not allow
-   empty dates, so without them **Save Changes** would fail.
+   `Shared/Invoice.inc`) gives it the lowest number not in use, and sets the invoice date to today and the due date
+   14 days later: the model does not allow empty dates, so without them **Save Changes** would fail. After invoices
+   1, 2 and 4 the next one is 3; after 1 to 9 it is 10. The database works the number out
+   (`FirstFreeInvoiceNumber` in the data module), so no invoice is loaded into memory for it.
 3. Because both ends stay in step, the invoice's `Customer` is set.
 4. The new invoice appears in the grid.
 
@@ -279,10 +295,14 @@ The form has three grids, one above the other:
 3. **Create three TBoldNavigator components**:
 
    ```
-   bnCustomers.BoldHandle = lhaCustomers
-   bnInvoices.BoldHandle  = lhaInvoices
-   bnItems.BoldHandle     = lhaItems
+   bnCustomers.BoldHandle    = lhaCustomers
+   bnInvoices.BoldHandle     = lhaInvoices
+   bnInvoices.BoldDeleteMode = dmDelete
+   bnItems.BoldHandle        = lhaItems
    ```
+
+   On a list that belongs to an object, such as a customer's `invoices`, **Delete** only unlinks the selected object
+   by default (see Exercise 3). `dmDelete` makes the invoices navigator delete the invoice.
 
 4. **Set up the grid columns**: right-click each grid, choose **Create Default Columns**, then remove the columns you
    do not want with **Edit Columns**.
@@ -316,8 +336,10 @@ The associations of the model become the relationships of the UI.
 
 1. Run the application.
 2. Click **Insert** in the Customers navigator and type a name, for example "Acme Corp".
-3. Click **Insert** in the Invoices navigator. A new invoice appears, dated today and due in 14 days.
-4. Type an invoice number, for example 1.
+3. Click **Insert** in the Invoices navigator. A new invoice appears with the lowest free number, dated today and
+   due in 14 days.
+4. Keep the number. The database keeps invoice numbers unique: type one that is already in use and **Save Changes**
+   fails.
 5. Click **Insert** in the Items navigator.
 6. Type a description, a quantity and a unit price.
 7. Watch the invoice's Total follow.

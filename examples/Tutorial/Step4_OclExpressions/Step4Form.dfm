@@ -13,6 +13,7 @@ object frmStep4: TfrmStep4
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
   object Splitter2: TSplitter
     Left = 0
@@ -391,6 +392,7 @@ object frmStep4: TfrmStep4
       Top = 153
       Width = 162
       Height = 25
+      BoldDeleteMode = dmDelete
       BoldHandle = lhaInvoices
       TabOrder = 1
       ImageIndices.nbFirst = -1

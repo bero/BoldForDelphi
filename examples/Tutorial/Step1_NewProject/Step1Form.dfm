@@ -13,6 +13,7 @@ object frmStep1: TfrmStep1
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
   object pnlTop: TPanel
     Left = 0

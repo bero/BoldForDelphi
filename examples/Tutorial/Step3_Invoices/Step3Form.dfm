@@ -13,6 +13,7 @@ object frmStep3: TfrmStep3
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
   object Splitter1: TSplitter
     Left = 0
@@ -206,7 +207,7 @@ object frmStep3: TfrmStep3
     object lblInvoices: TLabel
       Left = 8
       Top = 5
-      Width = 145
+      Width = 133
       Height = 17
       Caption = 'Invoices for Customer'
       Font.Charset = DEFAULT_CHARSET
@@ -347,6 +348,7 @@ object frmStep3: TfrmStep3
       Width = 162
       Height = 25
       Anchors = [akLeft, akBottom]
+      BoldDeleteMode = dmDelete
       BoldHandle = lhaInvoices
       TabOrder = 1
       ImageIndices.nbFirst = -1
@@ -378,7 +380,7 @@ object frmStep3: TfrmStep3
     object lblItems: TLabel
       Left = 8
       Top = 5
-      Width = 108
+      Width = 109
       Height = 17
       Caption = 'Invoice Line Items'
       Font.Charset = DEFAULT_CHARSET

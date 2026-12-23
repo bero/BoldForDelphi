@@ -74,6 +74,7 @@ type
     procedure _SetEmail(const NewValue: String);
     function _GetInvoices: TInvoiceList;
   protected
+    function MayDelete: Boolean; override;
   public
     property M_Name: TBAString read _Get_M_Name;
     property M_Address: TBAString read _Get_M_Address;
@@ -260,6 +261,7 @@ implementation
 
 uses
   // implementation uses
+  InvoiceDataModule,
   // implementation dependencies
   // other
   BoldGeneratedCodeDictionary;

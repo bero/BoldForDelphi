@@ -79,6 +79,7 @@ type
     procedure _SetCountry(const NewValue: String);
     function _GetInvoices: TInvoiceList;
   protected
+    function MayDelete: Boolean; override;
   public
     property M_Name: TBAString read _Get_M_Name;
     property M_Address: TBAString read _Get_M_Address;
@@ -132,6 +133,7 @@ type
     procedure _SetPercentage(const NewValue: Double);
     function _GetInvoiceItems: TInvoiceItemList;
   protected
+    function MayDelete: Boolean; override;
   public
     property M_Name: TBAString read _Get_M_Name;
     property M_Percentage: TBAFloat read _Get_M_Percentage;
@@ -164,6 +166,7 @@ type
     procedure _SetCustomer(const value: TCustomer);
     function _GetItems: TInvoiceItemList;
   protected
+    procedure CompleteCreate; override;
   public
     property M_InvoiceNumber: TBAInteger read _Get_M_InvoiceNumber;
     property M_InvoiceDate: TBADate read _Get_M_InvoiceDate;
@@ -397,6 +400,7 @@ function GeneratedCodeCRC: String;
 implementation
 
 uses
+  Step5DataModule,
   BoldGeneratedCodeDictionary;
 
 {$ENDIF}

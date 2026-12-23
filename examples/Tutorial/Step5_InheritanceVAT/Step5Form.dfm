@@ -13,6 +13,7 @@ object frmStep5: TfrmStep5
   Position = poScreenCenter
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   TextHeight = 15
   object SplitterItems: TSplitter
     Left = 0
@@ -548,6 +549,7 @@ object frmStep5: TfrmStep5
           Width = 162
           Height = 25
           Anchors = [akLeft, akBottom]
+          BoldDeleteMode = dmDelete
           BoldHandle = lhaInvoices
           TabOrder = 1
           ImageIndices.nbFirst = -1
@@ -691,7 +693,8 @@ object frmStep5: TfrmStep5
           Title.Font.Height = -12
           Title.Font.Name = 'Segoe UI'
           Title.Font.Style = []
-          LookUpProperties.Expression = 'VATRate.allInstances'
+          LookUpProperties.Expression = 'name'
+          LookupHandle = lhaVATRates
         end
         item
           BoldProperties.Expression = 'vatAmount'
@@ -797,7 +800,7 @@ object frmStep5: TfrmStep5
       Top = 15
       Width = 100
       Height = 30
-      Action = dmStep5.BoldActivateSystemAction1
+      Action = Step5DataModule.BoldActivateSystemAction1
       Font.Charset = DEFAULT_CHARSET
       Font.Color = 4210752
       Font.Height = -11
@@ -808,36 +811,36 @@ object frmStep5: TfrmStep5
     end
   end
   object lhaCustomers: TBoldListHandle
-    StaticSystemHandle = dmStep5.BoldSystemHandle1
-    RootHandle = dmStep5.BoldSystemHandle1
+    StaticSystemHandle = Step5DataModule.BoldSystemHandle1
+    RootHandle = Step5DataModule.BoldSystemHandle1
     Expression = 'Customer.allInstances'
     Left = 50
     Top = 80
   end
   object lhaInvoices: TBoldListHandle
-    StaticSystemHandle = dmStep5.BoldSystemHandle1
+    StaticSystemHandle = Step5DataModule.BoldSystemHandle1
     RootHandle = lhaCustomers
     Expression = 'invoices'
     Left = 450
     Top = 250
   end
   object lhaItems: TBoldListHandle
-    StaticSystemHandle = dmStep5.BoldSystemHandle1
+    StaticSystemHandle = Step5DataModule.BoldSystemHandle1
     RootHandle = lhaInvoices
     Expression = 'items'
     Left = 450
     Top = 450
   end
   object lhaVATRates: TBoldListHandle
-    StaticSystemHandle = dmStep5.BoldSystemHandle1
-    RootHandle = dmStep5.BoldSystemHandle1
+    StaticSystemHandle = Step5DataModule.BoldSystemHandle1
+    RootHandle = Step5DataModule.BoldSystemHandle1
     Expression = 'VATRate.allInstances'
     Left = 650
     Top = 80
   end
   object lhaCompanies: TBoldListHandle
-    StaticSystemHandle = dmStep5.BoldSystemHandle1
-    RootHandle = dmStep5.BoldSystemHandle1
+    StaticSystemHandle = Step5DataModule.BoldSystemHandle1
+    RootHandle = Step5DataModule.BoldSystemHandle1
     Expression = 'Company.allInstances'
     Left = 50
     Top = 350

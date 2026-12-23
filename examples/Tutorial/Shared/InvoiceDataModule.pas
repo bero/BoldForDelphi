@@ -84,10 +84,12 @@ uses
   BoldAbstractPersistenceHandleDB,   // Base class for DB persistence handles
   BoldActions,                       // TBoldActivateSystemAction (open/close toggle)
   BoldDatabaseAdapterFireDAC,        // Bridges Bold persistence to FireDAC
+  BoldDBInterfaces,                  // IBoldQuery - SQL through Bold's database interface
   BoldDefs,                          // Core Bold constants and types
   BoldHandle,                        // Base handle class
   BoldHandleAction,                  // Actions that work with Bold handles
   BoldHandles,                       // TBoldSystemTypeInfoHandle and others
+  BoldIndexCollection,               // TBoldIndexDefintion - a custom index for the database
   BoldModel,                         // TBoldModel - the UML model component
   BoldPersistenceHandle,             // Abstract persistence handle
   BoldPersistenceHandleDB,           // TBoldPersistenceHandleDB - DB persistence
@@ -138,6 +140,9 @@ type
     procedure OpenSystem;
     { DatabaseName - Returns the full path to the SQLite database file }
     function DatabaseName: string;
+    { FirstFreeInvoiceNumber - The lowest invoice number from Start on that no
+      stored invoice has, worked out by the database }
+    function FirstFreeInvoiceNumber(Start: Integer): Integer;
   end;
 
 var
@@ -208,6 +213,7 @@ end;
 procedure TInvoiceDataModule.SetupPersistence;
 var
   DbFile: string;
+  InvoiceNumberIndex: TBoldIndexDefintion;
 begin
   DbFile := DatabaseName;
 
@@ -224,6 +230,15 @@ begin
   FFireDACAdapter := TBoldDatabaseAdapterFireDAC.Create(Self);
   FFireDACAdapter.DatabaseEngine := dbeInterbaseSQLDialect3;
   FFireDACAdapter.Connection := FFDConnection;
+
+  // Invoice numbers are unique in the database: this unique index makes the database
+  // refuse a second invoice with the same number (a number typed twice, or two programs
+  // saving at once). Bold creates it with the tables in CreateDataBaseSchema, so a
+  // database file made before this index existed has to be deleted once to get it.
+  InvoiceNumberIndex := FFireDACAdapter.CustomIndexes.AddIndexDefintion;
+  InvoiceNumberIndex.TableName := 'Invoice';
+  InvoiceNumberIndex.Columns := 'InvoiceNumber';
+  InvoiceNumberIndex.Unique := True;
 
   // Step 3: Create the persistence handle that performs object-relational mapping.
   // It needs the model (to know the class structure) and the adapter (to reach the DB).
@@ -290,8 +305,9 @@ end;
 procedure TInvoiceDataModule.DataModuleDestroy(Sender: TObject);
 begin
   // 1. Deactivate the Bold system (flushes internal state).
-  //    Note: Form event handlers (OnSystemClosed) may fire here, but the
-  //    forms guard against this with 'if csDestroying in ComponentState'.
+  //    Application frees the forms before this data module, so the forms
+  //    unhook OnSystemOpened/OnSystemClosed in their FormDestroy: a form
+  //    cannot check its own state once it has been freed.
   if BoldSystemHandle1.Active then
   begin
     if BoldSystemHandle1.System.BoldDirty then
@@ -358,6 +374,37 @@ end;
 procedure TInvoiceDataModule.OpenSystem;
 begin
   BoldActivateSystemAction1.Execute;
+end;
+
+{ FirstFreeInvoiceNumber
+  The lowest invoice number from Start on that no stored invoice has. The database works
+  it out, so no invoice is loaded into memory. A free number is either Start itself or the
+  number after a stored invoice, so the query makes those candidates and keeps the lowest
+  one that no invoice has; each NOT EXISTS is a lookup in the unique index on
+  InvoiceNumber. With invoices 1, 2 and 4 and Start = 1 the candidates are 1, 2, 3 and 5,
+  and the answer is 3. Numbers below Start (0 in a database from before the numbering)
+  do not count. TInvoice.CompleteCreate calls it for every new invoice. }
+
+function TInvoiceDataModule.FirstFreeInvoiceNumber(Start: Integer): Integer;
+const
+  cFirstFreeSQL =
+    'SELECT MIN(c.n) FROM (' +
+    ' SELECT :Start AS n' +
+    ' UNION SELECT InvoiceNumber + 1 FROM Invoice WHERE InvoiceNumber >= :Start' +
+    ') c WHERE NOT EXISTS (SELECT 1 FROM Invoice i WHERE i.InvoiceNumber = c.n)';
+var
+  Query: IBoldQuery;
+begin
+  Query := FPersistenceHandleDB.DatabaseInterface.GetQuery;
+  try
+    Query.AssignSQLText(cFirstFreeSQL);
+    Query.ParamByName('Start').AsInteger := Start;
+    Query.Open;
+    Result := Query.Fields[0].AsInteger;
+    Query.Close;
+  finally
+    FPersistenceHandleDB.DatabaseInterface.ReleaseQuery(Query);
+  end;
 end;
 
 end.

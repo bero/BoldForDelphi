@@ -20,6 +20,7 @@ unit InvoiceClasses;
 
 { Includefile for methodimplementations }
 
+{$INCLUDE Customer.inc}
 {$INCLUDE Invoice.inc}
 
 const

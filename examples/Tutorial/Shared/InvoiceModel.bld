@@ -4,7 +4,7 @@ VERSION 19
 	"InvoiceClassesRoot"
 	""
 	""
-	"_Boldify.RootClass=InvoiceClassesRoot,_BoldInternal.flattened=True,_Boldify.boldified=True,_BoldInternal.ModelErrors=,Bold.DelphiName=<Name>,Bold.UnitName=InvoiceClasses,Bold.RootClass=InvoiceClassesRoot"
+	"_Boldify.RootClass=InvoiceClassesRoot,_BoldInternal.flattened=True,_Boldify.boldified=True,_BoldInternal.ModelErrors=,Bold.DelphiName=<Name>,Bold.ImplementationUses=InvoiceDataModule,Bold.UnitName=InvoiceClasses,Bold.RootClass=InvoiceClassesRoot"
 	(Classes
 		(Class
 			"InvoiceClassesRoot"
@@ -80,6 +80,16 @@ VERSION 19
 				)
 			)
 			(Methods
+				(Method
+					"MayDelete"
+					""
+					FALSE
+					"Boolean"
+					""
+					1
+					""
+					"Bold.OperationKind=Override"
+				)
 			)
 		)
 		(Class
@@ -229,7 +239,7 @@ VERSION 19
 					0
 					2
 					0
-					"Bold.Embed=False"
+					"Bold.Embed=False,Bold.DeleteAction=Prohibit"
 					(Qualifiers
 					)
 				)
@@ -269,7 +279,7 @@ VERSION 19
 					0
 					2
 					0
-					"Bold.Embed=False"
+					"Bold.Embed=False,Bold.DeleteAction=Cascade"
 					(Qualifiers
 					)
 				)

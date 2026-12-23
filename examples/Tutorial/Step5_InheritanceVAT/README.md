@@ -16,7 +16,7 @@ and how a derived attribute navigates an association.
 - How to create objects of a given subclass with `CreateNewObjectByExpressionName`
 - How a lookup class works with an association
 - How a derived attribute navigates an association (`VATAmount = lineTotal * vatRate.percentage / 100`)
-- How a `TBoldGrid` column offers a drop-down list through `LookUpProperties`
+- How a `TBoldGrid` column offers a drop-down list through `LookupHandle` and `LookUpProperties`
 
 ## The Extended Model
 
@@ -186,16 +186,22 @@ follows when you:
 
 ### A Drop-Down List in the Grid
 
-The Items grid has a "VAT Rate" column that offers a drop-down list. The grid column's `LookUpProperties` set it
+The Items grid has a "VAT Rate" column that offers a drop-down list. Three properties of the grid column set it
 up:
 
 ```
 Column.BoldProperties.Expression   = 'vatRate'
-Column.LookUpProperties.Expression = 'VATRate.allInstances'
+Column.LookupHandle                = lhaVATRates
+Column.LookUpProperties.Expression = 'name'
 ```
 
-`LookUpProperties.Expression` gives the choices, all VATRate objects. The user picks one, and Bold sets the
-association.
+`LookupHandle` gives the choices: the list handle behind the VAT Rates grid, which holds all VATRate objects.
+Without a `LookupHandle` the column shows no list. `LookUpProperties.Expression` is evaluated on each choice and
+gives its text in the list. The user picks one, and Bold sets the association.
+
+The cell itself shows the linked VATRate as text. For that, the model gives the VATRate class the default string
+representation `name` (the tagged value `Bold.DefaultStringRepresentation`). Without it Bold shows one of the
+object's attributes by its position, here the percentage.
 
 ## Building Step 5
 
@@ -209,6 +215,15 @@ Steps 1 to 4 share the model in `Shared/InvoiceDataModule.dfm`. Step 5 has new c
 VATRate) and a new association. The model is stored in the data module's `.dfm`, so Step 5 has its own data
 module, `Step5DataModule`, and its own generated `InvoiceClasses.pas`. The Pascal code of the data module is the
 same as in `Shared/`.
+
+Step 5 also has its own copies of the hand-written methods, in the step folder:
+
+- `Invoice.inc`: `TInvoice.CompleteCreate` gives a new invoice the lowest free number
+  (`Step5DataModule.FirstFreeInvoiceNumber`), today's date and a due date 14 days later, as in Steps 1 to 4. A
+  unique index on `Invoice.InvoiceNumber` keeps the numbers unique in the database.
+- `Customer.inc`: `TCustomer.MayDelete` refuses to delete a customer who has invoices; Company and PrivatePerson
+  inherit it.
+- `VATRate.inc`: `TVATRate.MayDelete` refuses to delete a VAT rate that invoice items use.
 
 ### Extending the Model Yourself
 
@@ -253,7 +268,8 @@ On the first run the database is empty. A suggested order:
 
 3. **Create invoices and items**:
    - Select a customer and click **Insert** in the Invoices navigator.
-   - Type an Invoice #, a Date and a Due Date. The database does not accept an invoice without a due date.
+   - The new invoice already has the lowest free number, today's date and a due date 14 days later. You can
+     change them in the grid.
    - Select the invoice and click **Insert** in the Items navigator.
    - Type a Description, a Quantity and a Unit Price.
    - Pick a VAT rate from the drop-down list.
@@ -280,6 +296,16 @@ TCompany.Create(dmStep5.BoldSystemHandle1.System);
 // Delete works whatever the concrete class:
 lhaCustomers.CurrentBoldObject.Delete;
 ```
+
+The model decides what a delete may take with it:
+
+- A customer who has invoices is not deleted, whatever the class: `TCustomer.MayDelete` refuses with "This
+  customer cannot be deleted, because it has invoices. Delete its invoices first." The delete action Prohibit on
+  the `Invoices` end refuses it as well, with Bold's general "Object is related to other objects".
+- A VAT rate that invoice items use is not deleted: Prohibit on the `InvoiceItems` end, and `TVATRate.MayDelete`
+  for the message.
+- **Delete** in the Invoices navigator deletes the invoice with its items: the `Items` end has Cascade, and the
+  navigator has `BoldDeleteMode = dmDelete`. By default it would only unlink the invoice from the customer.
 
 ### Derived Attributes That Navigate Associations
 

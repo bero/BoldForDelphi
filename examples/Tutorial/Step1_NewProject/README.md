@@ -217,7 +217,7 @@ Drop these components on the data module and set their properties as in the tabl
   category **Bold Actions**)
 
 Then copy the code of `Shared/InvoiceDataModule.pas` into your unit: the units of its `uses` clause, the private
-fields, `GetIniFileName`, `DatabaseName`, `SetupPersistence`, `EnsureDatabaseExists`, `OpenSystem` and the event
+fields, `GetIniFileName`, `DatabaseName`, `SetupPersistence`, `EnsureDatabaseExists`, `OpenSystem`, `FirstFreeInvoiceNumber` and the event
 handlers. Without an `.ini` file next to the executable, `DatabaseName` names the database after the executable,
 for example `Project1.db`. The next section explains what the code does.
 
@@ -228,7 +228,8 @@ the files in `Shared/`:
 
 - `InvoiceDataModule.pas` and `.dfm`: the data module with the model and the persistence
 - `InvoiceClasses.pas` and `InvoiceClasses_Interface.inc`: the generated business classes
-- `Invoice.inc`: `TInvoice.CompleteCreate`, which dates a new invoice
+- `Customer.inc`: `TCustomer.MayDelete`, which refuses to delete a customer who has invoices
+- `Invoice.inc`: `TInvoice.CompleteCreate`, which numbers and dates a new invoice
 - `InvoiceModel.bld`: the model as a `.bld` file
 
 ## The Data Module
@@ -343,9 +344,10 @@ end;
 ```
 
 `SetupPersistence` creates the connection, the adapter and the persistence handle and connects them to
-`BoldSystemHandle1`. When the form then opens the system (`OpenSystem`, which executes
-`BoldActivateSystemAction1`), `EnsureDatabaseExists` checks whether Bold's table `BOLD_TYPE` exists. If it does
-not, `CreateDataBaseSchema` creates all tables from the model.
+`BoldSystemHandle1`. It also declares a unique index on `Invoice.InvoiceNumber` in the adapter's `CustomIndexes`, so
+the database refuses a second invoice with the same number. When the form then opens the system (`OpenSystem`,
+which executes `BoldActivateSystemAction1`), `EnsureDatabaseExists` checks whether Bold's table `BOLD_TYPE` exists.
+If it does not, `CreateDataBaseSchema` creates all tables from the model, and the unique index with them.
 
 ### Persistence: How Objects Get to the Database
 

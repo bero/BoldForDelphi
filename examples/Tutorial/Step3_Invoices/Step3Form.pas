@@ -1,4 +1,4 @@
-{$INCLUDE bold.inc}
+﻿{$INCLUDE bold.inc}
 unit Step3Form;
 
 { ============================================================================
@@ -89,7 +89,7 @@ uses
   BoldRootedHandles,       // Base class for handles rooted on other handles
   BoldSubscription,        // Bold's subscription/notification system
   BoldSystem,              // TBoldSystem - the object space
-  BoldSystemHandle;        // TBoldSystemHandle
+  BoldSystemHandle, BoldEnvironmentVCL;        // TBoldSystemHandle
 
 type
   TfrmStep3 = class(TForm)
@@ -130,6 +130,7 @@ type
     lhaItems: TBoldListHandle;
 
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure btnSaveClick(Sender: TObject);
   private
@@ -159,6 +160,18 @@ begin
   dmInvoice.BoldActivateSystemAction1.OnSystemOpened := HandleSystemOpened;
   dmInvoice.BoldActivateSystemAction1.OnSystemClosed := HandleSystemClosed;
   dmInvoice.OpenSystem;
+end;
+
+{ FormDestroy
+  FormCreate hooked this form into the data module's BoldActivateSystemAction1.
+  Application frees this form before the data module, and the data module
+  closes the Bold system when it is freed: unhook here, or OnSystemClosed
+  would call this form after it is gone. }
+
+procedure TfrmStep3.FormDestroy(Sender: TObject);
+begin
+  dmInvoice.BoldActivateSystemAction1.OnSystemOpened := nil;
+  dmInvoice.BoldActivateSystemAction1.OnSystemClosed := nil;
 end;
 
 procedure TfrmStep3.HandleSystemOpened(Sender: TObject);

@@ -17,6 +17,12 @@ unit InvoiceClasses;
 {$DEFINE InvoiceClasses_unitheader}
 {$INCLUDE InvoiceClasses_Interface.inc}
 
+{ Includefile for methodimplementations }
+
+{$INCLUDE Customer.inc}
+{$INCLUDE VATRate.inc}
+{$INCLUDE Invoice.inc}
+
 const
   BoldMemberAssertInvalidObjectType: string = 'Object of singlelink (%s.%s) is of wrong type (is %s, should be %s)';
 

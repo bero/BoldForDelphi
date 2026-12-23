@@ -166,6 +166,7 @@ type
     lhaCompanies: TBoldListHandle;
 
     procedure FormCreate(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure btnSaveClick(Sender: TObject);
     procedure btnNewCompanyClick(Sender: TObject);
@@ -199,6 +200,18 @@ begin
   dmStep5.BoldActivateSystemAction1.OnSystemOpened := HandleSystemOpened;
   dmStep5.BoldActivateSystemAction1.OnSystemClosed := HandleSystemClosed;
   dmStep5.OpenSystem;
+end;
+
+{ FormDestroy
+  FormCreate hooked this form into the data module's BoldActivateSystemAction1.
+  Application frees this form before the data module, and the data module
+  closes the Bold system when it is freed: unhook here, or OnSystemClosed
+  would call this form after it is gone. }
+
+procedure TfrmStep5.FormDestroy(Sender: TObject);
+begin
+  dmStep5.BoldActivateSystemAction1.OnSystemOpened := nil;
+  dmStep5.BoldActivateSystemAction1.OnSystemClosed := nil;
 end;
 
 procedure TfrmStep5.HandleSystemOpened(Sender: TObject);

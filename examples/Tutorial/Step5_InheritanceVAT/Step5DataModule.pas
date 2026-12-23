@@ -1,4 +1,4 @@
-{$INCLUDE bold.inc}
+﻿{$INCLUDE bold.inc}
 unit Step5DataModule;
 
 { ============================================================================
@@ -59,10 +59,12 @@ uses
   BoldAbstractPersistenceHandleDB,
   BoldActions,
   BoldDatabaseAdapterFireDAC,
+  BoldDBInterfaces,
   BoldDefs,
   BoldHandle,
   BoldHandleAction,
   BoldHandles,
+  BoldIndexCollection,
   BoldModel,
   BoldPersistenceHandle,
   BoldPersistenceHandleDB,
@@ -92,6 +94,7 @@ type
   public
     procedure OpenSystem;
     function DatabaseName: string;
+    function FirstFreeInvoiceNumber(Start: Integer): Integer;
   end;
 
 var
@@ -123,6 +126,7 @@ end;
 procedure TStep5DataModule.SetupPersistence;
 var
   DbFile: string;
+  InvoiceNumberIndex: TBoldIndexDefintion;
 begin
   DbFile := DatabaseName;
 
@@ -135,6 +139,13 @@ begin
   FFireDACAdapter := TBoldDatabaseAdapterFireDAC.Create(Self);
   FFireDACAdapter.DatabaseEngine := dbeInterbaseSQLDialect3;
   FFireDACAdapter.Connection := FFDConnection;
+
+  // Invoice numbers are unique in the database, as in Steps 1-4. Bold creates the index with
+  // the tables, so a Step5.db made before this index existed has to be deleted once.
+  InvoiceNumberIndex := FFireDACAdapter.CustomIndexes.AddIndexDefintion;
+  InvoiceNumberIndex.TableName := 'Invoice';
+  InvoiceNumberIndex.Columns := 'InvoiceNumber';
+  InvoiceNumberIndex.Unique := True;
 
   FPersistenceHandleDB := TBoldPersistenceHandleDB.Create(Self);
   FPersistenceHandleDB.BoldModel := BoldModel1;
@@ -201,6 +212,33 @@ end;
 procedure TStep5DataModule.OpenSystem;
 begin
   BoldActivateSystemAction1.Execute;
+end;
+
+{ FirstFreeInvoiceNumber
+  The lowest invoice number from Start on that no stored invoice has, worked out by the
+  database; TInvoice.CompleteCreate calls it for every new invoice. See the same function in
+  Shared\InvoiceDataModule.pas for how the query works. }
+
+function TStep5DataModule.FirstFreeInvoiceNumber(Start: Integer): Integer;
+const
+  cFirstFreeSQL =
+    'SELECT MIN(c.n) FROM (' +
+    ' SELECT :Start AS n' +
+    ' UNION SELECT InvoiceNumber + 1 FROM Invoice WHERE InvoiceNumber >= :Start' +
+    ') c WHERE NOT EXISTS (SELECT 1 FROM Invoice i WHERE i.InvoiceNumber = c.n)';
+var
+  Query: IBoldQuery;
+begin
+  Query := FPersistenceHandleDB.DatabaseInterface.GetQuery;
+  try
+    Query.AssignSQLText(cFirstFreeSQL);
+    Query.ParamByName('Start').AsInteger := Start;
+    Query.Open;
+    Result := Query.Fields[0].AsInteger;
+    Query.Close;
+  finally
+    FPersistenceHandleDB.DatabaseInterface.ReleaseQuery(Query);
+  end;
 end;
 
 end.

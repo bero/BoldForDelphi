@@ -1,4 +1,4 @@
-object dmStep5: TStep5DataModule
+object Step5DataModule: TStep5DataModule
   OnCreate = DataModuleCreate
   OnDestroy = DataModuleDestroy
   Height = 480
@@ -20,7 +20,8 @@ object dmStep5: TStep5DataModule
 
         #9'"_Boldify.RootClass=InvoiceClassesRoot,_BoldInternal.flattened=' +
         'True,_Boldify.boldified=True,_BoldInternal.ModelErrors=,Bold.Del' +
-        'phiName=<Name>,Bold.UnitName=InvoiceClasses,Bold.RootClass=Invoi' +
+        'phiName=<Name>,Bold.ImplementationUses=Step5DataModule,Bold.Uni' +
+        'tName=InvoiceClasses,Bold.RootClass=Invoi' +
         'ceClassesRoot,Bold.CRC=1450648519"'
       #9'(Classes'
       #9#9'(Class'
@@ -97,6 +98,16 @@ object dmStep5: TStep5DataModule
       #9#9#9#9')'
       #9#9#9')'
       #9#9#9'(Methods'
+      #9#9#9#9'(Method'
+      #9#9#9#9#9'"MayDelete"'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'FALSE'
+      #9#9#9#9#9'"Boolean"'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'1'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'"Bold.OperationKind=Override"'
+      #9#9#9#9')'
       #9#9#9')'
       #9#9')'
       #9#9'(Class'
@@ -152,7 +163,7 @@ object dmStep5: TStep5DataModule
       #9#9#9'FALSE'
       #9#9#9'""'
       #9#9#9'""'
-      #9#9#9'"persistence=persistent"'
+      #9#9#9'"persistence=persistent,Bold.DefaultStringRepresentation=name"'
       #9#9#9'(Attributes'
       #9#9#9#9'(Attribute'
       #9#9#9#9#9'"Name"'
@@ -176,6 +187,16 @@ object dmStep5: TStep5DataModule
       #9#9#9#9')'
       #9#9#9')'
       #9#9#9'(Methods'
+      #9#9#9#9'(Method'
+      #9#9#9#9#9'"MayDelete"'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'FALSE'
+      #9#9#9#9#9'"Boolean"'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'1'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'"Bold.OperationKind=Override"'
+      #9#9#9#9')'
       #9#9#9')'
       #9#9')'
       #9#9'(Class'
@@ -241,6 +262,16 @@ object dmStep5: TStep5DataModule
       #9#9#9#9')'
       #9#9#9')'
       #9#9#9'(Methods'
+      #9#9#9#9'(Method'
+      #9#9#9#9#9'"CompleteCreate"'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'FALSE'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'1'
+      #9#9#9#9#9'""'
+      #9#9#9#9#9'"Bold.OperationKind=Override"'
+      #9#9#9#9')'
       #9#9#9')'
       #9#9')'
       #9#9'(Class'
@@ -331,7 +362,7 @@ object dmStep5: TStep5DataModule
       #9#9#9#9#9'0'
       #9#9#9#9#9'2'
       #9#9#9#9#9'0'
-      #9#9#9#9#9'"Bold.Embed=False"'
+      #9#9#9#9#9'"Bold.Embed=False,Bold.DeleteAction=Prohibit"'
       #9#9#9#9#9'(Qualifiers'
       #9#9#9#9#9')'
       #9#9#9#9')'
@@ -371,7 +402,7 @@ object dmStep5: TStep5DataModule
       #9#9#9#9#9'0'
       #9#9#9#9#9'2'
       #9#9#9#9#9'0'
-      #9#9#9#9#9'"Bold.Embed=False"'
+      #9#9#9#9#9'"Bold.Embed=False,Bold.DeleteAction=Cascade"'
       #9#9#9#9#9'(Qualifiers'
       #9#9#9#9#9')'
       #9#9#9#9')'
@@ -426,7 +457,7 @@ object dmStep5: TStep5DataModule
       #9#9#9#9#9'0'
       #9#9#9#9#9'2'
       #9#9#9#9#9'0'
-      #9#9#9#9#9'"Bold.Embed=False"'
+      #9#9#9#9#9'"Bold.Embed=False,Bold.DeleteAction=Prohibit"'
       #9#9#9#9#9'(Qualifiers'
       #9#9#9#9#9')'
       #9#9#9#9')'
