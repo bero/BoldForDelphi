@@ -110,6 +110,7 @@ type
     procedure _SetCustomer(const value: TCustomer);
     function _GetItems: TInvoiceItemList;
   protected
+    procedure CompleteCreate; override;
   public
     property M_InvoiceNumber: TBAInteger read _Get_M_InvoiceNumber;
     property M_InvoiceDate: TBADate read _Get_M_InvoiceDate;

@@ -95,6 +95,8 @@ Steps 1 to 4 share these files in `Shared/`:
 - **InvoiceModel.bld**: the model as a `.bld` file
 - **InvoiceClasses.pas** and **InvoiceClasses_Interface.inc**: the business classes Bold generated from the model
   (`TCustomer`, `TInvoice`, `TInvoiceItem`)
+- **Invoice.inc**: the one hand-written method, `TInvoice.CompleteCreate`, which gives a new invoice today's date
+  and a due date 14 days later
 - **InvoiceDataModule.pas** and **.dfm**: the model component, the system handle, the persistence and the database
   connection
 

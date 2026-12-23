@@ -228,6 +228,7 @@ the files in `Shared/`:
 
 - `InvoiceDataModule.pas` and `.dfm`: the data module with the model and the persistence
 - `InvoiceClasses.pas` and `InvoiceClasses_Interface.inc`: the generated business classes
+- `Invoice.inc`: `TInvoice.CompleteCreate`, which dates a new invoice
 - `InvoiceModel.bld`: the model as a `.bld` file
 
 ## The Data Module

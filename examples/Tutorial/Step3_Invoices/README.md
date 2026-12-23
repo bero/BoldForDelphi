@@ -161,7 +161,9 @@ There is no code in any `OnClick` handler.
 When you add an invoice through the UI:
 
 1. Click **Insert** in the navigator of the invoice grid.
-2. Bold creates a new Invoice and adds it to the current customer's `invoices`.
+2. Bold creates a new Invoice and adds it to the current customer's `invoices`. Its `CompleteCreate` (in
+   `Shared/Invoice.inc`) sets the invoice date to today and the due date 14 days later: the model does not allow
+   empty dates, so without them **Save Changes** would fail.
 3. Because both ends stay in step, the invoice's `Customer` is set.
 4. The new invoice appears in the grid.
 
@@ -314,7 +316,7 @@ The associations of the model become the relationships of the UI.
 
 1. Run the application.
 2. Click **Insert** in the Customers navigator and type a name, for example "Acme Corp".
-3. Click **Insert** in the Invoices navigator. A new invoice appears.
+3. Click **Insert** in the Invoices navigator. A new invoice appears, dated today and due in 14 days.
 4. Type an invoice number, for example 1.
 5. Click **Insert** in the Items navigator.
 6. Type a description, a quantity and a unit price.
