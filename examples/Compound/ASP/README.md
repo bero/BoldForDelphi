@@ -62,7 +62,8 @@ to stay in step by hand.
 
 The demo is Windows only: the server is an ISAPI extension, the client needs a
 registered COM type library, and both executables are VCL. All three `.dproj`
-files target Win32 only.
+files build for Win32 and Win64. The server has been hosted and tested as a
+32-bit DLL only; see *Hosting the ISAPI extension*.
 
 ## How it works
 
@@ -211,10 +212,13 @@ demo says so rather than sending a request that cannot resolve.
 Step 4 of *Running it* is the only one with real setup behind it. Four facts
 about this particular DLL decide the settings:
 
-- **It is 32-bit.** `ASPserver.dproj` targets `Win32` only, and the built DLL's
-  PE machine field reads `0x014C` (i386). On 64-bit Windows that forces one
-  application-pool setting, and getting it wrong gives a `500` carrying
-  `0x800700c1` rather than anything that names the cause.
+- **It is hosted as 32-bit.** The steps below are for the Win32 build of
+  `ASPserver.dproj`, whose PE machine field reads `0x014C` (i386). On 64-bit
+  Windows that forces one application-pool setting, and getting it wrong gives
+  a `500` carrying `0x800700c1` rather than anything that names the cause.
+  The Win64 build compiles too and exports the three ISAPI entry points, but
+  it has not been loaded in IIS. It would need a pool without
+  `enable32BitAppOnWin64`, the opposite of step 3.
 - **It links statically.** The project uses no runtime packages, so there are no
   BPLs to deploy. FireDAC links the SQLite engine statically as well, so there
   is no `sqlite3.dll` either. One file.

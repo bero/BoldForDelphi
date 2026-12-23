@@ -165,21 +165,10 @@ begin
 end;
 
 procedure TdmMasterDetail.EnsureSchema;
-var
-  TableNames: TStringList;
 begin
   FConnection.Open;
-  TableNames := TStringList.Create;
-  try
-    // Not TableExists: it caches its first answer for the lifetime of the
-    // adapter, and a database dropped and opened again would then not get
-    // its schema
-    FPersistenceHandle.DatabaseInterface.AllTableNames('*', True, TableNames);
-    if TableNames.IndexOf(cBoldTypeTable) = -1 then
-      FPersistenceHandle.CreateDataBaseSchema(True);
-  finally
-    TableNames.Free;
-  end;
+  if not FPersistenceHandle.DatabaseInterface.TableExists(cBoldTypeTable) then
+    FPersistenceHandle.CreateDataBaseSchema(True);
 end;
 
 procedure TdmMasterDetail.OpenSystem(const ADatabase: string);

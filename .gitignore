@@ -104,3 +104,5 @@ Source/Propagator/BoldPropagator.res
 Source/Unassigned/Asta/AstaforBfD.res
 Source/Unassigned/BoldDataSetIPD4.res
 Source/Unassigned/BoldUMLModelEditorDebugger.res
+# The log a run of the LogBridge demo writes next to its exe
+examples/Simple/LogBridge/**/*.log

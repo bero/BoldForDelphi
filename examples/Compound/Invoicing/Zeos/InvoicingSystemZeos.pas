@@ -140,21 +140,10 @@ begin
 end;
 
 procedure TInvoicingSystemZeos.EnsureSchema;
-var
-  TableNames: TStringList;
 begin
   FConnection.Connect;
-  TableNames := TStringList.Create;
-  try
-    // Not TableExists: it caches the first answer for the lifetime of the
-    // adapter, and a system reopened after creating the schema would then
-    // try to create it again.
-    FPersistenceHandle.DatabaseInterface.AllTableNames('*', True, TableNames);
-    if TableNames.IndexOf(cBoldTypeTable) = -1 then
-      FPersistenceHandle.CreateDataBaseSchema(True);
-  finally
-    TableNames.Free;
-  end;
+  if not FPersistenceHandle.DatabaseInterface.TableExists(cBoldTypeTable) then
+    FPersistenceHandle.CreateDataBaseSchema(True);
 end;
 
 procedure TInvoicingSystemZeos.OpenSystem(const ADatabase: string);
