@@ -632,6 +632,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- `IBoldDatabase.TableExists` answered from the table list of its first call
+  for as long as the connection wrapper lived, so a table created or dropped
+  since was reported wrongly. An application that checked for `BOLD_TYPE`,
+  created the schema, closed the system and opened it again in the same run
+  (the tutorial steps do) then created the schema a second time and was asked
+  "Persistent Storage Seems to Contain a Bold Database. Continuing Will
+  Permanently Destroy Data. Continue?" for the database it had just made.
+  `TableExists` now reads the table names on every call. The Zeos adapter also
+  clears Zeos' own metadata cache before it lists tables, which had the same
+  effect (#150).
 - `TBoldListHandleFollower` (the list follower of `TBoldGrid`, `TBoldListBox`,
   `TBoldComboBox`, `TBoldNavigator`, `TBoldDataSet` and `TBoldGridFMX`) kept
   listening for the destruction of a handle it no longer had, when its handle

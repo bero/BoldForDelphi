@@ -207,6 +207,7 @@
         <DCCReference Include="Code\Persistence\BoldPersistenceScenarios.pas"/>
         <DCCReference Include="Code\Persistence\Test.PersistenceScenariosFireDAC.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldBatchQueries.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDatabaseTableExists.pas"/>
         <DCCReference Include="Code\Persistence\Benchmark.BoldFetch.pas"/>
         <DCCReference Include="Code\Persistence\Benchmark.BoldIdListSql.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldSqlParameterizationBlocks.pas"/>

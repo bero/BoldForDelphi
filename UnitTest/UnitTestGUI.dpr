@@ -82,6 +82,7 @@ uses
   Test.PersistenceUniDAC,
   Test.BoldDbEvolutorUniDAC,
   Test.BoldBatchQueries in 'Code\Persistence\Test.BoldBatchQueries.pas',
+  Test.BoldDatabaseTableExists in 'Code\Persistence\Test.BoldDatabaseTableExists.pas',
   Benchmark.BoldFetch in 'Code\Persistence\Benchmark.BoldFetch.pas',
   Benchmark.BoldIdListSql in 'Code\Persistence\Benchmark.BoldIdListSql.pas',
   Test.BoldSqlParameterizationBlocks in 'Code\Persistence\Test.BoldSqlParameterizationBlocks.pas',

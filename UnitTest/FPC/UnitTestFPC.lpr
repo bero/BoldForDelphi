@@ -23,6 +23,7 @@ uses
   Test.BoldAbstractSnooper,
   Test.BoldAttributes,
   Test.BoldBatchQueries,
+  Test.BoldDatabaseTableExists,
   Test.BoldBase,
   Test.BoldBase64,
   Test.BoldClientLibrary,

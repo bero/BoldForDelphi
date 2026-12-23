@@ -1028,6 +1028,11 @@ begin
   // Zeos returns user tables only; ShowSystemTables has no effect.
   AllTables := TStringList.Create;
   try
+    // Zeos keeps the answer of its metadata queries. Without this the list is
+    // the one of the first call, and a table created or dropped since is
+    // reported wrongly.
+    if fZConnection.Connected then
+      fZConnection.DbcConnection.GetMetadata.ClearCache;
     fZConnection.GetTableNames('', AllTables);
     if Pattern = '' then
       TableNameList.Assign(AllTables)

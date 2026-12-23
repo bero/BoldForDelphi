@@ -499,7 +499,6 @@ type
   TBoldDatabaseWrapper = class(TBoldNonRefCountedObject)
   strict private
     fSQLDataBaseConfig: TBoldSQLDatabaseConfig;
-    fAllTableNames: TStringList;
     function GetWindowsLoginName: string;
     function GetIndexDescriptionsViaTable( const TableName: String): TBoldIndexDescriptionArray;
     function GetIndexDescriptionsViaQuery( const TableName: String): TBoldIndexDescriptionArray;
@@ -526,7 +525,6 @@ type
         const sLibrarySetting: string = ''): EBoldDatabaseError;
   public
     constructor Create(SQLDataBaseConfig: TBoldSQLDatabaseConfig);
-    destructor Destroy; override;
     procedure CreateDatabase(DropExisting: boolean = true); virtual;
     procedure DropDatabase; virtual;
     function DatabaseExists: boolean; virtual;
@@ -1455,12 +1453,6 @@ begin
 // override in subclass
 end;
 
-destructor TBoldDatabaseWrapper.destroy;
-begin
-  FreeAndNil(fAllTableNames);
-  inherited;
-end;
-
 function TBoldDatabaseWrapper.GetExecQuery: IBoldExecQuery;
 var
   aQuery: IBoldQuery;
@@ -1834,15 +1826,20 @@ begin
   result := true;
 end;
 
+// Reads the table names on every call. A list kept from an earlier call
+// answered False for a table created since, and a caller that then created
+// the schema again was asked whether to destroy the database it had just made.
 function TBoldDatabaseWrapper.TableExists(const TableName: String): Boolean;
+var
+  TableNames: TStringList;
 begin
-  if not Assigned(fAllTableNames) then
-  begin
-    fAllTableNames := TStringList.Create;
-    fAllTableNames.Sorted := true;
-    AllTableNames('*', true, fAllTableNames);
+  TableNames := TStringList.Create;
+  try
+    AllTableNames('*', true, TableNames);
+    result := TableNames.IndexOf(TableName) <> -1;
+  finally
+    TableNames.Free;
   end;
-  result := fAllTableNames.IndexOf(TableName) <> -1;
 end;
 
 { TBoldParameterWrapper }
