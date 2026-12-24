@@ -5,7 +5,8 @@ program BE_SQLHandle;
 uses
   Forms,
   Mainform in 'Mainform.pas' {Form1},
-  SQLHandleClasses in 'SQLHandleClasses.pas';
+  SQLHandleClasses in 'SQLHandleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

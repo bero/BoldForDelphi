@@ -35,9 +35,12 @@ uses
   BoldHandleAction,
   BoldActions,
   BoldDBActions,
-  BoldNavigatorDefs, BoldIBDatabaseAction, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB;
+  BoldNavigatorDefs, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -77,13 +80,16 @@ type
     Button3: TButton;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure btExecSQLClick(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
     procedure BoldActivateSystemAction1SystemClosed(Sender: TObject);
+    procedure FormCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     procedure CreateDefaults;
   public
@@ -95,6 +101,7 @@ var
 implementation
 
 uses
+  DemoSQLite,
   SQLHandleClasses,
   BoldAttributes;
 
@@ -185,6 +192,24 @@ begin
       (blhAllPersons.List as TPersonList).Add(aPerson);
     end;
   end;
+end;
+
+// The database is a SQLite file next to the program, named after it. It gets
+// Bold's tables here when it is new, so Open system works at the first start.
+procedure TForm1.FormCreate(Sender: TObject);
+begin
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.

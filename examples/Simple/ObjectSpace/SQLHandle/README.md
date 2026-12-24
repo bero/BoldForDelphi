@@ -16,18 +16,18 @@ in and what comes back.
 
 ## Running it
 
-There is no `.dproj`, only `BE_SQLHandle.dpr`, a VCL program for Windows. Open
-it in the IDE and let Delphi create a project file.
+Open `BE_SQLHandle.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**; ten people, Adam to Jacob with assets 1 to
-10 and last names J down to A, are created on first open. Press **Update DB**,
-then **Execute SQL**.
+The database is a SQLite file, `BE_SQLHandle.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the form.
+No database server is needed. The form creates the file and Bold's tables at the
+first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**; ten people, Adam to Jacob with assets 1 to 10 and last
+names J down to A, are created on first open. Press **Update DB**, then
+**Execute SQL**.
 
 ## The handle
 
@@ -98,6 +98,6 @@ between them, and a `Residence` association. Only `Person` is queried.
 
 | File | What it holds |
 | --- | --- |
-| `BE_SQLHandle.dpr` | creates `TForm1` and runs |
+| `BE_SQLHandle.dpr` / `.dproj` | creates `TForm1` and runs |
 | `Mainform.pas` / `.dfm` | the SQL handle, the clause builder, the embedded model |
 | `SQLHandleClasses*.pas/.inc` | generated `Person`, `Building`, `Ownership` |
