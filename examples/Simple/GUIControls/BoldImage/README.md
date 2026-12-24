@@ -15,17 +15,16 @@ content type as an editable string, load and save, and clipboard transfer.
 
 ## Running it
 
-There is no `.dproj` here, only the legacy `BE_BoldImage.dpr`, a VCL program
-for Windows. Open it in Delphi and let the IDE create a project file. The form
-uses the IBX persistence chain (`TBoldDatabaseAdapterIB`,
-`TBoldIBDatabaseAction`, `TIBDatabase`), and the two Bold units live under
-`Source\Deprecated\Persistance\IBX` and are in no current Bold package, so put
-that folder on the unit search path by hand.
+Open `BE_BoldImage.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` ships with `user_name=sysdba` and `password=masterkey` but **no
-`DatabaseName`**, so fill that in before running. Then press **Create DB**
-(`BoldIBDatabaseAction1`) and **Open system** (`BoldActivateSystemAction1`), and
-add an image with the navigator.
+The database is a SQLite file, `BE_BoldImage.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the form.
+No database server is needed. The form creates the file and Bold's tables at the
+first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database.
+
+Press **Open system**, and add an image with the navigator.
 
 ## The model
 

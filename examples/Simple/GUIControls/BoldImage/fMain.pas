@@ -38,8 +38,11 @@ uses
   BoldHandleAction,
   BoldActions,
   BoldDBActions, BoldAbstractModel, BoldNavigatorDefs,
-  BoldIBDatabaseAction, DB, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB;
+  DB, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 
 type
@@ -80,9 +83,9 @@ type
     Button1: TButton;
     Button2: TButton;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure btnPasteClick(Sender: TObject);
     procedure btnUpdateDBClick(Sender: TObject);
     procedure btnViewClipboardFmtClick(Sender: TObject);
@@ -98,6 +101,8 @@ type
     procedure chkEnabledClick(Sender: TObject);
     procedure chkReadOnlyClick(Sender: TObject);
     procedure chkTabStopClick(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
   public
     { Public declarations }
@@ -108,6 +113,7 @@ var
 
 implementation
 uses
+  DemoSQLite,
   ImageDemoClasses,
   fViewClipboardFmt,
   fViewAutoSize;
@@ -153,6 +159,8 @@ end;
 // Initialize controls.
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
   cboDrawFocus.ItemIndex := 1;
   chkEnabled.Checked := True;
   chkReadOnly.Checked := False;
@@ -236,6 +244,17 @@ end;
 procedure TfrmMain.chkTabStopClick(Sender: TObject);
 begin
   BoldImage.TabStop := TCheckBox(Sender).Checked;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TfrmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TfrmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.

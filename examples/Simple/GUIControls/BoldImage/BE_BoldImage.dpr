@@ -8,7 +8,8 @@ uses
   fViewStretch in 'fViewStretch.pas' {frmStretch},
   fViewClipboardFmt in 'fViewClipboardFmt.pas' {frmViewClipboardFmt},
   fViewAutoSize in 'fViewAutoSize.pas' {frmImageViewer},
-  ImageDemoClasses in 'ImageDemoClasses.pas';
+  ImageDemoClasses in 'ImageDemoClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
