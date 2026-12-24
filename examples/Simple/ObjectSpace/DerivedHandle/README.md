@@ -16,18 +16,19 @@ those above an asset threshold*. Sorting and top-N are the awkward part.
 
 ## Running it
 
-There is no `.dproj`, only `BE_DerivedHandleDemo.dpr`, a VCL program for
-Windows. Open it in the IDE and let Delphi create a project file.
+Open `BE_DerivedHandleDemo.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**. Ten people, Adam to Jacob with assets 10000
-to 100000, are created on first open. Drag the track bar, spin the count, and
-watch the lower grid change.
+The database is a SQLite file, `BE_DerivedHandleDemo.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**. Ten people, Adam to Jacob with assets 10000 to 100000,
+are created on first open. Drag the track bar, spin the count, and watch the
+lower grid change.
 
 ## Deriving
 
@@ -98,6 +99,6 @@ less than half a currency unit apart compare as equal.
 
 | File | What it holds |
 | --- | --- |
-| `BE_DerivedHandleDemo.dpr` | creates `TForm1` and runs |
+| `BE_DerivedHandleDemo.dpr` / `.dproj` | creates `TForm1` and runs |
 | `Mainform.pas` / `.dfm` | the derivation, the variable handles, the embedded model |
 | `DerivedHandleExampleClasses*.pas/.inc` | generated `Person`, `Building`, `Ownership` |

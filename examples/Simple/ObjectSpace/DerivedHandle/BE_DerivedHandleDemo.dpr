@@ -5,7 +5,8 @@ program BE_DerivedHandleDemo;
 uses
   Forms,
   Mainform in 'Mainform.pas' {Form1},
-  DerivedHandleExampleClasses in 'DerivedHandleExampleClasses.pas';
+  DerivedHandleExampleClasses in 'DerivedHandleExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
