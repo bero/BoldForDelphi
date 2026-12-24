@@ -5,7 +5,8 @@ program BE_OclVariables;
 uses
   Forms,
   MainForm in 'MainForm.pas' {Form1},
-  OclVariableClasses in 'OclVariableClasses.pas';
+  OclVariableClasses in 'OclVariableClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
