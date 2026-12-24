@@ -105,8 +105,10 @@ procedure TForm1.FormCreate(Sender: TObject);
 begin
   // A SQLite file next to the program, with Bold's tables when it is new.
   UseDemoDatabase(BoldPersistenceHandleDB1);
-  Width := 741;
-  Height := 502;
+  // The client size, not the outer one: the window frame differs between
+  // Windows versions.
+  ClientWidth := 735;
+  ClientHeight := 479;
 end;
 
 // Create DB: asks, then empty tables again.

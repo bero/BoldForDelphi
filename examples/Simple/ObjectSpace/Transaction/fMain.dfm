@@ -1,9 +1,9 @@
 object frmMain: TfrmMain
   Left = 2
   Top = -1
-  Width = 377
-  Height = 407
   Caption = 'Transactions - VCL'
+  ClientHeight = 363
+  ClientWidth = 371
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

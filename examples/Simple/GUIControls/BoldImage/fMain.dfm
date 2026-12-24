@@ -1,9 +1,9 @@
 object frmMain: TfrmMain
   Left = 0
   Top = 33
-  Width = 488
-  Height = 541
   Caption = 'Image Example - VCL'
+  ClientHeight = 517
+  ClientWidth = 485
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -40,8 +40,8 @@ object frmMain: TfrmMain
   OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
   DesignSize = (
-    480
-    514)
+    485
+    517)
   PixelsPerInch = 96
   TextHeight = 13
   object lblDescription: TLabel

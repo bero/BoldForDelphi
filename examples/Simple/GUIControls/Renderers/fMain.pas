@@ -174,7 +174,10 @@ procedure TForm1.FormCreate(Sender: TObject);
 begin
   // A SQLite file next to the program, with Bold's tables when it is new.
   UseDemoDatabase(BoldPersistenceHandleDB1);
-  AutoSize := true;
+  // The controls end at 582 x 289; 10 pixels more to the right and bottom
+  // border. AutoSize would leave none.
+  ClientWidth := 592;
+  ClientHeight := 299;
 end;
 
 // Give the user the opportunity to save changes before close.

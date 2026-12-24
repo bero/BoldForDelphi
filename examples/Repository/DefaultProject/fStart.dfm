@@ -1,10 +1,10 @@
 object frmStart: TfrmStart
   Left = 206
   Top = 183
-  Width = 270
-  Height = 72
   BorderIcons = [biSystemMenu]
   Caption = 'Start'
+  ClientHeight = 43
+  ClientWidth = 269
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

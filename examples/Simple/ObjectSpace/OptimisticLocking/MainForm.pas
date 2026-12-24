@@ -119,8 +119,10 @@ begin
   // Bold's tables.
   UseDemoDatabase(BoldPersistenceHandleDB1);
   UseDemoDatabase(BoldPersistenceHandleDB2);
-  Height := 465;
-  Width  := 651;
+  // The client size, not the outer one: the window frame differs between
+  // Windows versions.
+  ClientHeight := 443;
+  ClientWidth  := 643;
 end;
 
 // Give the user the opportunity to save changes before close.
