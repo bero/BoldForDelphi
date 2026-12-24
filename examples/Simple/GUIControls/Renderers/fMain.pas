@@ -34,10 +34,13 @@ uses
   BoldActions,
   BoldDBActions,
   BoldAbstractModel,
-  BoldNavigatorDefs, DB, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB,
-  BoldIBDatabaseAction, ComCtrls, BoldTrackBar, BoldExpressionHandle,
-  BoldLabel, BoldReferenceHandle;
+  BoldNavigatorDefs, DB, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  ComCtrls, BoldTrackBar, BoldExpressionHandle,
+  BoldLabel, BoldReferenceHandle,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -52,35 +55,32 @@ type
     lblSalaryBreakPoint: TLabel;
     ActionList1: TActionList;
     BoldActivateSystemAction1: TBoldActivateSystemAction;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
     Button1: TButton;
     Button2: TButton;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
     BoldTrackBar1: TBoldTrackBar;
     Label1: TLabel;
     BoldTrackBar2: TBoldTrackBar;
     BoldLabel1: TBoldLabel;
     brhGlobals: TBoldReferenceHandle;
-    procedure bsrSalaryLevelSetColor(Element: TBoldElement;
-      var AColor: TColor; Representation: Integer; Expression: String);
-    procedure bsrSalaryLevelSubscribe(Element: TBoldElement;
-      Representation: Integer; Expression: String;
+    procedure bsrSalaryLevelSetColor(aFollower: TBoldFollower;
+      var AColor: TColor);
+    procedure bsrSalaryLevelSubscribe(aFollower: TBoldFollower;
       Subscriber: TBoldSubscriber);
-    function bsrFullNameGetAsString(Element: TBoldElement;
-      Representation: Integer; Expression: String): String;
-    procedure bsrFullNameSetAsString(Element: TBoldElement;
-      NewValue: String; Representation: Integer; Expression: String);
-    procedure bsrFullNameSubscribe(Element: TBoldElement;
-      Representation: Integer; Expression: String;
+    function bsrFullNameGetAsString(aFollower: TBoldFollower): String;
+    procedure bsrFullNameSetAsString(aFollower: TBoldFollower;
+      const NewValue: String);
+    procedure bsrFullNameSubscribe(aFollower: TBoldFollower;
       Subscriber: TBoldSubscriber);
-    function bsrFullNameMayModify(Element: TBoldElement;
-      Representation: Integer; Expression: String;
-      Subscriber: TBoldSubscriber): Boolean;
+    function bsrFullNameMayModify(aFollower: TBoldFollower): Boolean;
     procedure FormCreate(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -93,37 +93,36 @@ var
 implementation
 
 uses
+  DemoSQLite,
   RendererExampleClasses;
 
 {$R *.DFM}
 
 // If Salary is less than BreakPoint, set color to silver.
-procedure TForm1.bsrSalaryLevelSetColor(Element: TBoldElement;
-  var AColor: TColor; Representation: Integer; Expression: String);
+procedure TForm1.bsrSalaryLevelSetColor(aFollower: TBoldFollower;
+  var AColor: TColor);
 begin
-  if assigned(element) then
-    if (element as TPerson).Salary < (brhGlobals.value as TGlobals).SalaryBreakPoint then
+  if assigned(aFollower.Element) then
+    if (aFollower.Element as TPerson).Salary < (brhGlobals.value as TGlobals).SalaryBreakPoint then
       aColor := clSilver;
 end;
 
-procedure TForm1.bsrSalaryLevelSubscribe(Element: TBoldElement;
-  Representation: Integer; Expression: String;
+procedure TForm1.bsrSalaryLevelSubscribe(aFollower: TBoldFollower;
   Subscriber: TBoldSubscriber);
 begin
   // subscribe to changes in the salary
-  Element.SubscribeToExpression('salary', Subscriber, False);
+  aFollower.Element.SubscribeToExpression('salary', Subscriber, False);
   // Subscribe to changes in BreakPoint value.
   BoldSystemHandle1.System.SubscribeToExpression('Globals.allInstances->first.salaryBreakPoint', Subscriber, False);
 end;
 
 // Assemble a FullName from First and Last.
-function TForm1.bsrFullNameGetAsString(Element: TBoldElement;
-  Representation: Integer; Expression: String): String;
+function TForm1.bsrFullNameGetAsString(aFollower: TBoldFollower): String;
 begin
   Result := '';
-  if Assigned(Element) then
+  if Assigned(aFollower.Element) then
   begin
-    with Element as TPerson do
+    with aFollower.Element as TPerson do
     begin
       if FirstName <> '' then
         Result := FirstName
@@ -138,10 +137,10 @@ begin
 end;
 
 // Break the FullName at the space and set Firstname and LastName.
-procedure TForm1.bsrFullNameSetAsString(Element: TBoldElement;
-  NewValue: String; Representation: Integer; Expression: String);
+procedure TForm1.bsrFullNameSetAsString(aFollower: TBoldFollower;
+  const NewValue: String);
 begin
-  with element as TPerson do
+  with aFollower.Element as TPerson do
   begin
     FirstName := Copy(NewValue, 0, (Pos(' ', NewValue) -1));
     LastName  := Copy(NewValue, Pos(' ', NewValue), (Length(NewValue) -
@@ -150,11 +149,10 @@ begin
 end;
 
 // Subscribe to changes in FirstName and LastName values.
-procedure TForm1.bsrFullNameSubscribe(Element: TBoldElement;
-  Representation: Integer; Expression: String;
+procedure TForm1.bsrFullNameSubscribe(aFollower: TBoldFollower;
   Subscriber: TBoldSubscriber);
 begin
-  with Element as TPerson do
+  with aFollower.Element as TPerson do
   begin
     SubscribeToExpression('firstName', Subscriber, False);
     SubscribeToExpression('lastName', Subscriber, False);
@@ -162,20 +160,20 @@ begin
 end;
 
 // Check if its OK to change FirstName and LastName.
-function TForm1.bsrFullNameMayModify(Element: TBoldElement;
-  Representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber): Boolean;
+function TForm1.bsrFullNameMayModify(aFollower: TBoldFollower): Boolean;
 begin
-  with Element as TPerson do
+  with aFollower.Element as TPerson do
   begin
-    result := EvaluateExpressionAsDirectElement('firstName').ObserverMayModify( subscriber );
-    result := result and EvaluateExpressionAsDirectElement('lastName').ObserverMayModify( subscriber );
+    result := EvaluateExpressionAsDirectElement('firstName').ObserverMayModify(aFollower.Subscriber);
+    result := result and EvaluateExpressionAsDirectElement('lastName').ObserverMayModify(aFollower.Subscriber);
   end;
 end;
 
 // Set size of form before show.
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
   AutoSize := true;
 end;
 
@@ -201,6 +199,17 @@ begin
   else
     Globals := TGlobals.Create(BoldSystemHandle1.System);
   brhGlobals.Value := Globals;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.

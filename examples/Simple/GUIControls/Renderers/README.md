@@ -15,17 +15,18 @@ of putting them side by side.
 
 ## Running it
 
-There is no `.dproj`, only `BE_Renderers.dpr`, a VCL program for Windows. Open
-it in Delphi and let the IDE create a project file. Persistence is IBX
-(`TBoldDatabaseAdapterIB`, `TBoldIBDatabaseAction`, `TIBDatabase`); the two Bold
-units live under `Source\Deprecated\Persistance\IBX` and are in no current
-Bold package, so put that folder on the unit search path.
+Open `BE_Renderers.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` has credentials but **no `DatabaseName`**, so set it, then press
-**Create DB** and **Open system**. Add people with the navigator;
-`TPerson.CompleteCreate` in `RendererExampleClasses.inc` fills in a random name
-and a salary between 3000 and 13000. Nothing calls `Randomize`, so each run
-produces the same sequence.
+The database is a SQLite file, `BE_Renderers.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the form.
+No database server is needed. The form creates the file and Bold's tables at the
+first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database.
+
+Press **Open system**. Add people with the navigator; `TPerson.CompleteCreate`
+in `RendererExampleClasses.inc` fills in a random name and a salary between 3000
+and 13000. Nothing calls `Randomize`, so each run produces the same sequence.
 
 ## The model
 
@@ -73,7 +74,7 @@ implements only `OnSetColor` and `OnSubscribe`. The value still comes from the
 attribute; the renderer just turns the cell `clSilver` when
 
 ```pascal
-(element as TPerson).Salary < (brhGlobals.value as TGlobals).SalaryBreakPoint
+(aFollower.Element as TPerson).Salary < (brhGlobals.value as TGlobals).SalaryBreakPoint
 ```
 
 Its `OnSubscribe` is the part worth reading. It subscribes to `salary` on the

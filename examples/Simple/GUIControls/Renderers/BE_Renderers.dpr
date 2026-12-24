@@ -6,7 +6,8 @@ program BE_Renderers;
 uses
   Forms,
   fMain in 'fMain.pas' {Form1},
-  RendererExampleClasses in 'RendererExampleClasses.pas';
+  RendererExampleClasses in 'RendererExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
