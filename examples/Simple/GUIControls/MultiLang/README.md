@@ -15,14 +15,17 @@ is what makes the set of languages editable at runtime rather than compiled in.
 
 ## Running it
 
-There is no `.dproj`, only `BE_MultiLang.dpr`, a VCL program for Windows. Open
-it in Delphi and let the IDE create a project file. Persistence is IBX
-(`TBoldDatabaseAdapterIB`, `TBoldIBDatabaseAction`, `TIBDatabase`); the two Bold
-units live under `Source\Deprecated\Persistance\IBX` and are in no current
-Bold package, so put that folder on the unit search path.
+Open `BE_MultiLang.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` has credentials but **no `DatabaseName`**, so set it, then press
-**Create DB** and **Open system**. Opening the system seeds English, Swedish and
+The database is a SQLite file, `BE_MultiLang.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
+
+Press **Open system**. Opening the system seeds English, Swedish and
 `Norweigan` (sic), three person categories, two house kinds and a few people and
 buildings, with Swedish translations written through
 `M_Description.AsStringByLanguage['Swedish']`. Then switch the primary and

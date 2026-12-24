@@ -11,13 +11,13 @@ uses
 
 type
   TBAHouseKind = class(TBAMLValueSet)
-  protected
-    function Getvalues : TBAValueSetValueList; override;
+  public
+    class function GetValues: TBAValueSetValueList; override;
   end;
 
   TBAPersonCategory = class(TBAMLValueSet)
-  protected
-    function Getvalues : TBAValueSetValueList; override;
+  public
+    class function GetValues: TBAValueSetValueList; override;
   end;
 
 
@@ -27,14 +27,14 @@ var
   _HouseKinds : TBAMLValueSetValueList;
   _PersonCategories : TBAMLValueSetValueList;
 
-function TBAHouseKind.GetValues : TBAValueSetValueList;
+class function TBAHouseKind.GetValues: TBAValueSetValueList;
 begin
   if not assigned( _HouseKinds ) then
     _HouseKinds := TBAMLValueSetValueList.Create(TBoldSystem.DefaultSystem, 'HouseKindClass', 'IntValue', ['Description', 'ShortDescription']);
   result := _HouseKinds;
 end;
 
-function TBAPersonCategory.GetValues : TBAValueSetValueList;
+class function TBAPersonCategory.GetValues: TBAValueSetValueList;
 begin
   if not assigned( _PersonCategories ) then
     _PersonCategories := TBAMLValueSetValueList.Create(TBoldSystem.DefaultSystem, 'PersonCategoryClass', 'IntValue', ['Description', 'ShortDescription' ]);

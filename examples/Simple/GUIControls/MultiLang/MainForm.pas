@@ -37,8 +37,11 @@ uses
   BoldHandleAction,
   BoldActions,
   BoldDBActions, BoldAbstractModel, BoldNavigatorDefs,
-  BoldIBDatabaseAction, DB, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB;
+  DB, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -92,9 +95,9 @@ type
     Button1: TButton;
     Button2: TButton;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure btnSetPrimaryLangClick(Sender: TObject);
     procedure MotherToungeAsPrimaryLangClick(Sender: TObject);
     procedure UpdateDatabaseClick(Sender: TObject);
@@ -103,6 +106,8 @@ type
     procedure btnSetSecondaryLangClick(Sender: TObject);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
     procedure BoldActivateSystemAction1SystemClosed(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -115,6 +120,7 @@ var
 implementation
 
 uses
+  DemoSQLite,
   BoldMLAttributes,
   MultiLangClasses;
 
@@ -145,9 +151,13 @@ end;
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
   BoldSystemHandle1.IsDefault := true;
-  width := 648;
-  height := 377;
+  // The client size, not the outer one: the window frame differs between
+  // Windows versions.
+  ClientWidth := 647;
+  ClientHeight := 350;
 end;
 
 procedure TForm1.btnSetSecondaryLangClick(Sender: TObject);
@@ -262,6 +272,17 @@ end;
 procedure TForm1.BoldActivateSystemAction1SystemClosed(Sender: TObject);
 begin
   UpdateDatabase.Enabled := BoldSystemHandle1.Active;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 initialization

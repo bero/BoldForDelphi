@@ -8,7 +8,8 @@ uses
   Forms,
   MainForm in 'MainForm.pas' {Form1},
   MultilangClasses in 'MultilangClasses.pas',
-  MLTestVSAttributes in 'MLTestVSAttributes.pas';
+  MLTestVSAttributes in 'MLTestVSAttributes.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
