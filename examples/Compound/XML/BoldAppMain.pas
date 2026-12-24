@@ -18,6 +18,7 @@ uses
   BoldActions,
   BoldDBActions,
   StdCtrls,
+  ExtCtrls,
   BoldSubscription,
   BoldHandles,
   BoldRootedHandles,
@@ -36,7 +37,7 @@ uses
   BoldAppDataModUnit,
   BudgetClasses,
   BoldHandle,
-  BoldReferenceHandle
+  BoldReferenceHandle, BoldEnvironmentVCL, System.Actions
   ;
 
 type
@@ -76,6 +77,21 @@ type
     cmdCreateDB: TButton;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     cmdOpen: TButton;
+    gplMain: TGridPanel;
+    gplTop: TGridPanel;
+    pnlBudgets: TPanel;
+    pnlBudgetsHeader: TPanel;
+    pnlColumns: TPanel;
+    pnlColumnsHeader: TPanel;
+    pnlRows: TPanel;
+    pnlRowsHeader: TPanel;
+    pnlActions: TPanel;
+    gplBottom: TGridPanel;
+    pnlCells: TPanel;
+    pnlCellsHeader: TPanel;
+    pnlXML: TPanel;
+    pnlXMLHeader: TPanel;
+    pnlButtons: TPanel;
     procedure HelloWorldHTMLTag(Sender: TObject; Tag: TTag;
       const TagString: String; TagParams: TStrings;
       var ReplaceText: String);
