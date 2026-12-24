@@ -34,9 +34,12 @@ uses
   BoldAFPPluggable,
   BoldDBActions,
   BoldAbstractModel,
-  BoldNavigatorDefs, BoldIBDatabaseAction, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB;
+  BoldNavigatorDefs, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -72,9 +75,9 @@ type
     Label6: TLabel;
     Label7: TLabel;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure btnSaveClick(Sender: TObject);
     procedure BoldGrid5DblClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -82,6 +85,8 @@ type
     procedure BoldActivateSystemAction1SystemClosed(Sender: TObject);
 //    procedure BoldAsStringRenderer1SetColor(Element: TBoldElement;
 //      var AColor: TColor; Representation: Integer; Expression: String);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -94,6 +99,7 @@ var
 implementation
 
 uses
+  DemoSQLite,
   ConstraintExampleClasses;
 
 {$R *.DFM}
@@ -138,6 +144,8 @@ end;
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
   Width := 603;
   height := 582;
 end;
@@ -150,6 +158,17 @@ end;
 procedure TForm1.BoldActivateSystemAction1SystemClosed(Sender: TObject);
 begin
   btnSave.Enabled := BoldSystemHandle1.Active;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.

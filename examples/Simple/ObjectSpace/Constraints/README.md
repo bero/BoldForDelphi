@@ -16,18 +16,18 @@ offending cells, listing every broken constraint in the system, and blocking
 
 ## Running it
 
-There is no `.dproj`, only `BE_ConstraintsDemo.dpr`, a VCL program for Windows.
-Open it in the IDE and let Delphi create a project file.
+Open `BE_ConstraintsDemo.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database. Persistence is InterBase through
-`TBoldPersistenceHandleDB` / `TBoldDatabaseAdapterIB` / `TIBDatabase`, with
-`sysdba` / `masterkey` in the form, and **`IBDatabase1.DatabaseName` is empty**,
-so set it first. Then **Create DB**, then **Open system**, then add a customer,
-an order and some order items and watch the bottom grid fill up.
+The database is a SQLite file, `BE_ConstraintsDemo.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**, then add a customer, an order and some order items and
+watch the bottom grid fill up.
 
 ## The constraints in the model
 
@@ -107,7 +107,7 @@ edit of an existing object to the check.
 
 | File | What it holds |
 | --- | --- |
-| `BE_ConstraintsDemo.dpr` | creates `TForm1` and runs |
+| `BE_ConstraintsDemo.dpr` / `.dproj` | creates `TForm1` and runs |
 | `fConstraintsMain.pas` / `.dfm` | handles, grids and the embedded model |
 | `ConstraintExampleClasses.inc` | `MayUpdate` and `ReceiveQueryFromOwned` |
 | `ConstraintExampleClasses*.pas/.inc` | generated business classes |

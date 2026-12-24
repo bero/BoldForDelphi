@@ -6,7 +6,8 @@ program BE_ConstraintsDemo;
 uses
   Forms,
   fConstraintsMain in 'fConstraintsMain.pas' {Form1},
-  ConstraintExampleClasses in 'ConstraintExampleClasses.pas';
+  ConstraintExampleClasses in 'ConstraintExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
