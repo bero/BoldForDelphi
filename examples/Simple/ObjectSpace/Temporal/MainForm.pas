@@ -26,7 +26,6 @@ uses
   BoldVariableHandle,
   BoldDerivedHandle,
   BoldAFPPluggable,
-  BoldVariableDefinition,
   BoldComboBox,
   BoldListBox,
   BoldNavigator,
@@ -37,7 +36,7 @@ uses
   BoldHandleAction,
   BoldActions,
   BoldDBActions,
-  BoldNavigatorDefs, BoldOclVariables, BoldIBDatabaseAction;
+  BoldNavigatorDefs, BoldOclVariables;
 
 type
   TfrmMain = class(TForm)
@@ -88,7 +87,7 @@ type
     GroupBox4: TGroupBox;
     BoldComboBox1: TBoldComboBox;
     Label1: TLabel;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
     Label7: TLabel;
     BoldEdit1: TBoldEdit;
     procedure btnNewUserClick(Sender: TObject);
@@ -103,6 +102,8 @@ type
       Subscriber: TBoldSubscriber);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FormCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -123,7 +124,8 @@ uses
   BoldSystem,
   BoldSystemRT,
   BoldAttributes,
-  BoldCondition;
+  BoldCondition,
+  DemoSQLite;
 
 procedure TfrmMain.btnNewUserClick(Sender: TObject);
 var
@@ -241,6 +243,17 @@ end;
 procedure TfrmMain.FormCreate(Sender: TObject);
 begin
   ShowMessage('This example needs a deployment key for Object Versioning Extension. If you miss the key request it in the License Manager found in the About box.');
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TfrmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(dmMain.BoldPersistenceHandleDB1);
+end;
+
+procedure TfrmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not dmMain.BoldSystemHandle1.Active;
 end;
 
 end.

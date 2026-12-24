@@ -21,17 +21,19 @@ If you miss the key request it in the License Manager found in the About box.*
 Bold for Delphi is MIT licensed now, there are no deployment keys, and nothing
 in `Source` checks for one. Close the box and go on.
 
-There is no `.dproj`, only `DocVersions.dpr`, a VCL program for Windows. Open it
-in the IDE and let Delphi create a project file. It needs InterBase through
-`TBoldDatabaseAdapterIB` on `dmMain`, `sysdba` / `masterkey`, and
-**`IBDatabase1.DatabaseName` is empty**, so set it first. Then **Create DB**,
-**Open system**, and create a user with the button, because
+Open `DocVersions.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
+
+The database is a SQLite file, `DocVersions.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on `dmMain`.
+No database server is needed. The data module creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
+
+Press **Open system** and create a user with the button, because
 `TDocument.CompleteCreate` stamps the author from the current user and there
 must be one.
-
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
 
 ## What is versioned
 
@@ -133,7 +135,7 @@ itself **View history** / **View current**.
 
 | File | What it holds |
 | --- | --- |
-| `DocVersions.dpr` | data module, then the main form |
+| `DocVersions.dpr` / `.dproj` | data module, then the main form |
 | `MainDM.pas` / `.dfm` | system handle, persistence, and the versioned model |
 | `MainForm.pas` / `.dfm` | the two derived handles, the variable switch, the UI |
 | `DocumentClasses.inc` | `TDocument.CompleteCreate`, which stamps the author |

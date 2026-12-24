@@ -165,7 +165,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | [OptimisticLocking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OptimisticLocking) | Delphi, VCL | Detecting that someone else saved the object first | Builds (`.dproj`); FireDAC on SQLite |
 | [ReverseDerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/ReverseDerivedAttributes) | Delphi, VCL | Derived attributes that can be written | Builds (`.dproj`); FireDAC on SQLite |
 | [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | Delphi, VCL | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | `.dpr`, IBX |
-| [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Delphi, VCL | Object versioning: every save keeps the old version | `.dpr`, IBX |
+| [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Delphi, VCL | Object versioning: every save keeps the old version | Builds (`.dproj`); FireDAC on SQLite |
 | [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Delphi, VCL | Object-space transactions: all or nothing in memory | Builds (`.dproj`); FireDAC on SQLite |
 
 ## User interface controls
