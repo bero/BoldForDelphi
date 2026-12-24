@@ -154,7 +154,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | Example | Toolchain | What it shows | Runs today |
 |---------|-----------|---------------|------------|
 | [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | Delphi, VCL | A list handle rooted on another list handle | Yes (FireDAC, UniDAC or XML) |
-| [AssociationClass](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/AssociationClass) | Delphi, VCL | An association that carries data of its own | `.dpr`, IBX |
+| [AssociationClass](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/AssociationClass) | Delphi, VCL | An association that carries data of its own | Builds (`.dproj`); FireDAC on SQLite |
 | [Constraints](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Constraints) | Delphi, VCL | OCL constraints on classes and attributes | Builds (`.dproj`); FireDAC on SQLite |
 | [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | `.dpr`, IBX |
 | [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | Delphi, VCL | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |

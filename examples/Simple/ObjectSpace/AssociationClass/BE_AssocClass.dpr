@@ -6,7 +6,8 @@ program BE_AssocClass;
 uses
   Forms,
   MainForm in 'MainForm.pas' {frmMain},
-  AssociationClassExampleClasses in 'AssociationClassExampleClasses.pas';
+  AssociationClassExampleClasses in 'AssociationClassExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

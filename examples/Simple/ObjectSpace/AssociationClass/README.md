@@ -15,19 +15,17 @@ there is nowhere else for that salary to live.
 
 ## Running it
 
-There is no `.dproj`, only `BE_AssocClass.dpr`, a VCL program for Windows. Open
-it in the IDE and let Delphi create a project file; this demo is not part of
-`examples\DelphiExamples.groupproj`.
+Open `BE_AssocClass.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned. This
+demo is not part of `examples\DelphiExamples.groupproj`.
 
-It needs a database. Persistence is `TBoldPersistenceHandleDB` to
-`TBoldDatabaseAdapterIB` to `TIBDatabase`, that is InterBase, with
-`user_name=sysdba` / `password=masterkey` hard-coded in the form.
-**`IBDatabase1.DatabaseName` is empty**, so fill it in before running. Then
-press **Create DB**, which is a `TBoldIBDatabaseAction`, and **Open system**.
+The database is a SQLite file, `BE_AssocClass.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the form.
+No database server is needed. The form creates the file and Bold's tables at
+the first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**.
 
 ## Navigating an association class
 
@@ -71,7 +69,7 @@ employee->Size
 
 | File | What it holds |
 | --- | --- |
-| `BE_AssocClass.dpr` | creates `TfrmMain` and runs |
+| `BE_AssocClass.dpr` / `.dproj` | creates `TfrmMain` and runs |
 | `MainForm.pas` / `.dfm` | every handle, grid and the embedded model |
 | `AssociationClassExampleClasses*.pas/.inc` | generated business classes |
 | `Employer.mdl` | Rational Rose model, linked by `BoldUMLRoseLink1` |
