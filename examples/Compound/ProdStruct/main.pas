@@ -31,7 +31,7 @@ uses
   BoldTreeView,
   BoldHandleAction,
   BoldActions,
-  BoldDBActions, BoldNavigatorDefs, BoldIBDatabaseAction;
+  BoldDBActions, BoldNavigatorDefs;
 
 type
   TfrmMain = class(TForm)
@@ -66,7 +66,7 @@ type
     Button1: TButton;
     Button2: TButton;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
     procedure grdProductsEnter(Sender: TObject);
     procedure grdSimpleProductsEnter(Sender: TObject);
     procedure grdAssembliesEnter(Sender: TObject);
@@ -76,6 +76,8 @@ type
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure lbAssemblyPartsKeyPress(Sender: TObject; var Key: Char);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -90,7 +92,8 @@ implementation
 uses
   BoldGridRTColEditor,
   ProdStructClasses,
-  dm1;
+  dm1,
+  DemoSQLite;
 
 {$R *.DFM}
 
@@ -204,6 +207,17 @@ begin
   {This is an example of how you remove a relation when the user press backspace.}
   if Key = #8 then
     TAssembly(grdAssemblies.CurrentBoldElement).Parts.Remove(lbAssemblyParts.CurrentBoldObject);
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TfrmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(dmMain.BoldPersistenceHandleDB1);
+end;
+
+procedure TfrmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not dmMain.BoldSystem.Active;
 end;
 
 end.

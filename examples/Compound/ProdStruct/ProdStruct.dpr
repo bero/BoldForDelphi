@@ -7,7 +7,8 @@ uses
   Forms,
   dm1 in 'dm1.pas' {dmMain: TDataModule},
   main in 'main.pas' {frmMain},
-  ProdStructClasses in 'ProdStructClasses.pas';
+  ProdStructClasses in 'ProdStructClasses.pas',
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

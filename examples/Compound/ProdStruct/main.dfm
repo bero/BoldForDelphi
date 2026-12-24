@@ -1,9 +1,9 @@
 object frmMain: TfrmMain
   Left = -3
   Top = -5
-  Width = 700
-  Height = 505
   Caption = 'Product Structures - VCL'
+  ClientHeight = 479
+  ClientWidth = 684
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -453,7 +453,7 @@ object frmMain: TfrmMain
       Top = 444
       Width = 121
       Height = 25
-      Action = BoldIBDatabaseAction1
+      Action = actCreateDB
       TabOrder = 9
     end
     object Button2: TButton
@@ -1057,12 +1057,11 @@ object frmMain: TfrmMain
       Caption = 'Update DB'
       BoldSystemHandle = dmMain.BoldSystem
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = dmMain.BoldSystem
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
 end

@@ -16,17 +16,18 @@ driving a `TBoldTreeView` whose node shape depends on the class of the object.
 
 ## Running it
 
-Open `ProdStruct.dpr`. There is no `.dproj`. It is a VCL application, so it runs
-on Windows only.
+Open `ProdStruct.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned. It
+is a VCL application, so it runs on Windows only.
 
-This demo needs InterBase. `dm1.dfm` holds a `TIBDatabase` with
-`DatabaseName = 'ProdStruct.gdb'`, `user_name=sysdba`, `password=masterkey`,
-dialect 3, behind a `TBoldDatabaseAdapterIB`. Note that the IBX adapter units
-now live under `Source\Deprecated\Persistance\IBX` and are not part of the
-maintained package set, so this project will not compile against a stock current
-build without putting that folder on the search path.
+The database is a SQLite file, `ProdStruct.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on `dmMain`.
+No database server is needed. The data module creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-In the application: **Create DB**, then **Open system**. The first time the
+In the application: **Open system**. The first time the
 system opens with no products,
 `BoldActivateSystemAction1SystemOpened` seeds six objects:
 
@@ -173,8 +174,8 @@ appear.
 
 | File | What it holds |
 | --- | --- |
-| `ProdStruct.dpr` | the data module and the main form |
-| `dm1.pas` / `.dfm` | the model, the system and persistence handles, the IB adapter, and the profit renderer |
+| `ProdStruct.dpr` / `.dproj` | the data module and the main form |
+| `dm1.pas` / `.dfm` | the model, the system and persistence handles, the FireDAC connection and adapter, and the profit renderer |
 | `main.pas` / `.dfm` | the tree, the three grids, the seeding code |
 | `ProdStructClasses.inc` | the three `_TotalCost_DeriveAndSubscribe` implementations |
 | `ProdStruct.bld` | exported model; the authoritative copy is inside `dm1.dfm` |
