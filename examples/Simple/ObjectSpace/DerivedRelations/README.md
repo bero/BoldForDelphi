@@ -16,18 +16,19 @@ of two stored ones, so you can watch a derivation feed a derivation.
 
 ## Running it
 
-There is no `.dproj`, only `BE_DerivedRelations.dpr`, a VCL program for Windows.
-Open it in the IDE and let Delphi create a project file.
+Open `BE_DerivedRelations.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**, add a few projects and people, and drag
-people onto **Participators**. Names are random; both classes override
-`CompleteCreate` to pick from a fixed list.
+The database is a SQLite file, `BE_DerivedRelations.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**, add a few projects and people, and drag people onto
+**Participators**. Names are random; both classes override `CompleteCreate` to
+pick from a fixed list.
 
 ## What is stored and what is computed
 
@@ -85,7 +86,7 @@ The three list boxes are `dmAutomatic`, so linking is done by dragging.
 
 | File | What it holds |
 | --- | --- |
-| `BE_DerivedRelations.dpr` | creates `TForm1` and runs |
+| `BE_DerivedRelations.dpr` / `.dproj` | creates `TForm1` and runs |
 | `fDerivedRelationsMain.pas` / `.dfm` | the handles and the embedded model |
 | `DerivedHandleExampleClasses.inc` | `CompleteCreate` for both classes, random names |
 | `DerivedHandleExampleClasses*.pas/.inc` | generated `Project`, `Person`, `ProjectParticipators` |

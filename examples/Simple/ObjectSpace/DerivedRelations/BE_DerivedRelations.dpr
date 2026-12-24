@@ -6,7 +6,8 @@ program BE_DerivedRelations;
 uses
   Forms,
   fDerivedRelationsMain in 'fDerivedRelationsMain.pas' {Form1},
-  DerivedHandleExampleClasses in 'DerivedHandleExampleClasses.pas';
+  DerivedHandleExampleClasses in 'DerivedHandleExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
