@@ -16,17 +16,19 @@ shows two of those policies and one attribute that deliberately has none.
 
 ## Running it
 
-There is no `.dproj`, only `BE_ReverseDerivedAttribDemo.dpr`, a VCL program for
-Windows. Open it in the IDE and let Delphi create a project file.
+Open `BE_ReverseDerivedAttribDemo.dproj` (Win32 and Win64) and run it. Its unit
+search path points at Bold's source folders in this repository, so it builds as
+cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**, add a person, and type a full name into the
-first grid column.
+The database is a SQLite file, `BE_ReverseDerivedAttribDemo.db`, next to the
+program, reached through FireDAC: `FDConnection1` and
+`BoldDatabaseAdapterFireDAC1` on the form. No database server is needed. The
+form creates the file and Bold's tables at the first start, through
+`UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`. **Create DB** asks and
+then empties the database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**, add a person, and type a full name into the first grid
+column.
 
 ## Person.fullName
 
@@ -100,7 +102,7 @@ expression over the same three attributes, so the only difference is the
 
 | File | What it holds |
 | --- | --- |
-| `BE_ReverseDerivedAttribDemo.dpr` | creates `TForm1` and runs |
+| `BE_ReverseDerivedAttribDemo.dpr` / `.dproj` | creates `TForm1` and runs |
 | `ReverseDeriveExampleClasses.inc` | both derivations, both reverse derivations, `FindByName` |
 | `fRDExamMain.pas` / `.dfm` | the grids, check boxes and the embedded model |
 | `ReverseDeriveExampleClasses*.pas/.inc` | generated `Person`, `Family`, `Font` |

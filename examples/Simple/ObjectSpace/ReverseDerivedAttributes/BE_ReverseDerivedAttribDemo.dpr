@@ -6,7 +6,8 @@ program BE_ReverseDerivedAttribDemo;
 uses
   Forms,
   fRDExamMain in 'fRDExamMain.pas' {Form1},
-  ReverseDeriveExampleClasses in 'ReverseDeriveExampleClasses.pas';
+  ReverseDeriveExampleClasses in 'ReverseDeriveExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
