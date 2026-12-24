@@ -20,7 +20,7 @@ uses
   BoldListBox,
   BoldHandleAction,
   BoldActions,
-  BoldDBActions, BoldIBDatabaseAction;
+  BoldDBActions;
 
 type
   TfrmServerConsole = class(TForm)
@@ -32,8 +32,10 @@ type
     Button1: TButton;
     Button2: TButton;
     BoldActivateSystemAction1: TBoldActivateSystemAction;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
     procedure btnShutDownClick(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -46,13 +48,25 @@ var
 implementation
 
 uses
-  DMCore;
+  DMCore,
+  DemoSQLite;
 
 {$R *.DFM}
 
 procedure TfrmServerConsole.btnShutDownClick(Sender: TObject);
 begin
   Close;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TfrmServerConsole.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(DMSystem.BoldPersistenceHandleDB1);
+end;
+
+procedure TfrmServerConsole.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not DMSystem.SystemHandle.Active;
 end;
 
 end.

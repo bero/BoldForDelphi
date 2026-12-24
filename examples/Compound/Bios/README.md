@@ -24,7 +24,8 @@ twice, once each way.
 | `Client.dpr` | the client UI | `Core\BuildingsAndOwners_TLB`, `Client\`, `ClientGui\` |
 | `ServerAndClient.dpr` | both in one process | everything except `Gui\` |
 
-None has a `.dproj`; open the `.dpr` files. `ServerAndClient` exists so that you
+Each has a `.dproj` (Win32 and Win64) whose unit search path points at Bold's
+source folders in this repository. `ServerAndClient` exists so that you
 can debug both halves under one debugger; it still goes through the COM layer,
 it just does not cross a process boundary.
 
@@ -38,10 +39,12 @@ palette.
 1. Build and run **Server.exe**. `Server\ServerCode.pas` registers it through
    `TBoldComServerConnectionFactory` as `Server.BoldServer`, class id
    `{D7724C3F-9082-460F-9321-CB47C232CA29}`.
-2. On the server console: **Create DB**, then **Open system**. The database is
-   InterBase, `Bios.gdb`, behind a `TBoldDatabaseAdapterIB`. That adapter and
-   `BoldBDEInterfaces`, which `DMCore` also pulls in, both live under
-   `Source\Deprecated` and are not in the maintained package set.
+2. On the server console: **Open system**. The database is a SQLite file,
+   `Bios.db`, next to the program, reached through FireDAC: `FDConnection1` and
+   `BoldDatabaseAdapterFireDAC1` on `DMSystem`. No database server is needed.
+   The data module creates the file and Bold's tables at the first start,
+   through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`. **Create DB**
+   asks and then empties the database.
 3. Leave the server running and start **Client.exe**. It connects on demand;
    there is a button that sets `BoldComConnectionHandle1.Connected := true`, and
    closing the form disconnects.
@@ -205,6 +208,3 @@ its form file is a smaller, older layout than the COM form's.
 | `Client\DMClient.pas` / `.dfm` | the connection handle and the COM system handle |
 | `ClientGui\Mainform.pas`, `Renderers.pas` | the COM client UI |
 | `Gui\Mainform.pas`, `Renderers.pas` | the direct-API twin, referenced by no project |
-
-`Server.exe` is checked in, along with `Server.dof` and `Server.cfg` from the
-Delphi 5 era.

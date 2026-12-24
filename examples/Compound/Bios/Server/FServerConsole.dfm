@@ -49,7 +49,7 @@ object frmServerConsole: TfrmServerConsole
     Top = 80
     Width = 75
     Height = 25
-    Action = BoldIBDatabaseAction1
+    Action = actCreateDB
     TabOrder = 3
   end
   object BoldListHandle1: TBoldListHandle
@@ -73,12 +73,11 @@ object frmServerConsole: TfrmServerConsole
       SaveQuestion = 'There are dirty objects. Save them before exit?'
       SaveOnClose = saAsk
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = DMSystem.SystemHandle
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
 end

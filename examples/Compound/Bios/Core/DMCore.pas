@@ -25,12 +25,14 @@ uses
   BoldCheckboxStateControlPack,
   BoldStringControlPack,
   BoldTypeNameHandle,
-  BoldBDEInterfaces,
   BoldSortedHandle,
   BoldFilteredHandle,
   BoldUMLModelLink,
-  BoldUMLRose98Link, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB;
+  BoldUMLRose98Link, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TDMSystem = class(TDataModule)
@@ -41,8 +43,8 @@ type
     BoldSystemTypeInfoHandle1: TBoldSystemTypeInfoHandle;
     NameComparer: TBoldComparer;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
     procedure IsRichFilterSubscribe(element: TBoldElement;
       subscriber: TBoldSubscriber);
     function NameComparerCompare(Item1, Item2: TBoldElement): Integer;
@@ -61,7 +63,7 @@ var
 
 implementation
 
-uses BuildingsAndOwners;
+uses BuildingsAndOwners, DemoSQLite;
 
 {$R *.DFM}
 
@@ -95,10 +97,11 @@ begin
 end;
 
 
+// The database is the SQLite file Bios.db next to the program, with Bold's
+// tables when it is new.
 procedure TDMSystem.DataModuleCreate(Sender: TObject);
 begin
-  IBDatabase1.DatabaseName := ExtractFilePath(ParamStr(0)) + IBDatabase1.DatabaseName;
-
+  UseDemoDatabase(BoldPersistenceHandleDB1, 'Bios.db');
 end;
 
 end.

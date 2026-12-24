@@ -146,7 +146,7 @@ begin
   if Assigned(element) then
     with element as IBuilding do
     begin
-      if Pos('Bold', Address) > 0 then
+      if Pos('Bold', string(Address)) > 0 then
         aColor := clAqua;
     end;
 end;
@@ -157,11 +157,11 @@ begin
   if Assigned(element) then
     with element as IBuilding do
     begin
-      if Pos( 'Bold', Address ) > 0 then
+      if Pos( 'Bold', string(Address) ) > 0 then
         aFont.Style := aFont.Style + [fsBold];
-      if Pos( 'Rose', Address ) > 0 then
+      if Pos( 'Rose', string(Address) ) > 0 then
         aFont.Color := clRed;
-      if Pos( 'Select', Address ) > 0 then
+      if Pos( 'Select', string(Address) ) > 0 then
         aFont.Color := clGreen;
     end;           
 end;
@@ -249,7 +249,7 @@ function TDataModule2.bsrRentPerResidentValidateCharacter(
   Element: IBoldElement; Value: String; Representation: Integer;
   Expression: String): Boolean;
 begin
-  Result := value[1] in ['0'..'9', '-', '+', 'e', 'E', DecimalSeparator];
+  Result := CharInSet(value[1], ['0'..'9', '-', '+', 'e', 'E', FormatSettings.DecimalSeparator]);
 end;
 
 function TDataModule2.bsrRentPerResidentValidateString(

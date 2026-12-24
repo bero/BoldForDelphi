@@ -15,7 +15,8 @@ uses
   BuildingsAndOwners_Adapters in 'Core\BuildingsAndOwners_Adapters.pas',
   BuildingsAndOwners in 'Core\BuildingsAndOwners.pas',
   DMCore in 'Core\DMCore.pas' {DMSystem: TDataModule},
-  BuildingsAndOwners_TLB in 'Core\BuildingsAndOwners_TLB.pas';
+  BuildingsAndOwners_TLB in 'Core\BuildingsAndOwners_TLB.pas',
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

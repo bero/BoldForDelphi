@@ -11,7 +11,8 @@ uses
   FServerConsole in 'Server\FServerConsole.pas' {frmServerConsole},
   DMServer in 'Server\DMServer.pas' {DataModule3: TDataModule},
   mainform in 'ClientGui\Mainform.pas' {allform},
-  DMClient in 'Client\DMClient.pas' {DMClientSystem: TDataModule};
+  DMClient in 'Client\DMClient.pas' {DMClientSystem: TDataModule},
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
