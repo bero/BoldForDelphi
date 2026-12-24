@@ -9,16 +9,17 @@ uses
   dModel in 'dModel.pas' {dmModel: TDataModule},
   ModelEvClasses in 'ModelEvClasses.pas',
   fStart in 'fStart.pas' {frmStart},
-  fMain in 'fMain.pas' {frmMain};
+  fMain in 'fMain.pas' {frmMain},
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
 begin
   Application.Initialize;
-  Application.CreateForm(TdmSystem, dmSystem);
+  Application.CreateForm(TdmModel, dmModel);
   Application.CreateForm(TdmSystemTypeInfo, dmSystemTypeInfo);
   Application.CreateForm(TdmPersistence, dmPersistence);
-  Application.CreateForm(TdmModel, dmModel);
+  Application.CreateForm(TdmSystem, dmSystem);
   with TfrmStart.Create(application) do
   try
     if ShowModal = mrOK then

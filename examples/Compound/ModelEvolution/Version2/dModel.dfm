@@ -267,7 +267,7 @@ object dmModel: TdmModel
       #9#9#9'(Methods'
       #9#9#9#9'(Method'
       #9#9#9#9#9'"ReceiveEventFromOwned"'
-      #9#9#9#9#9'"Originator: TObject; OriginalEvent: TBoldEvent"'
+      #9#9#9#9#9'"Originator: TObject; OriginalEvent: TBoldEvent; const Args: array of const"'
       #9#9#9#9#9'FALSE'
       #9#9#9#9#9'""'
       #9#9#9#9#9'""'

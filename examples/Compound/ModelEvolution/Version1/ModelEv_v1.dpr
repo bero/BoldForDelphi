@@ -10,7 +10,8 @@ uses
   ModelEvClasses in 'ModelEvClasses.pas',
   dModel in 'dModel.pas' {dmModel: TDataModule},
   dPersistence in 'dPersistence.pas' {dmPersistence: TDataModule},
-  fStart in 'fStart.pas' {frmStart};
+  fStart in 'fStart.pas' {frmStart},
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

@@ -9,7 +9,7 @@
 
 {$INCLUDE ModelEvClasses_Interface.inc}
 
-procedure TDiscount.ReceiveEventFromOwned(Originator: TObject; OriginalEvent: TBoldEvent);
+procedure TDiscount.ReceiveEventFromOwned(Originator: TObject; OriginalEvent: TBoldEvent; const Args: array of const);
 var
   i: integer;
 begin

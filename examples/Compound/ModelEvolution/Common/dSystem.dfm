@@ -29,12 +29,11 @@ object dmSystem: TdmSystem
       SaveQuestion = 'There are dirty objects. Save them before exit?'
       SaveOnClose = saAsk
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = SystemHandle
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
 end

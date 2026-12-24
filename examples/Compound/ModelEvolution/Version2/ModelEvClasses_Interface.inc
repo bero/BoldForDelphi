@@ -67,7 +67,7 @@ type
     function _GetOrder: TOrderList;
   protected
   public
-    procedure ReceiveEventFromOwned(Originator: TObject; OriginalEvent: TBoldEvent); override;
+    procedure ReceiveEventFromOwned(Originator: TObject; OriginalEvent: TBoldEvent; const Args: array of const); override;
     property M_percent: TBAInteger read _Get_M_percent;
     property M_Order: TOrderList read _GetOrder;
     property percent: Integer read _Getpercent write _Setpercent;

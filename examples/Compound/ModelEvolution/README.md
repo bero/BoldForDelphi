@@ -27,19 +27,21 @@ actions), used by both applications; `dSystemTypeInfo`, used by all three; and
 `fBatchUpgraderGui`, the window of `BatchUpgrader`. Each version has its own
 `dModel`, `dPersistence`, `ModelEvClasses`, `fStart` and `fMain`.
 
-None of the three has a `.dproj`; open the `.dpr` files. All three are VCL
-programs, so they run on Windows only.
+Each of the three has a `.dproj` (Win32 and Win64) whose unit search path points
+at Bold's source folders in this repository. All three are VCL programs, so they
+run on Windows only.
 
 ## Running it, in order
 
-All three point at the same InterBase database, `..\ModelEvolution.gdb`
-relative to the version folder, with `user_name=sysdba` / `password=masterkey`
-through a `TBoldDatabaseAdapterIB`. That adapter now lives under
-`Source\Deprecated\Persistance\IBX` and is not in the maintained package set, so
-the search path needs it.
+All three use the same database: a SQLite file, `ModelEvolution.db`, in the
+folder above the two version folders, reached through FireDAC. No database
+server is needed. Each `dPersistence` sets the file up through `UseDemoDatabase`
+in `examples\Shared\DemoSQLite.pas`; a program that finds no file creates one
+with the tables of its own model.
 
 1. Run **ModelEv_v1**. The start dialog offers **Create DB**, **Open system**
-   and **Cancel**. Create the database, then open the system.
+   and **Cancel**. Open the system; the database is there from the start.
+   **Create DB** asks and then empties it, for a second run of the demo.
 2. Enter data: persons with a `fullName`, products with a `cost`, orders with a
    `discount`, and order items joining orders to products. **Save and Reload**
    writes and reopens.
@@ -48,6 +50,27 @@ the search path needs it.
 4. Then **Open system**. The persons, products and orders created under version
    1 are upgraded as they are fetched.
 5. Optionally run **BatchUpgrader** to upgrade whatever has not been read yet.
+
+## What does not work today
+
+The port to SQLite and **Evolve DB** work: the evolutor adds the `Discount`
+table and the four new columns to a version 1 database and drops nothing, and a
+version 1 program still reads the evolved file. The object upgrader does not
+work with today's Bold, on any database, so the steps above that depend on it
+fail (seen with Delphi 13 on 2026-12-25):
+
+- Both versions have a `TBoldObjectUpgraderHandle` on their persistence handle.
+  As soon as the database holds a saved object, **Open system** and **Save and
+  Reload** show the assertion "Negative fetch nesting", once for each grid and
+  navigator. A first start on an empty database looks fine.
+- Version 2 reading a version 1 object (step 4) raises "Object ... modified
+  while fetching, not allowed".
+- **BatchUpgrader** (step 5) stops on SQLite with "ambiguous column name:
+  BOLD_TYPE".
+
+The cause is in Bold's object upgrading (`Source\Persistence\ObjectUpgrading`),
+not in this example. The rest of this page describes how the mechanisms are
+meant to work.
 
 ## What differs between the two models
 
@@ -245,7 +268,7 @@ produced.
 | `Common\dSystemTypeInfo.pas` / `.dfm` | the type info handle |
 | `Common\fBatchUpgraderGui.pas` / `.dfm` | the batch upgrader window |
 | `VersionN\dModel.dfm` | the model itself, in `Model.Model` |
-| `VersionN\dPersistence.pas` / `.dfm` | the IB database, the adapter, the persistence handle and the upgrader handle |
+| `VersionN\dPersistence.pas` / `.dfm` | the FireDAC connection, the adapter, the persistence handle and the upgrader handle |
 | `Version2\ModelEvClasses.inc` | the three `Upgrade` methods, the two `PrepareUpdate` methods, and `TDiscount.ReceiveEventFromOwned` |
 | `VersionN\ModelEv.mdl`, `ModelEvDemo.mpb` | the original Rose model and a ModelMaker bundle |
 

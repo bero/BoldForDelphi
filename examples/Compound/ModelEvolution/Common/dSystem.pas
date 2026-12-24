@@ -18,7 +18,7 @@ uses
   BoldActions,
   ActnList,
   BoldHandleAction, BoldAbstractObjectUpgraderHandle,
-  BoldObjectUpgraderHandle, BoldDBActions, BoldIBDatabaseAction;
+  BoldObjectUpgraderHandle, BoldDBActions;
 
 type
   TdmSystem = class(TDataModule)
@@ -26,7 +26,9 @@ type
     ActionList1: TActionList;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     BoldActivateSystemAction1: TBoldActivateSystemAction;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -38,8 +40,19 @@ var
 
 implementation
 
-uses dSystemTypeInfo, dPersistence;
+uses dSystemTypeInfo, dPersistence, DemoSQLite;
 
 {$R *.DFM}
+
+// Create DB: asks, then empty tables for this program's model.
+procedure TdmSystem.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(dmPersistence.BoldPersistenceHandleDB1);
+end;
+
+procedure TdmSystem.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not SystemHandle.Active;
+end;
 
 end.

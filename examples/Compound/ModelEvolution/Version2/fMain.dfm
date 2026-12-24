@@ -1,9 +1,9 @@
 object frmMain: TfrmMain
   Left = 3
   Top = 2
-  Width = 727
-  Height = 382
   Caption = 'Version 2 - VCL'
+  ClientHeight = 339
+  ClientWidth = 725
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText

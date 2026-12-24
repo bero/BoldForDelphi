@@ -6,7 +6,8 @@ uses
   dPersistence in 'dPersistence.pas' {dmPersistence: TDataModule},
   dModel in 'dModel.pas' {dmModel: TDataModule},
   dSystemTypeInfo in '..\Common\dSystemTypeInfo.pas' {dmSystemTypeInfo: TDataModule},
-  ModelEvClasses in 'ModelEvClasses.pas';
+  ModelEvClasses in 'ModelEvClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
