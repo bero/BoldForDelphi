@@ -10,7 +10,8 @@ uses
   BoldSystemHandle, BoldPersistenceHandle, BoldPersistenceHandleDB,
   BoldAbstractModel, BoldModel,
   BoldAbstractPersistenceHandleDB, BoldPersistenceHandleDB_deprecated, DB,
-  BoldAbstractDatabaseAdapter;
+  BoldAbstractDatabaseAdapter,
+  FireDAC.ConsoleUI.Wait; // no windows inside a web server
 
 type
   TWebModule1 = class(TWebModule)

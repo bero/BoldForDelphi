@@ -4,7 +4,8 @@ interface
 
 uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
-  StdCtrls;
+  StdCtrls,
+  FireDAC.VCLUI.Wait; // the wait cursor of a program with windows
 
 type
   TfrmMainForm = class(TForm)

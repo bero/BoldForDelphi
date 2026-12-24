@@ -14,7 +14,12 @@
                         tables again.
 
   No database server and no client library are needed: FireDAC links SQLite
-  into the program. }
+  into the program.
+
+  FireDAC also wants one "wait" unit in every program. This unit names none,
+  so that the program chooses: FireDAC.VCLUI.Wait in a program with windows
+  (the IDE adds it to the unit that holds the TFDConnection),
+  FireDAC.ConsoleUI.Wait in a library that runs inside a web server. }
 
 interface
 
@@ -50,7 +55,6 @@ uses
   FireDAC.Phys.SQLite,
   FireDAC.Phys.SQLiteDef,
   FireDAC.DApt,
-  FireDAC.VCLUI.Wait,
   FireDAC.Comp.Client,
   BoldDefs,
   BoldEnvironment,
