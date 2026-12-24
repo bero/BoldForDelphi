@@ -20,8 +20,9 @@ each way. Pressing both and noticing the difference is the whole demo.
 | `AccountServer.dpr` | the COM server: the model, the database, a console window, and a plain COM service object |
 | `AccountServerClient.dpr` | a four-control client |
 
-Neither has a `.dproj`; open the `.dpr` files. COM makes the demo Windows only,
-and both sides are VCL. The client's `TBoldSystemHandleCom` and
+Each has a `.dproj` (Win32 and Win64) whose unit search path points at Bold's
+source folders in this repository, so both build as cloned. COM makes the demo
+Windows only, and both sides are VCL. The client's `TBoldSystemHandleCom` and
 `TBoldListHandleCom` live in `Source\ClientHandlesCom`, which no package in
 `packages\` includes.
 
@@ -29,15 +30,30 @@ and both sides are VCL. The client's `TBoldSystemHandleCom` and
 
 1. Build and run **AccountServer.exe**. `server\ServerCode.pas` registers it as
    `BoldServer`, class id `{5BC282A9-970A-4DE1-8644-2EB4465000FC}`.
-2. On the console: **Create DB**, then **Open system**. The database is
-   InterBase, `bios2.gdb`, behind a `TBoldDatabaseAdapterIB`, which lives under
-   `Source\Deprecated\Persistance\IBX` and is not in the maintained package set.
-   The **Create DB** action, `TBoldIBDatabaseAction`, lives there too.
+2. On the console: **Open system**. The database is a SQLite file, `bios2.db`,
+   next to the program, reached through FireDAC: `FDConnection1` and
+   `BoldDatabaseAdapterFireDAC1` on `DataModule2`. No database server is
+   needed. The data module creates the file and Bold's tables at the first
+   start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+   **Create DB** asks and then empties the database.
 3. Use the navigator to create accounts. Each new account gets a random number
    and a random credit from `CompleteCreate`. Create a few hundred if you want
    the two buttons on the client to feel different. **Update DB**.
 4. Run **AccountServerClient.exe**, type one of the account numbers from the
    server's grid into the edit box, and press each button in turn.
+
+Two things about COM registration, which is a machine setup step:
+
+- The server registers its classes when it starts, as Delphi's COM servers do,
+  and that needs administrator rights. Started without them it runs, but
+  registers nothing and says nothing.
+- The client needs Bold's COM connection type library registered. Without it
+  the client stops at start with "Unable to load type library
+  (BoldComConnection)".
+
+When the database was moved to SQLite, the server side was run and checked as
+described above, including the validator object. The client was not run against
+it, for lack of that registration on the test machine.
 
 ## The model
 
@@ -160,16 +176,16 @@ with `total`, `number` and `credit` columns, a navigator, a `TBoldLabel` on
 Account.allInstances->size
 ```
 
-and the three standard actions: **Create DB**
-(`TBoldIBDatabaseAction`), **Open system**, **Update DB**.
+and three actions: **Create DB** (a plain action that calls
+`RecreateDemoDatabase`), **Open system** and **Update DB**.
 
 ## Files
 
 | Path | What it holds |
 | --- | --- |
-| `AccountServer.dpr` | the server |
-| `AccountServerClient.dpr` | the client |
-| `server\dmProduct.pas` / `.dfm` | the model, the system and persistence handles, the IB database, the COM server handle, and `TAccountValidator` |
+| `AccountServer.dpr` / `.dproj` | the server |
+| `AccountServerClient.dpr` / `.dproj` | the client |
+| `server\dmProduct.pas` / `.dfm` | the model, the system and persistence handles, the FireDAC connection and adapter, the COM server handle, and `TAccountValidator` |
 | `server\FServerConsoleUnit.pas` / `.dfm` | the server window |
 | `server\ServerCode.pas` | registers the COM server factory |
 | `server\AccountClasses*.pas`, `.inc`, `.idl` | generated classes and adapter, plus `CompleteCreate` |

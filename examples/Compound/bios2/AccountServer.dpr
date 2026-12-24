@@ -10,7 +10,8 @@ uses
   ServerCode in 'server\ServerCode.pas',
   AccountClasses in 'server\AccountClasses.pas',
   AccountClasses_Adapters in 'server\AccountClasses_Adapters.pas',
-  AccountClasses_TLB in 'Core\AccountClasses_TLB.pas';
+  AccountClasses_TLB in 'Core\AccountClasses_TLB.pas',
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

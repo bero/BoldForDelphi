@@ -1,10 +1,9 @@
 object Form1: TForm1
   Left = 34
   Top = 186
-  Width = 384
-  Height = 248
-  Action = BoldIBDatabaseAction1
-  Caption = 'Create DB - VCL'
+  Caption = 'Account server - VCL'
+  ClientHeight = 224
+  ClientWidth = 377
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -128,7 +127,7 @@ object Form1: TForm1
     Top = 12
     Width = 75
     Height = 25
-    Action = BoldIBDatabaseAction1
+    Action = actCreateDB
     TabOrder = 3
   end
   object cmdOpenSystem: TButton
@@ -156,12 +155,11 @@ object Form1: TForm1
       Caption = 'Update DB'
       BoldSystemHandle = DataModule2.BoldSystemHandle1
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = DataModule2.BoldSystemHandle1
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
 end

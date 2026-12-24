@@ -20,9 +20,12 @@ uses
   BoldCursorHandle,
   BoldListHandle,
   BoldUMLModelLink,
-  BoldUMLRose98Link, BoldAbstractModel, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB
+  BoldUMLRose98Link, BoldAbstractModel, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client
   ;
 
 const
@@ -38,8 +41,9 @@ type
     BoldModel1: TBoldModel;
     blhAccounts: TBoldListHandle;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    procedure DataModuleCreate(Sender: TObject);
     procedure ServiceObjectGetComObject(Sender: TObject;
       out Obj: IUnknown);
   private
@@ -65,10 +69,18 @@ implementation
 uses
   comserv,
   boldSystem,
-  AccountClasses
+  AccountClasses,
+  DemoSQLite
   ;
 
 {$R *.DFM}
+
+// The database is the SQLite file bios2.db next to the program. It gets Bold's
+// tables here when it is new, so Open system works at the first start.
+procedure TDataModule2.DataModuleCreate(Sender: TObject);
+begin
+  UseDemoDatabase(BoldPersistenceHandleDB1, 'bios2.db');
+end;
 
 { TProductionService }
 

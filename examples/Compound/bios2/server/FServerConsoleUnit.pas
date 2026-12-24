@@ -18,7 +18,7 @@ uses
   BoldDBActions,
   ActnList,
   BoldHandleAction,
-  BoldNavigatorDefs, BoldIBDatabaseAction;
+  BoldNavigatorDefs;
 
 type
   TForm1 = class(TForm)
@@ -32,7 +32,9 @@ type
     cmdSave: TButton;
     cmdCreateDB: TButton;
     cmdOpenSystem: TButton;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -44,6 +46,20 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(DataModule2.BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not DataModule2.BoldSystemHandle1.Active;
+end;
 
 end.

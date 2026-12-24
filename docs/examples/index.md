@@ -202,7 +202,7 @@ In `examples/Compound`.
 | [Conway](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Conway) | Delphi, VCL | Game of Life computed entirely by OCL derivations | Yes, no database |
 | [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Delphi, VCL | Nearly every Bold-aware VCL feature in one form | Builds (`.dproj`); FireDAC on PostgreSQL or SQL Server |
 | [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | Delphi, VCL | The Building demo with the object space in a COM server | `.dpr`, IBX, COM |
-| [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Delphi, VCL | Remote navigation compared with a COM service object | `.dpr`, IBX, COM |
+| [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Delphi, VCL | Remote navigation compared with a COM service object | Builds (`.dproj`); FireDAC on SQLite; COM |
 | [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Delphi, VCL | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |
 | [ExternalPersistence2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence2) | Delphi, VCL | The same, with the mapping declared in the model | `.dpr`, IBX |
 | [HTTPPMapper](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/HTTPPMapper) | Delphi, VCL and an ISAPI library | Three tiers: Bold's persistence protocol over HTTP | `.dpr`, IBX |
