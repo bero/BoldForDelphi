@@ -166,7 +166,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | [ReverseDerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/ReverseDerivedAttributes) | Delphi, VCL | Derived attributes that can be written | `.dpr`, IBX |
 | [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | Delphi, VCL | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | `.dpr`, IBX |
 | [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Delphi, VCL | Object versioning: every save keeps the old version | `.dpr`, IBX |
-| [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Delphi, VCL | Object-space transactions: all or nothing in memory | `.dpr`, IBX |
+| [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Delphi, VCL | Object-space transactions: all or nothing in memory | Builds (`.dproj`); FireDAC on SQLite |
 
 ## User interface controls
 

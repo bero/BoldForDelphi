@@ -17,18 +17,18 @@ either all of them happen or none of them do.
 
 ## Running it
 
-There is no `.dproj`, only `Transaction.dpr`, a VCL program for Windows. Open it
-in the IDE and let Delphi create a project file.
+Open `Transaction.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB` on `dmMain`,
-`sysdba` / `masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it
-first. The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`,
-live under `Source\Deprecated\Persistance\IBX` and are in no current Bold
-package, so put that folder on the unit search path.
+The database is a SQLite file, `Transaction.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on `dmMain`.
+No database server is needed. `dmMain` creates the file and Bold's tables at
+the first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`,
+which the ported examples share.
 
-`TfrmStart` runs modally before the main form: **Create** schema, **Open**
-system (`ModalResult` 1) or **Cancel**, and the main form is only created if
-the dialog returns `idOK`.
+`TfrmStart` runs modally before the main form: **Open** system (`ModalResult`
+1), **Create DB**, which asks and then empties the database, or **Cancel**.
+The main form is only created if the dialog returns `idOK`.
 
 Then: create a couple of accounts with the navigator, give them a total and a
 credit limit, queue a **Transfer**, a **Modify credit** and a **Close
@@ -125,9 +125,9 @@ which is the quickest way to see what the transaction actually did.
 
 | File | What it holds |
 | --- | --- |
-| `Transaction.dpr` | data module, then the start dialog, then the main form |
-| `fStart.pas` / `.dfm` | create schema / open system / cancel |
-| `dMain.pas` / `.dfm` | system handle, model, persistence, the Bold actions |
+| `Transaction.dpr` / `.dproj` | data module, then the start dialog, then the main form |
+| `fStart.pas` / `.dfm` | create DB / open system / cancel |
+| `dMain.pas` / `.dfm` | system handle, model, the FireDAC connection and adapter, the Bold actions |
 | `fMain.pas` / `.dfm` | the batch loop, the page control, the type-filtered handles |
 | `BankingClasses.inc` | `Perform` for each request, `bqMayCommit`, `MayDelete` |
 | `BankingClasses*.pas/.inc` | generated `Account`, `Request` and subclasses |

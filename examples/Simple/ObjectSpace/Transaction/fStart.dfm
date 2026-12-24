@@ -30,7 +30,7 @@ object frmStart: TfrmStart
     Top = 8
     Width = 75
     Height = 25
-    Action = dmMain.BoldIBDatabaseAction1
+    Action = dmMain.actCreateDB
     TabOrder = 0
   end
   object cmdOpen: TButton

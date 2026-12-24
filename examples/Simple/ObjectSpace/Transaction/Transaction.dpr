@@ -9,7 +9,8 @@ uses
   fStart in 'fStart.pas' {frmStart},
   dMain in 'dMain.pas' {dmMain: TDataModule},
   fMain in 'fMain.pas' {frmMain},
-  BankingClasses in 'BankingClasses.pas';
+  BankingClasses in 'BankingClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

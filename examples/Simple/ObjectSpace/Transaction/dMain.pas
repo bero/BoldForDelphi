@@ -19,8 +19,11 @@ uses
   BoldActions,
   BoldDBActions,
   ActnList,
-  BoldHandleAction, BoldIBDatabaseAction, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
+  BoldHandleAction, DB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
   BoldAbstractPersistenceHandleDB;
 
 type
@@ -33,10 +36,12 @@ type
     BoldActivateSystemAction1: TBoldActivateSystemAction;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
-    procedure BoldIBAliasAction1SchemaGenerated(Sender: TObject);
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -48,11 +53,27 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
 
-procedure TdmMain.BoldIBAliasAction1SchemaGenerated(Sender: TObject);
+// The database is the SQLite file Transaction.db next to the program. It gets
+// Bold's tables here when it is new, so Open works at the first start.
+procedure TdmMain.DataModuleCreate(Sender: TObject);
 begin
-  BoldActivateSystemAction1.ExecuteTarget(nil);
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+// Create: empty tables again, every account and request is gone.
+procedure TdmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TdmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not bshMain.Active;
 end;
 
 end.
