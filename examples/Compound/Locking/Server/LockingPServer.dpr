@@ -5,7 +5,8 @@ uses
   ServerForm in 'ServerForm.pas' {frmServer},
   ModelDM in '..\Common\ModelDM.pas' {dmModel: TDataModule},
   PServerDM in 'PServerDM.pas' {dmPServer: TDataModule},
-  ServerCode in 'ServerCode.pas';
+  ServerCode in 'ServerCode.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

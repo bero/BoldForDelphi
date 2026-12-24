@@ -9,9 +9,12 @@ uses
   BoldComServerHandles, BoldSubscription, BoldHandle, BoldServerHandles,
   BoldSOAPServerPersistenceHandles, ModelDM, BoldAbstractPropagatorHandle,
   BoldPropagatorHandleCOM, BoldClientHandles, BoldComClientHandles,
-  BoldAbstractLockManagerHandle, BoldLockManagerHandleCom, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB, BoldPersistenceHandlePTWithModel;
+  BoldAbstractLockManagerHandle, BoldLockManagerHandleCom, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB, BoldPersistenceHandlePTWithModel,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TdmPServer = class(TDataModule)
@@ -22,9 +25,8 @@ type
     BoldLockManagerHandleCom1: TBoldLockManagerHandleCom;
     BoldComConnectionHandle1: TBoldComConnectionHandle;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    procedure IBDatabase1BeforeConnect(Sender: TObject);
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
   private
     { Private declarations }
   protected
@@ -38,20 +40,22 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
 
 procedure TdmPServer.Loaded;
 begin
   inherited;
+  // The database is the SQLite file LockingDemo.db next to the program, with
+  // Bold's tables when it is new. It has to be set before the handle is
+  // activated below.
+  UseDemoDatabase(BoldPersistenceHandleDB1, 'LockingDemo.db');
   // Due to timing-problems, it is better to activate the persistencehandles here in Loaded instead of Datamodulecreate.
   // The first client to connect might try to retrieve the com-interface to the persistencehandle before DataModuleCreate.
   BoldPersistenceHandleDB1.Active := True;
   BoldSOAPServerPersistenceHandle1.Active := True;
-end;
-
-procedure TdmPServer.IBDatabase1BeforeConnect(Sender: TObject);
-begin
-  IBDatabase1.DatabaseName := 'localhost:' + ExtractFilePath(Application.ExeName) + ExtractFileName(IBDatabase1.DatabaseName);
 end;
 
 end.

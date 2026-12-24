@@ -24,7 +24,7 @@ to, lives in `Source`.
 | --- | --- | --- |
 | `LockingDemo.dpr` | The client. Run two or more copies, each with its own user name | `Locking\` |
 | `LockingPServer.dpr` | Persistence server. A COM server exposing a Bold SOAP persistence handle, with a snooper in front of the database | `Locking\Server\` |
-| `DbGen.dpr` | One button, creates `LockingDemo.gdb` and the Bold schema | `Locking\Server\` |
+| `DbGen.dpr` | One button, empties `LockingDemo.db` and creates the Bold schema again | `Locking\Server\` |
 | `LockManagerAdminClient.dpr` | Monitor and administration tool for the lock manager | `Locking\LockManagerAdminClient\` |
 | `BoldPropagator.dproj` | **Not in this folder.** The propagator and lock manager COM server | `Source\Propagator\` |
 | `ModelDM.pas` | The shared model: `Item`, `Colour`, `PurchaseOrder`, `OrderLine` | `Locking\Common\` |
@@ -37,11 +37,22 @@ others makes no difference.
 
 ## Running it
 
-1. Build and run `DbGen.exe`, press **Create DB**. It creates `LockingDemo.gdb`
-   with `sysdba` / `masterkey`.
-2. Move that file next to `LockingPServer.exe`. The server rewrites its database
-   name in `IBDatabase1BeforeConnect` to
-   `'localhost:' + ExtractFilePath(Application.ExeName) + 'LOCKINGDEMO.GDB'`.
+The three COM programs (`LockingPServer`, `LockingDemo`, `LockManagerAdminClient`)
+need Bold's COM type libraries registered on the machine, a setup step outside
+this folder. Without them each stops at start with "Unable to load type library
+(BoldComConnection)". When the database was moved to SQLite, all four programs
+were built and `DbGen` was run; the three COM programs were not run, for lack of
+that registration on the test machine. Steps 3 to 6 are the original demo's.
+
+1. The four programs have a `.dproj` each (Win32 and Win64) whose unit search
+   path points at Bold's source folders in this repository.
+2. The database is a SQLite file, `LockingDemo.db`, next to `LockingPServer.exe`,
+   reached through FireDAC; no database server is needed. `DbGen.exe` is built
+   into the same folder and creates the file and Bold's tables when it starts,
+   through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`; its
+   **Create DB** asks and then empties the file. The server calls
+   `UseDemoDatabase` too, so it does not need `DbGen` to have run. Stop the
+   server before you use **Create DB**.
 3. Build `Source\Propagator\BoldPropagator.dproj`, register it as a COM server
    and start it. Nothing else will connect until it is running.
 4. Start `LockingPServer.exe`. Its `TdmPServer.Loaded` activates the database
@@ -87,7 +98,7 @@ Beside it, and just as important:
 BoldSOAPServerPersistenceHandle1 (class 'LockingDemoPSrv')
   -> BoldSnooperHandle1  (CheckDatabaseLock = True,
                           LockManagerHandle, PropagatorHandle)
-       -> BoldPersistenceHandleDB1 -> BoldDatabaseAdapterIB1 -> IBDatabase1
+       -> BoldPersistenceHandleDB1 -> BoldDatabaseAdapterFireDAC1 -> FDConnection1
 ```
 
 `TBoldSnooperHandle` is the component that makes multi-client Bold work. It sees
@@ -200,7 +211,5 @@ for a client that died holding locks before its lease expired.
 - Running the clients and the servers on different machines means configuring
   DCOM. Everything on one machine is much easier and shows the same behaviour.
   COM makes the demo Windows only, and all four projects are VCL.
-- Persistence is IBX and InterBase through `TBoldDatabaseAdapterIB`, from
-  `Source/Deprecated/Persistance/IBX`, which this repository does not maintain.
-  There are no `.dproj` files here either, only `.dpr` and one Delphi 5 era
-  `.dof`.
+- There is one Delphi 5 era `.dof` left next to the project files; Delphi
+  does not read it.
