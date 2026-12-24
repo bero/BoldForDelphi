@@ -28,8 +28,8 @@ object frmMain: TfrmMain
         'This template project contains a brief template to get started b' +
         'uilding a Bold Application.'
       
-        'It will use InterbaseExpress to connect to a database, and provi' +
-        'des a mainform (this form) on '
+        'It uses FireDAC with a SQLite file as its database, and provides' +
+        ' a mainform (this form) on '
       'which you can start to build a gui.'
       ''
       

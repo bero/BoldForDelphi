@@ -11,16 +11,21 @@ shows you what the minimum is. This does.
 
 ## Running it
 
-There is no `.dproj`, only `BoldProject.dpr`. Open it in Delphi and let the IDE
-create a project file. Persistence is IBX (`TBoldDatabaseAdapterIB`,
-`TBoldIBDatabaseAction`, `TIBDatabase`), whose units live under
-`Source\Deprecated\Persistance\IBX` and are in no current Bold package, so put
-that folder on the unit search path. `IBDatabase1` has
-`user_name=sysdba` / `password=masterkey` and **no `DatabaseName`**.
+Open `BoldProject.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
+
+The database is a SQLite file, `BoldProject.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on `dmMain`.
+No database server is needed. `dmMain` creates the file and Bold's tables at
+the first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database; after a change of the model
+it is what gives the database the tables of the new model.
 
 Running it as it stands gets you a working application with nothing in it: the
 model is called `EmptyModel` and contains a single class, `RootClass`, with no
-attributes. The instructions in `fMain` tell you the next steps - import a model
+attributes. `stiMain` has `UseGeneratedCode = False`, because the template has no
+generated unit for that class yet; take the line out once you have generated
+code for your own model. The instructions in `fMain` tell you the next steps - import a model
 through `BoldUMLRoseLink1` or another model link, open the model editor by
 double-clicking `bmoMain`, generate code, then press **Create DB**.
 
@@ -48,7 +53,7 @@ the data module, and the modal results do the rest:
 
 | Button | Action | ModalResult |
 | --- | --- | --- |
-| `btnCreateSchema` | `dmMain.BoldIBDatabaseAction1` | none |
+| `btnCreateSchema` | `dmMain.actCreateDB` | none |
 | `btnOpenSystem` | `dmMain.BoldActivateSystemAction1` | 1 (`mrOk`) |
 | `btnCancel` | | 2 (`mrCancel`) |
 
@@ -65,12 +70,14 @@ a main form whose controls have no live system behind them.
 | `bmoMain` | `TBoldModel` | the model, stored inline in the DFM |
 | `stiMain` | `TBoldSystemTypeInfoHandle` | `bmoMain` |
 | `bshMain` | `TBoldSystemHandle` | `stiMain` + `BoldPersistenceHandleDB1`, `IsDefault = True` |
-| `BoldPersistenceHandleDB1` | `TBoldPersistenceHandleDB` | `BoldDatabaseAdapterIB1` |
-| `BoldDatabaseAdapterIB1` | `TBoldDatabaseAdapterIB` | `IBDatabase1` |
+| `BoldPersistenceHandleDB1` | `TBoldPersistenceHandleDB` | `BoldDatabaseAdapterFireDAC1` |
+| `BoldDatabaseAdapterFireDAC1` | `TBoldDatabaseAdapterFireDAC` | `FDConnection1` |
+| `FDConnection1` | `TFDConnection` | the SQLite file, set by `UseDemoDatabase` |
 | `BoldUMLRoseLink1` | `TBoldUMLRoseLink` | `bmoMain`, for importing a model |
 
-`ActionList1` carries the three standard actions: `BoldActivateSystemAction1`
-(`SaveOnClose = saAsk`), `BoldUpdateDBAction1` and `BoldIBDatabaseAction1`.
+`ActionList1` carries two standard Bold actions, `BoldActivateSystemAction1`
+(`SaveOnClose = saAsk`) and `BoldUpdateDBAction1`, and `actCreateDB`, a plain
+action that calls `RecreateDemoDatabase`.
 
 ## The main form
 
@@ -85,11 +92,7 @@ which is the point of the template - before you have built any UI, the system
 debugger already lets you browse classes, list instances and create objects.
 `FormCloseQuery` offers to discard when `BoldDirty`.
 
-## Two stale leftovers
-
-`dMain.pas` still declares `BoldIBAliasAction1SchemaGenerated`, which reopens the
-system after schema generation, but nothing in `dMain.dfm` assigns it to
-`BoldIBDatabaseAction1.OnSchemaGenerated`, so it never runs.
+## A stale leftover
 
 `dMain.dti`, the data-module diagram, is annotated with explanations of each
 component and is the nicest part of the template to look at - but it still names

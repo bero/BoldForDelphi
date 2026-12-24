@@ -5,7 +5,8 @@ uses
   Windows,
   fStart in 'fStart.pas' {frmStart},
   dMain in 'dMain.pas' {dmMain: TDataModule},
-  fMain in 'fMain.pas' {frmMain};
+  fMain in 'fMain.pas' {frmMain},
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

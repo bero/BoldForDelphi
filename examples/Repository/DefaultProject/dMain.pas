@@ -18,9 +18,12 @@ uses
   BoldUMLRose98Link,
   BoldHandleAction,
   BoldActions,
-  BoldDBActions, BoldAbstractModel, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB, BoldIBDatabaseAction;
+  BoldDBActions, BoldAbstractModel, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TdmMain = class(TDataModule)
@@ -31,11 +34,13 @@ type
     ActionList1: TActionList;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     BoldActivateSystemAction1: TBoldActivateSystemAction;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    procedure BoldIBAliasAction1SchemaGenerated(Sender: TObject);
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -47,11 +52,27 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
 
-procedure TdmMain.BoldIBAliasAction1SchemaGenerated(Sender: TObject);
+// The database is a SQLite file next to the program, named after it. It gets
+// Bold's tables here when it is new, so Open system works at the first start.
+procedure TdmMain.DataModuleCreate(Sender: TObject);
 begin
-  BoldActivateSystemAction1.ExecuteTarget(nil);
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TdmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TdmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not bshMain.Active;
 end;
 
 end.
