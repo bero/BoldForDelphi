@@ -15,20 +15,19 @@ cause the collision and then see what the failure gives you to work with.
 
 ## Running it
 
-There is no `.dproj`, only `BE_OptimisticLocking.dpr`, a VCL program for
-Windows. Open it in the IDE and let Delphi create a project file.
+Open `BE_OptimisticLocking.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as
+cloned.
 
-It needs InterBase, `sysdba` / `masterkey`. Unlike the other demos here the
-database name **is** filled in: both `IBDatabase1` and `IBDatabase2` point at
-`OptimisticLocking.gdb`. Press **Create DB** once, then **Open system** in
-each group box.
+The database is a SQLite file, `BE_OptimisticLocking.db`, next to the program,
+reached through FireDAC. No database server is needed. The form creates the
+file and Bold's tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`, and gives both connections the same file.
+**Create DB** asks and then empties the database; it is off while either
+system is open.
 
-Then: change the same car's colour in App 1 and in App 2, press **Update
-Database** in App 1, and press it in App 2.
-
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system** in each group box. Then: change the same car's colour in
+App 1 and in App 2, press **Update Database** in App 1, and press it in App 2.
 
 ## Two systems in one process
 
@@ -38,8 +37,8 @@ The form carries two of everything below the model:
 | --- | --- |
 | `BoldSystemHandle1` | `BoldSystemHandle2` |
 | `BoldPersistenceHandleDB1` | `BoldPersistenceHandleDB2` |
-| `BoldDatabaseAdapterIB1` | `BoldDatabaseAdapterIB2` |
-| `IBDatabase1` | `IBDatabase2` |
+| `BoldDatabaseAdapterFireDAC1` | `BoldDatabaseAdapterFireDAC2` |
+| `FDConnection1` | `FDConnection2` |
 | `blhAllPersons1`, `blhAllCars1` | `blhAllPersons2`, `blhallCars2` |
 | `BoldActivateSystemAction1` | `BoldActivateSystemAction2` |
 
@@ -99,6 +98,6 @@ part is the two columns of identical controls.
 
 | File | What it holds |
 | --- | --- |
-| `BE_OptimisticLocking.dpr` | creates `TForm1` and runs |
+| `BE_OptimisticLocking.dpr` / `.dproj` | creates `TForm1` and runs |
 | `MainForm.pas` / `.dfm` | both system chains, both grids, the failure handling |
 | `OptimisticLockingExampleClasses*.pas/.inc` | generated `Person` and `Car` |

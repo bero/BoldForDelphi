@@ -33,9 +33,12 @@ uses
   BoldListBox,
   BoldAFPPluggable,
   BoldDBActions,
-  BoldNavigatorDefs, BoldIBDatabaseAction, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB;
+  BoldNavigatorDefs, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -77,13 +80,15 @@ type
     Label1: TLabel;
     Label2: TLabel;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
     BoldPersistenceHandleDB2: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB2: TBoldDatabaseAdapterIB;
-    IBDatabase2: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC2: TBoldDatabaseAdapterFireDAC;
+    FDConnection2: TFDConnection;
+    actCreateDB: TAction;
     procedure FormCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure cmdUpdate1Click(Sender: TObject);
     procedure cmdDiscardApp1Click(Sender: TObject);
@@ -101,11 +106,19 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
 
 // Set size of form before show.
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  // Both systems use the same SQLite file next to the program, each through
+  // its own connection, as two users would. The first call gives a new file
+  // Bold's tables.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+  UseDemoDatabase(BoldPersistenceHandleDB2);
   Height := 465;
   Width  := 651;
 end;
@@ -173,6 +186,17 @@ begin
     BoldObject.Discard
   else
     raise Exception.Create('No object selected to discard');
+end;
+
+// Create DB: asks, then empty tables again. Both systems must be closed.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active and not BoldSystemHandle2.Active;
 end;
 
 end.

@@ -5,7 +5,8 @@ program BE_OptimisticLocking;
 uses
   Forms,
   MainForm in 'MainForm.pas' {Form1},
-  OptimisticLockingExampleClasses in 'OptimisticLockingExampleClasses.pas';
+  OptimisticLockingExampleClasses in 'OptimisticLockingExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
