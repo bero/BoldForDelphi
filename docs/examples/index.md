@@ -158,7 +158,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | [Constraints](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Constraints) | Delphi, VCL | OCL constraints on classes and attributes | Builds (`.dproj`); FireDAC on SQLite |
 | [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | `.dpr`, IBX |
 | [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | Delphi, VCL | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |
-| [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Delphi, VCL | Attributes computed from OCL and kept current | `.dpr`, IBX |
+| [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Delphi, VCL | Attributes computed from OCL and kept current | Builds (`.dproj`); FireDAC on SQLite |
 | [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | Delphi, VCL | `TBoldDerivedHandle`: a value computed in Delphi code | Builds (`.dproj`); FireDAC on SQLite |
 | [DerivedRelations](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedRelations) | Delphi, VCL | Associations derived by OCL | Builds (`.dproj`); FireDAC on SQLite |
 | [OclVariables](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OclVariables) | Delphi, VCL | `TBoldOclVariables`: values from outside the object in an expression | Builds (`.dproj`); FireDAC on SQLite |

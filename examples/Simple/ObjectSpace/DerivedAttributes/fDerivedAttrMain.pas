@@ -29,9 +29,12 @@ uses
   BoldHandleAction,
   BoldDBActions,
   BoldAbstractModel,
-  BoldListActions, BoldIBDatabaseAction, DB, IBDatabase,
-  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB,
-  BoldAbstractPersistenceHandleDB;
+  BoldListActions, DB,
+  BoldAbstractDatabaseAdapter, BoldDatabaseAdapterFireDAC,
+  BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -57,12 +60,14 @@ type
     BoldListHandleDeleteAction1: TBoldListHandleDeleteAction;
     BoldListHandleAddNewAction1: TBoldListHandleAddNewAction;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure FormCreate(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
     procedure SetGlobals;
@@ -76,6 +81,7 @@ var
 implementation
 
 uses
+  DemoSQLite,
   DerivedAttrExampleClasses;
 
 {$R *.DFM}
@@ -83,8 +89,12 @@ uses
 // Set Width and Height of form before show.
 procedure TForm1.FormCreate(Sender: TObject);
 begin
-  Width  := 304;
-  Height := 370;
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+  // The client size, not the outer one: the window frame differs between
+  // Windows versions.
+  ClientWidth  := 298;
+  ClientHeight := 347;
 end;
 
 // Give the user the opportunity to save changes before close.
@@ -108,7 +118,7 @@ begin
                       as TGlobalSettings;
   if Assigned(AGlobalSetting.M_vat) then
     BoldSystemHandle1.System.Evaluator.DefineVariable('global_VAT',
-      AGlobalSetting.M_vat, AGlobalSetting.M_vat.BoldType, False);
+      AGlobalSetting.M_vat, AGlobalSetting.M_vat.BoldType, False, False);
 end;
 
 // Ensure that there is one instance of TGlobalSettings
@@ -124,6 +134,17 @@ begin
       BoldSystemHandle1.UpdateDatabase;
     SetGlobals;
   end;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.

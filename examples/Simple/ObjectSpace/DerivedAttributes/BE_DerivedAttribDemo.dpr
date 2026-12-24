@@ -5,7 +5,8 @@ program BE_DerivedAttribDemo;
 uses
   Forms,
   fDerivedAttrMain in 'fDerivedAttrMain.pas' {Form1},
-  DerivedAttrExampleClasses in 'DerivedAttrExampleClasses.pas';
+  DerivedAttrExampleClasses in 'DerivedAttrExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

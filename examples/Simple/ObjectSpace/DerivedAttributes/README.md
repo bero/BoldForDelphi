@@ -15,18 +15,19 @@ The model here is two classes: `Product` with `prodName` and `net_Price`, and
 
 ## Running it
 
-There is no `.dproj`, only `BE_DerivedAttribDemo.dpr`, a VCL program for
-Windows. Open it in the IDE and let Delphi create a project file.
+Open `BE_DerivedAttribDemo.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as cloned.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**, add a product or two with **Add New**, and
-edit the VAT box. The label next to it says what to watch for: *Change this
-value and see the derived attribute 'Retail Price' recalculate.*
+The database is a SQLite file, `BE_DerivedAttribDemo.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**, add a product or two with **Add New**, and edit the VAT
+box. The label next to it says what to watch for: *Change this value and see
+the derived attribute 'Retail Price' recalculate.*
 
 ## The derivation
 
@@ -45,8 +46,11 @@ AGlobalSetting := BoldSystemHandle1.System.ClassByExpressionName['GlobalSettings
                     as TGlobalSettings;
 if Assigned(AGlobalSetting.M_vat) then
   BoldSystemHandle1.System.Evaluator.DefineVariable('global_VAT',
-    AGlobalSetting.M_vat, AGlobalSetting.M_vat.BoldType, False);
+    AGlobalSetting.M_vat, AGlobalSetting.M_vat.BoldType, False, False);
 ```
+
+The two `False` say that the evaluator does not own the value and that it is
+not a constant: a constant would be made immutable, and this one is edited.
 
 The variable is bound to `M_vat`, the member itself, not to a copy of its
 value. That is why editing `btxtVAT`, a `TBoldEdit` bound to
@@ -70,6 +74,6 @@ in the application sees `retail_Price`, not only this one column.
 
 | File | What it holds |
 | --- | --- |
-| `BE_DerivedAttribDemo.dpr` | creates `TForm1` and runs |
+| `BE_DerivedAttribDemo.dpr` / `.dproj` | creates `TForm1` and runs |
 | `fDerivedAttrMain.pas` / `.dfm` | the handles, the grid, and the embedded model |
 | `DerivedAttrExampleClasses*.pas/.inc` | generated `Product` and `GlobalSettings` |
