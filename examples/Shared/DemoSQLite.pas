@@ -61,6 +61,8 @@ uses
 const
   cSQLiteDriver = 'SQLite';
   cDatabaseParam = 'Database';
+  cLockingModeParam = 'LockingMode';
+  cLockingModeNormal = 'Normal';
   cDatabaseExt = '.db';
   // The first table Bold creates; a database without it has no Bold schema.
   cBoldTypeTableSuffix = '_TYPE';
@@ -110,6 +112,10 @@ begin
   Connection.Params.Clear;
   Connection.DriverName := cSQLiteDriver;
   Connection.Params.Values[cDatabaseParam] := FileName;
+  // FireDAC locks a SQLite file for the program that has it open unless told
+  // otherwise. With normal locking a second program can read the file while
+  // the example runs: another example, or a tool to look at the tables.
+  Connection.Params.Values[cLockingModeParam] := cLockingModeNormal;
   Connection.LoginPrompt := False;
 
   // The engine is set here and not in the form file: an engine read from a
