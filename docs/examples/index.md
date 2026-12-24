@@ -159,19 +159,19 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | `.dpr`, IBX |
 | [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | Delphi, VCL | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |
 | [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Delphi, VCL | Attributes computed from OCL and kept current | `.dpr`, IBX |
-| [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | Delphi, VCL | `TBoldDerivedHandle`: a value computed in Delphi code | `.dpr`, IBX |
+| [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | Delphi, VCL | `TBoldDerivedHandle`: a value computed in Delphi code | Builds (`.dproj`); FireDAC on SQLite |
 | [DerivedRelations](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedRelations) | Delphi, VCL | Associations derived by OCL | Builds (`.dproj`); FireDAC on SQLite |
 | [OclVariables](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OclVariables) | Delphi, VCL | `TBoldOclVariables`: values from outside the object in an expression | Builds (`.dproj`); FireDAC on SQLite |
 | [OptimisticLocking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/OptimisticLocking) | Delphi, VCL | Detecting that someone else saved the object first | Builds (`.dproj`); FireDAC on SQLite |
 | [ReverseDerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/ReverseDerivedAttributes) | Delphi, VCL | Derived attributes that can be written | Builds (`.dproj`); FireDAC on SQLite |
-| [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | Delphi, VCL | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | `.dpr`, IBX |
+| [SQLHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/SQLHandle) | Delphi, VCL | `TBoldSQLHandle`: fetching objects with a SQL `WHERE` clause | Builds (`.dproj`); FireDAC on SQLite |
 | [Temporal](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Temporal) | Delphi, VCL | Object versioning: every save keeps the old version | Builds (`.dproj`); FireDAC on SQLite |
 | [Transaction](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Transaction) | Delphi, VCL | Object-space transactions: all or nothing in memory | Builds (`.dproj`); FireDAC on SQLite |
 
 ## User interface controls
 
-In `examples/Simple/GUIControls`. All are Delphi VCL programs. BoldImage, Renderers and SimpleTreeView build as they are
-(`.dproj`, FireDAC on SQLite); ComboBox, MultiLang and TreeView still have only a `.dpr` and IBX.
+In `examples/Simple/GUIControls`. All are Delphi VCL programs. They build as they are (`.dproj`, FireDAC on SQLite),
+except MultiLang, which still has only a `.dpr` and IBX.
 
 | Example | Toolchain | What it shows |
 |---------|-----------|---------------|
