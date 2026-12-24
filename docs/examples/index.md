@@ -205,7 +205,7 @@ In `examples/Compound`.
 | [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Delphi, VCL | Remote navigation compared with a COM service object | Builds (`.dproj`); FireDAC on SQLite; COM |
 | [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Delphi, VCL | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |
 | [ExternalPersistence2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence2) | Delphi, VCL | The same, with the mapping declared in the model | `.dpr`, IBX |
-| [HTTPPMapper](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/HTTPPMapper) | Delphi, VCL and an ISAPI library | Three tiers: Bold's persistence protocol over HTTP | Server and `DBGen` build (`.dproj`), FireDAC on SQLite; the client is `.dpr` only |
+| [HTTPPMapper](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/HTTPPMapper) | Delphi, VCL and an ISAPI library | Three tiers: Bold's persistence protocol over HTTP | Builds (`.dproj`); FireDAC on SQLite |
 | [Locking](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Locking) | Delphi, VCL | Pessimistic locking with a lock manager, and change propagation | Builds (`.dproj`); FireDAC on SQLite; COM |
 | [ModelEvolution](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ModelEvolution) | Delphi, VCL | Evolving the database and upgrading objects to a new model | `.dpr`, IBX |
 | [ProdStruct](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ProdStruct) | Delphi, VCL | A bill of materials, derivation in code, a tree view | `.dpr`, IBX |

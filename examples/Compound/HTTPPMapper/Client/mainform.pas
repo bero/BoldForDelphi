@@ -122,53 +122,28 @@ type
     procedure PopupPopup(Sender: TObject);
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure ShowInOwnWindow(Sender: TObject);
-    function ReadOnlyRendererObserverMayModify(
-      Element: TBoldElement; representation: Integer;
-      Expression: String; Subscriber: TBoldSubscriber): Boolean;
-    function bsrRentPerResidentGetAsString(Element: TBoldElement;
-      representation: Integer; Expression: String): string;
-    function RendPerResidentRendererObserverMayModify(
-      Element: TBoldElement; representation: Integer;
-      Expression: String; Subscriber: TBoldSubscriber): Boolean;
-    procedure bsrRentPerResidentHoldsChangedValue(
-      Element: TBoldElement; representation: Integer;
-      Expression: String; Subscriber: TBoldSubscriber);
-    procedure bsrRentPerResidentReleaseChangedValue(
-      Element: TBoldElement; representation: Integer;
-      Expression: String; Subscriber: TBoldSubscriber);
-    procedure bsrRentPerResidentSubscribe(Element: TBoldElement;
-      representation: Integer; Expression: String;
-      Subscriber: TBoldSubscriber);
-    procedure bsrRentPerResidentSetAsString(Element: TBoldElement;
-      value: string; representation: Integer; Expression: String);
+    function ReadOnlyRendererObserverMayModify(aFollower: TBoldFollower): Boolean;
+    function bsrRentPerResidentGetAsString(aFollower: TBoldFollower): string;
+    function RendPerResidentRendererObserverMayModify(aFollower: TBoldFollower): Boolean;
+    procedure bsrRentPerResidentHoldsChangedValue(aFollower: TBoldFollower);
+    procedure bsrRentPerResidentReleaseChangedValue(aFollower: TBoldFollower);
+    procedure bsrRentPerResidentSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
+    procedure bsrRentPerResidentSetAsString(aFollower: TBoldFollower; const Value: string);
     procedure rgNameRepresentationClick(Sender: TObject);
     procedure btnChargeRentClick(Sender: TObject);
     procedure CheckBox1Click(Sender: TObject);
     procedure CheckBox2Click(Sender: TObject);
-    function bsrRentPerResidentMayModify(element: TBoldElement;
-      representation: Integer; Expression: String;
-      Subscriber: TBoldSubscriber): Boolean;
-    function bsrRentPerResidentValidateCharacter(
-      element: TBoldElement; value: String; representation: Integer;
-      Expression: String): Boolean;
-    function bsrRentPerResidentValidateString(
-      element: TBoldElement; value: String; representation: Integer;
-      Expression: String): Boolean;
-    function bsrResidentsTotalAssetsGetAsString(element: TBoldElement;
-      representation: Integer; Expression: String): String;
-    procedure bsrResidentsTotalAssetsSubscribe(element: TBoldElement;
-      representation: Integer; Expression: String;
-      Subscriber: TBoldSubscriber);
-    procedure bsrAddressSetColor(element: TBoldElement;
-      var aColor: TColor; representation: Integer; Expression: String);
-    procedure bsrAddressSetFont(element: TBoldElement;
-      aFont: TFont; representation: Integer; Expression: String);
+    function bsrRentPerResidentMayModify(aFollower: TBoldFollower): Boolean;
+    function bsrRentPerResidentValidateCharacter(aFollower: TBoldFollower; C: Char): Boolean;
+    function bsrRentPerResidentValidateString(aFollower: TBoldFollower; const Value: string): Boolean;
+    function bsrResidentsTotalAssetsGetAsString(aFollower: TBoldFollower): string;
+    procedure bsrResidentsTotalAssetsSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
+    procedure bsrAddressSetColor(aFollower: TBoldFollower; var AColor: TColor);
+    procedure bsrAddressSetFont(aFollower: TBoldFollower; AFont: TFont);
     procedure NewBuilding1Click(Sender: TObject);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
-    procedure HighRentRendererSetColor(Element: TBoldElement;
-      var AColor: TColor; Representation: Integer; Expression: String);
-    procedure HighRentRendererSetFont(Element: TBoldElement; AFont: TFont;
-      Representation: Integer; Expression: String);
+    procedure HighRentRendererSetColor(aFollower: TBoldFollower; var AColor: TColor);
+    procedure HighRentRendererSetFont(aFollower: TBoldFollower; AFont: TFont);
    { function BoldPlaceableAFP1GetFormClass(
       Element: TBoldElement): TFormClass;
     function BoldPlaceableAFP1RetrieveHandle(
@@ -277,20 +252,16 @@ begin
     AutoFormProviderRegistry.FormForElement(BoldObject).Show;
 end;
 
-function Tallform.ReadOnlyRendererObserverMayModify(
-  Element: TBoldElement; representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber): Boolean;
+function Tallform.ReadOnlyRendererObserverMayModify(aFollower: TBoldFollower): Boolean;
 begin
   Result := True;
 end;
 
-function Tallform.bsrRentPerResidentGetAsString(
-  Element: TBoldElement; representation: Integer;
-  Expression: String): string;
+function Tallform.bsrRentPerResidentGetAsString(aFollower: TBoldFollower): string;
 begin
   result := '';
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
       if M_TotalRent.IsNull then
         Result := '***'
       else if Residents.Count = 0 then
@@ -299,55 +270,45 @@ begin
          Result := CurrToStr(TotalRent/Residents.Count);
 end;
 
-function Tallform.RendPerResidentRendererObserverMayModify(
-  Element: TBoldElement; representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber): Boolean;
+function Tallform.RendPerResidentRendererObserverMayModify(aFollower: TBoldFollower): Boolean;
 begin
   result := false;
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
       Result := Residents.Count <> 0;
 end;
 
-procedure Tallform.bsrRentPerResidentHoldsChangedValue(
-  Element: TBoldElement; representation: Integer; Expression: String;
-  subscriber: TBoldsubscriber);
+procedure Tallform.bsrRentPerResidentHoldsChangedValue(aFollower: TBoldFollower);
 begin
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
-      M_TotalRent.RegisterModifiedValueHolder(subscriber);
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
+      M_TotalRent.RegisterModifiedValueHolder(aFollower.Subscriber);
 end;
 
-procedure Tallform.bsrRentPerResidentReleaseChangedValue(
-  Element: TBoldElement; representation: Integer; Expression: String;
-  subscriber: TBoldSubscriber);
+procedure Tallform.bsrRentPerResidentReleaseChangedValue(aFollower: TBoldFollower);
 begin
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
-      M_TotalRent.UnRegisterModifiedValueHolder(Subscriber);
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
+      M_TotalRent.UnRegisterModifiedValueHolder(aFollower.Subscriber);
 end;
 
-procedure Tallform.bsrRentPerResidentSubscribe(
-  Element: TBoldElement; representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber);
+procedure Tallform.bsrRentPerResidentSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
 begin
-  if element is TResidential_Building then
-    with Element do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element do
     begin
       SubscribeToExpression('totalRent', Subscriber, False);
       SubscribeToExpression('residents', Subscriber, False);
     end;
 end;
 
-procedure Tallform.bsrRentPerResidentSetAsString(
-  Element: TBoldElement; value: string; representation: Integer;
-  Expression: String);
+procedure Tallform.bsrRentPerResidentSetAsString(aFollower: TBoldFollower; const Value: string);
 var
   v: string;
 begin
   v := value; {avoid name clash}
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
       TotalRent := StrToCurr(v) * Residents.Count;
 end;
 
@@ -383,26 +344,20 @@ begin
     blhAllPerson.BoldComparer := nil;
 end;
 
-function Tallform.bsrRentPerResidentMayModify(
-  element: TBoldElement; representation: Integer;
-  Expression: String; Subscriber: TBoldSubscriber): Boolean;
+function Tallform.bsrRentPerResidentMayModify(aFollower: TBoldFollower): Boolean;
 begin
   Result := False;
-  if element is TResidential_Building then
-    with element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
       Result := Residents.Count > 0;
 end;
 
-function Tallform.bsrRentPerResidentValidateCharacter(
-  element: TBoldElement; value: String; representation: Integer;
-  Expression: String): Boolean;
+function Tallform.bsrRentPerResidentValidateCharacter(aFollower: TBoldFollower; C: Char): Boolean;
 begin
-  Result := value[1] in ['0'..'9', '-', '+', 'e', 'E', DecimalSeparator];
+  Result := CharInSet(C, ['0'..'9', '-', '+', 'e', 'E', FormatSettings.DecimalSeparator]);
 end;
 
-function Tallform.bsrRentPerResidentValidateString(
-  element: TBoldElement; value: String; representation: Integer;
-  Expression: String): Boolean;
+function Tallform.bsrRentPerResidentValidateString(aFollower: TBoldFollower; const Value: string): Boolean;
 begin
   try
     StrToCurr(value);
@@ -412,29 +367,25 @@ begin
   end;
 end;
 
-function Tallform.bsrResidentsTotalAssetsGetAsString(
-  element: TBoldElement; representation: Integer;
-  Expression: String): String;
+function Tallform.bsrResidentsTotalAssetsGetAsString(aFollower: TBoldFollower): string;
 var
   i: integer;
   sum: Currency;
 begin
   Sum := 0;
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
       for i := 0 to Residents.Count-1 do
         Sum := Sum + Residents[i].Assets;
   Result := CurrToStr(Sum);
 end;
 
-procedure Tallform.bsrResidentsTotalAssetsSubscribe(element: TBoldElement;
-  representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber);
+procedure Tallform.bsrResidentsTotalAssetsSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
 var
   i: integer;
 begin
-  if element is TResidential_Building then
-    with Element as TResidential_Building do
+  if aFollower.Element is TResidential_Building then
+    with aFollower.Element as TResidential_Building do
     begin
       SubscribeToExpression('residents', subscriber, true);
       for i := 0 to Residents.Count-1 do
@@ -442,23 +393,20 @@ begin
     end;
 end;
 
-procedure Tallform.bsrAddressSetColor(
-  element: TBoldElement; var aColor: TColor; representation: Integer;
-  Expression: String);
+procedure Tallform.bsrAddressSetColor(aFollower: TBoldFollower; var AColor: TColor);
 begin
-  if Assigned(element) then
-    with element as TBuilding do
+  if Assigned(aFollower.Element) then
+    with aFollower.Element as TBuilding do
     begin
       if Pos('Bold', Address) > 0 then
         aColor := clAqua;
     end;
 end;
 
-procedure Tallform.bsrAddressSetFont(element: TBoldElement;
-  aFont: TFont; representation: Integer; Expression: String);
+procedure Tallform.bsrAddressSetFont(aFollower: TBoldFollower; AFont: TFont);
 begin
-  if Assigned(element) then
-    with (element as TBuilding).M_Address do
+  if Assigned(aFollower.Element) then
+    with (aFollower.Element as TBuilding).M_Address do
     begin
       if Pos( 'Bold', AsString ) > 0 then
         aFont.Style := aFont.Style + [fsBold];
@@ -487,24 +435,22 @@ begin
   Randomize;
 end;
 
-procedure Tallform.HighRentRendererSetColor(Element: TBoldElement;
-  var AColor: TColor; Representation: Integer; Expression: String);
+procedure Tallform.HighRentRendererSetColor(aFollower: TBoldFollower; var AColor: TColor);
 begin
-  if element is TResidential_Building then
+  if aFollower.Element is TResidential_Building then
   begin
-    if (TResidential_Building(element).totalRent) >= 1500 then
+    if (TResidential_Building(aFollower.Element).totalRent) >= 1500 then
       aColor := clSilver
     else
       aColor := clWhite;
   end;
 end;
 
-procedure Tallform.HighRentRendererSetFont(Element: TBoldElement;
-  AFont: TFont; Representation: Integer; Expression: String);
+procedure Tallform.HighRentRendererSetFont(aFollower: TBoldFollower; AFont: TFont);
 begin
-  if element is TResidential_Building then
+  if aFollower.Element is TResidential_Building then
   begin
-    if (TResidential_Building(element).totalRent) >= 1500 then
+    if (TResidential_Building(aFollower.Element).totalRent) >= 1500 then
       AFont.Color := clRed
     else
       AFont.Color := clWindowText;

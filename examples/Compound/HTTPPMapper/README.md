@@ -34,10 +34,9 @@ Three shared units in `Common\`:
 
 The client's project file deliberately does not include `dmPersistenceUnit`.
 
-The demo is Windows only (an ISAPI extension and two VCL programs).
-`BoldHTTPServer` and `DBGen` have a `.dproj` (Win32 and Win64) whose unit search
-path points at Bold's source folders in this repository. `HTTPClient` has only
-its `.dpr` and does not compile yet; see the notes.
+The demo is Windows only (an ISAPI extension and two VCL programs). Each of the
+three has a `.dproj` (Win32 and Win64) whose unit search path points at Bold's
+source folders in this repository.
 
 ## Running it
 
@@ -122,15 +121,9 @@ demo data ended up with streets called Bold Drive and Rose Path.
 
 ## Notes
 
-- `Client\mainform.pas` uses the bare `DecimalSeparator` global, which modern
-  Delphi does not declare (it is `FormatSettings.DecimalSeparator` now). The
-  client does not compile unmodified.
-- `Client\datamod.pas` lists `BoldBDEInterfaces` in its uses clause although the
-  client has no BDE component. That unit lives in
-  `Source/Deprecated/Persistance/BDE`.
 - `BoldUMLRoseLink1.FileName` still points at
   `C:\vss\dev\BfD\examples\Compound\Building\Building.mdl`, a path from the
   original Boldsoft build machine.
-- `Client\datamod.pas` and `Client\mainform.pas` declare their renderer event
-  handlers with the old parameters (`Element`, `Representation`, `Expression`);
-  the events take a `TBoldFollower` now.
+- The renderer event handlers in `Client\datamod.pas` and `Client\mainform.pas`
+  take a `TBoldFollower`: the element is `aFollower.Element`, the subscriber of
+  the control is `aFollower.Subscriber`.

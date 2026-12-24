@@ -23,7 +23,6 @@ uses
   BoldHandle,
   BoldPersistenceHandle,
   BoldTypeNameHandle,
-  BoldBDEInterfaces,
   BoldPersistenceHandleDB,
   BoldSortedHandle,
   BoldFilteredHandle,
@@ -46,28 +45,19 @@ type
     BoldSystemTypeInfoHandle1: TBoldSystemTypeInfoHandle;
     BoldHTTPClientPersistenceHandle1: TBoldHTTPClientPersistenceHandle;
     BoldWebConnection1: TBoldWebConnection;
-    function FullNameRendererGetAsString(Element: TBoldElement;
-      representation: Integer; Expression: String): string;
-    procedure FullNameRenderStubscribe(Element: TBoldElement;
-      representation: Integer; Expression: String;
-      subscriber: TBoldSubscriber);
-    function IsRichRendererGetAsCheckBoxState(element: TBoldElement;
-      representation: Integer; Expression: String): TCheckBoxState;
+    function FullNameRendererGetAsString(aFollower: TBoldFollower): string;
+    procedure FullNameRenderStubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
+    function IsRichRendererGetAsCheckBoxState(aFollower: TBoldFollower): TCheckBoxState;
     function NameComparerCompare(item1,
       item2: TBoldElement): Integer;
     procedure NameComparerSubscribe(boldElement: TBoldElement;
       subscriber: TBoldSubscriber);
     function IsRichFilterFilter(element: TBoldElement): Boolean;
-    procedure NegativeRedRendererHoldsChangedValue(
-      element: TBoldElement; representation: Integer;
-      Expression: String; Subscriber: TBoldSubscriber);
-    procedure NegativeRedRendererSetFont(element: TBoldElement;
-      aFont: TFont; representation: Integer; Expression: String);
+    procedure NegativeRedRendererHoldsChangedValue(aFollower: TBoldFollower);
+    procedure NegativeRedRendererSetFont(aFollower: TBoldFollower; AFont: TFont);
     procedure IsRichFilterSubscribe(element: TBoldElement;
       subscriber: TBoldSubscriber);
-    procedure IsRichRendererSubscribe(Element: TBoldElement;
-      Representation: Integer; Expression: String;
-      Subscriber: TBoldSubscriber);
+    procedure IsRichRendererSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
   private
     { Private declarations }
   public
@@ -83,30 +73,25 @@ uses BuildingClasses, dmCoreUnit;
 
 {$R *.DFM}
 
-function TDataModule1.FullNameRendererGetAsString(
-  Element: TBoldElement; representation: Integer;
-  Expression: String): string;
+function TDataModule1.FullNameRendererGetAsString(aFollower: TBoldFollower): string;
 begin
   result := '';
-  if assigned( element ) then
-    with Element as TPerson do
+  if assigned( aFollower.Element ) then
+    with aFollower.Element as TPerson do
       Result := Format('%s, %s', [LastName, FirstName])
 end;
 
-procedure TDataModule1.FullNameRenderStubscribe(Element: TBoldElement;
-  representation: Integer; Expression: String; Subscriber: TBoldSubscriber);
+procedure TDataModule1.FullNameRenderStubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
 begin
-  Element.SubscribeToExpression('firstName', Subscriber, false);
-  Element.SubscribeToExpression('lastName', Subscriber, false);
+  aFollower.Element.SubscribeToExpression('firstName', Subscriber, false);
+  aFollower.Element.SubscribeToExpression('lastName', Subscriber, false);
 end;
 
-function TDataModule1.IsRichRendererGetAsCheckBoxState(
-  element: TBoldElement; representation: Integer;
-  Expression: String): TCheckBoxState;
+function TDataModule1.IsRichRendererGetAsCheckBoxState(aFollower: TBoldFollower): TCheckBoxState;
 begin
   result := cbGrayed;
-  if assigned(element) then
-    with element as TPerson do
+  if assigned(aFollower.Element) then
+    with aFollower.Element as TPerson do
       if Assets > 10000 then
          Result := cbChecked
       else
@@ -137,21 +122,18 @@ begin
       Result := Assets > 10000;
 end;
 
-procedure TDataModule1.NegativeRedRendererHoldsChangedValue(
-  element: TBoldElement; representation: Integer;
-  Expression: String; Subscriber: TBoldSubscriber);
+procedure TDataModule1.NegativeRedRendererHoldsChangedValue(aFollower: TBoldFollower);
 begin
-  if assigned(element) then
-    with NegativeRedRenderer do
-      DefaultHoldsChangedValue(element, representation, Expression, nil, subscriber);
+  // What the renderer does by default: the value shown is marked as being
+  // edited by this follower.
+  if Assigned(aFollower.Value) then
+    aFollower.Value.RegisterModifiedValueHolder(aFollower.Subscriber);
 end;
 
-procedure TDataModule1.NegativeRedRendererSetFont(
-  element: TBoldElement; aFont: TFont; representation: Integer;
-  Expression: String);
+procedure TDataModule1.NegativeRedRendererSetFont(aFollower: TBoldFollower; AFont: TFont);
 begin
-  if assigned(element) then
-    with element as TPerson do
+  if assigned(aFollower.Element) then
+    with aFollower.Element as TPerson do
       if Assets < 0 then
         aFont.Color :=  clRed
       else
@@ -164,11 +146,9 @@ begin
   Element.SubscribeToExpression('assets', Subscriber, False);
 end;
 
-procedure TDataModule1.IsRichRendererSubscribe(Element: TBoldElement;
-  Representation: Integer; Expression: String;
-  Subscriber: TBoldSubscriber);
+procedure TDataModule1.IsRichRendererSubscribe(aFollower: TBoldFollower; Subscriber: TBoldSubscriber);
 begin
-  Element.SubscribeToExpression('assets', Subscriber, False);
+  aFollower.Element.SubscribeToExpression('assets', Subscriber, False);
 end;  
 
 end.
