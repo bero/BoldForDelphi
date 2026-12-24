@@ -15,16 +15,19 @@ lives in the node descriptions rather than in the data.
 
 ## Running it
 
-There is no `.dproj`, only `BE_SimpleTreeView.dpr`, a VCL program for Windows.
-Open it in Delphi and let the IDE create a project file. Persistence is IBX
-(`TBoldDatabaseAdapterIB`, `TBoldIBDatabaseAction`, `TIBDatabase`); the two Bold
-units live under `Source\Deprecated\Persistance\IBX` and are in no current
-Bold package, so put that folder on the unit search path.
+Open `BE_SimpleTreeView.dproj` (Win32 and Win64) and run it. Its unit search
+path points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` has credentials but **no `DatabaseName`**, so set it, then press
-**Create DB** and **Open system**. Nothing seeds any data, so the trees start
-empty: use the three navigators to add a company, then departments, then
-employees, and both trees fill in as you type. **Save** calls `UpdateDatabase`.
+The database is a SQLite file, `BE_SimpleTreeView.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
+
+Press **Open system**. Nothing seeds any data, so the trees start empty: use the
+three navigators to add a company, then departments, then employees, and both
+trees fill in as you type. **Save** calls `UpdateDatabase`.
 
 There is no generated business-classes unit here at all. The model lives inside
 `SimpleTreeViewForm.dfm` on `BoldModel1` and every object is a plain
@@ -97,7 +100,7 @@ still shows.
 
 | File | What it holds |
 | --- | --- |
-| `SimpleTreeViewForm.dfm` | the model, both trees, the grids and the IBX chain |
+| `SimpleTreeViewForm.dfm` | the model, both trees, the grids, the FireDAC connection and adapter |
 | `SimpleTreeViewForm.pas` | a Save button and a hard-coded form size |
 | `SimpleTreeView.mdl` | the Rational Rose model the DFM copy came from |
 

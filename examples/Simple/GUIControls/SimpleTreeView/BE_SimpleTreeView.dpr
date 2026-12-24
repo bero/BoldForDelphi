@@ -2,7 +2,8 @@ program BE_SimpleTreeView;
 
 uses
   Forms,
-  SimpleTreeViewForm in 'SimpleTreeViewForm.pas' {Form1};
+  SimpleTreeViewForm in 'SimpleTreeViewForm.pas' {Form1},
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

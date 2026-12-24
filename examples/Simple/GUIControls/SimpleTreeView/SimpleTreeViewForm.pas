@@ -37,8 +37,11 @@ uses
   ImgList,
   ComCtrls,
   BoldTreeView, BoldPersistenceHandleDB,
-  BoldIBDatabaseAction, DB, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB;
+  DB, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TForm1 = class(TForm)
@@ -70,11 +73,13 @@ type
     Label5: TLabel;
     BoldUMLRoseLink1: TBoldUMLRoseLink;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
     procedure btnUpdateDBClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -86,6 +91,9 @@ var
 
 implementation
 
+uses
+  DemoSQLite;
+
 {$R *.DFM}
 
 procedure TForm1.btnUpdateDBClick(Sender: TObject);
@@ -95,8 +103,21 @@ end;
 
 procedure TForm1.FormCreate(Sender: TObject);
 begin
+  // A SQLite file next to the program, with Bold's tables when it is new.
+  UseDemoDatabase(BoldPersistenceHandleDB1);
   Width := 741;
   Height := 502;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TForm1.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TForm1.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
 end.
