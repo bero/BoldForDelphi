@@ -16,18 +16,20 @@ takes it off again.
 
 ## Running it
 
-There is no `.dproj`, only `BE_TreeViewDemo.dpr`, a VCL program for Windows.
-Open it in Delphi and let the IDE create a project file. Persistence is IBX
-(`TBoldDatabaseAdapterIB`, `TBoldIBDatabaseAction`, `TIBDatabase`); the two Bold
-units live under `Source\Deprecated\Persistance\IBX` and are in no current
-Bold package, so put that folder on the unit search path.
+Open `BE_TreeViewDemo.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` has credentials but **no `DatabaseName`**, so set it, then press
-**Create DB** and **Open system**. On open, `PopulateClass` fills each empty
-class from `Frame.txt`, `Gear.txt`, `Brake.txt`, `Wheel.txt` and `MTB.txt` in
-the working directory, one object per line, and saves. Nothing links them, so
-every bike starts empty and the trees start flat. Building bikes is the
-exercise.
+The database is a SQLite file, `BE_TreeViewDemo.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
+
+Press **Open system**. On open, `PopulateClass` fills each empty class from
+`Frame.txt`, `Gear.txt`, `Brake.txt`, `Wheel.txt` and `MTB.txt` in the working
+directory, one object per line, and saves. Nothing links them, so every bike
+starts empty and the trees start flat. Building bikes is the exercise.
 
 ## The model
 

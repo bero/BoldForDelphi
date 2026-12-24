@@ -5,7 +5,8 @@ program BE_TreeViewDemo;
 uses
   Forms,
   fTreeViewMain in 'fTreeViewMain.pas' {Form1},
-  TreeViewExampleClasses in 'TreeViewExampleClasses.pas';
+  TreeViewExampleClasses in 'TreeViewExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
