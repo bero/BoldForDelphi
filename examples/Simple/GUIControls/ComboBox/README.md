@@ -15,19 +15,20 @@ settings differently, which is the shortest way to see what each one is for.
 
 ## Running it
 
-There is no `.dproj`, only `BE_ComboBox.dpr`, a VCL program for Windows. Open
-it in Delphi and let the IDE create a project file. The persistence chain is IBX
-(`TBoldDatabaseAdapterIB`, `TBoldIBDatabaseAction`, `TIBDatabase`); the two Bold
-units live under `Source\Deprecated\Persistance\IBX` and belong to no current
-Bold package, so add that folder to the unit search path.
+Open `BE_ComboBox.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
 
-`IBDatabase1` has `user_name=sysdba` and `password=masterkey` but **no
-`DatabaseName`**, so fill it in first. Then press **Create DB** and **Open
-system**. On `OnSystemOpened` the form fills an empty `Food` or `School` class
-from `Food.txt` and `School.txt` in the working directory, one object per line,
-and saves, so the drop-downs are not empty. Press **Add** under Person to create
-people; `TPerson.CompleteCreate` in `ComboBoxClasses.inc` gives each a random
-name.
+The database is a SQLite file, `BE_ComboBox.db`, next to the program, reached
+through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the form.
+No database server is needed. The form creates the file and Bold's tables at the
+first start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+**Create DB** asks and then empties the database.
+
+Press **Open system**. On `OnSystemOpened` the form fills an empty `Food` or
+`School` class from `Food.txt` and `School.txt` in the working directory, one
+object per line, and saves, so the drop-downs are not empty. Press **Add** under
+Person to create people; `TPerson.CompleteCreate` in `ComboBoxClasses.inc` gives
+each a random name.
 
 ## The four combo boxes
 

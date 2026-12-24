@@ -6,7 +6,8 @@ program BE_ComboBox;
 uses
   Forms,
   fMain in 'fMain.pas' {Form1},
-  ComboBoxClasses in 'ComboBoxClasses.pas';
+  ComboBoxClasses in 'ComboBoxClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 
