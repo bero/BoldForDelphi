@@ -14,7 +14,8 @@ uses
   BAName in 'BAName.pas',
   BAShortString in 'BAShortString.pas',
   BASwedishSocSec in 'BASwedishSocSec.pas',
-  BoldPMString25 in 'BoldPMString25.pas';
+  BoldPMString25 in 'BoldPMString25.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

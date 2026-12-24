@@ -16,19 +16,19 @@ writing attribute classes and registering them. That is a fair description.
 
 ## Running it
 
-There is no `.dproj`, only `BE_CustomAttributes.dpr`, a VCL program for
-Windows. Open it in the IDE and let Delphi create a project file. The two `.dpk`
-files are Delphi 6 and Delphi 7 design-time packages
-for the same units; the `.dpr` compiles the units directly and does not need
-them.
+Open `BE_CustomAttributes.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
+The two `.dpk` files are Delphi 6 and Delphi 7 design-time packages for the
+same units; the program compiles the units directly and does not need them.
 
-It needs a database: InterBase through `TBoldDatabaseAdapterIB`, `sysdba` /
-`masterkey`, and **`IBDatabase1.DatabaseName` is empty**, so set it first. Then
-**Create DB** and **Open system**.
+The database is a SQLite file, `BE_CustomAttributes.db`, next to the program,
+reached through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on
+the form. No database server is needed. The form creates the file and Bold's
+tables at the first start, through `UseDemoDatabase` in
+`examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+database.
 
-The Bold IBX units, `BoldDatabaseAdapterIB` and `BoldIBDatabaseAction`, live
-under `Source\Deprecated\Persistance\IBX` and are in no current Bold package,
-so put that folder on the unit search path.
+Press **Open system**.
 
 ## The five attribute types
 

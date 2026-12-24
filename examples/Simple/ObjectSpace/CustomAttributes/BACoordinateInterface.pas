@@ -42,7 +42,7 @@ type
     procedure SetzContent(NewValue : integer);
   protected
     function GetStreamName: String; override;
-    procedure AssignContentValue(Source: IBoldValue); override;
+    procedure AssignContentValue(const Source: IBoldValue); override;
   public
     property x: integer read GetxContent write SetxContent;
     property y: integer read GetyContent write SetyContent;
@@ -61,7 +61,7 @@ begin
   result := ContentName_Coordinate;
 end;
 
-procedure TBFSCoordinate.AssignContentValue(Source: IBoldValue);
+procedure TBFSCoordinate.AssignContentValue(const Source: IBoldValue);
 var
   s: ICoordinate;
 begin

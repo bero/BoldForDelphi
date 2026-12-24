@@ -34,9 +34,8 @@ type
  private
    function GetAsBudgetStatus: TBudgetStatusEnum;
    procedure SetAsBudgetStatus(const Value: TBudgetStatusEnum);
- protected
-   function GetValues: TBAValueSetValueList; override;
  public
+   class function GetValues: TBAValueSetValueList; override;
    property AsBudgetStatus: TBudgetStatusEnum read GetAsBudgetStatus write SetAsBudgetStatus;
  end;
 
@@ -52,7 +51,7 @@ begin
   result := TBudgetStatusEnum(AsInteger);
 end;
 
-function TBABudgetStatus.GetValues: TBAValueSetValueList;
+class function TBABudgetStatus.GetValues: TBAValueSetValueList;
 begin
   if not Assigned(_BudgetStatusValues) then
   begin

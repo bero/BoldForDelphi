@@ -71,7 +71,7 @@ type
     function GetAsVariant: Variant; override;
     procedure Assign(Source: TBoldElement); override;
     procedure AssignValue(Source: IBoldValue); override;
-    procedure AssignContentValue(Source: IBoldValue); override;
+    procedure AssignContentValue(const Source: IBoldValue); override;
     function ValidateString(Value: string; Representation: TBoldRepresentation): Boolean; override;
     function ValidateCharacter(C: AnsiChar; Representation: TBoldRepresentation): Boolean; override;
     function CanSetx(Value: integer; Subscriber: TBoldSubscriber): Boolean;
@@ -376,7 +376,7 @@ begin
     raise EBold.CreateFmt('%s.AssignValue: unknown type of source', [classname]);
 end;
 
-procedure TBACoordinate.AssignContentValue(Source: IBoldValue);
+procedure TBACoordinate.AssignContentValue(const Source: IBoldValue);
 var
   s: ICoordinate;
 begin
