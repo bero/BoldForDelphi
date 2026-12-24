@@ -5,7 +5,8 @@ uses
   BoldEnvironmentVCL,
   dmCoreUnit in 'Common\dmCoreUnit.pas' {dmCore: TDataModule},
   dmPersistenceUnit in 'Common\dmPersistenceUnit.pas' {dmPersistence: TDataModule},
-  dbGenForm in 'DBGenerator\dbGenForm.pas' {frmMainForm};
+  dbGenForm in 'DBGenerator\dbGenForm.pas' {frmMainForm},
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

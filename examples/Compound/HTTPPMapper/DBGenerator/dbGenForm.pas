@@ -21,15 +21,15 @@ var
 
 implementation
 
-uses dmCoreUnit, dmPersistenceUnit;
+uses dmCoreUnit, dmPersistenceUnit, DemoSQLite;
 
 {$R *.DFM}
 
 procedure TfrmMainForm.Button1Click(Sender: TObject);
 begin
-  dmPersistence.BoldDatabaseAdapterIB1.EnsureInterbaseDatabase;
-  dmPersistence.BoldPersistenceHandleDB1.CreateDataBaseSchema;
-  showmessage('OK');
+  // Asks, then empty tables again.
+  if RecreateDemoDatabase(dmPersistence.BoldPersistenceHandleDB1) then
+    showmessage('OK');
 end;
 
 end.

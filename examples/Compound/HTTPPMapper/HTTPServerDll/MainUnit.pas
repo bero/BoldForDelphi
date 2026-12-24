@@ -10,7 +10,7 @@ uses
   BoldSystemHandle, BoldPersistenceHandle, BoldPersistenceHandleDB,
   BoldAbstractModel, BoldModel,
   BoldAbstractPersistenceHandleDB, BoldPersistenceHandleDB_deprecated, DB,
-  IBDatabase, BoldAbstractDatabaseAdapter, BoldDatabaseAdapterIB;
+  BoldAbstractDatabaseAdapter;
 
 type
   TWebModule1 = class(TWebModule)

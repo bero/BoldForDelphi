@@ -5,7 +5,8 @@ uses
   ISAPIApp,
   MainUnit in 'HTTPServerDLL\MainUnit.pas' {WebModule1: TWebModule},
   dmCoreUnit in 'Common\dmCoreUnit.pas' {dmCore: TDataModule},
-  dmPersistenceUnit in 'Common\dmPersistenceUnit.pas' {dmPersistence: TDataModule};
+  dmPersistenceUnit in 'Common\dmPersistenceUnit.pas' {dmPersistence: TDataModule},
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

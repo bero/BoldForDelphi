@@ -22,31 +22,38 @@ is for, and the better one to read first.
 | --- | --- | --- |
 | `BoldHTTPServer.dpr` | ISAPI DLL (`WebBroker`, `ISAPIApp`). One web action that relays Bold requests | `HTTPServerDll\MainUnit.pas` |
 | `HTTPClient.dpr` | The VCL client. Buildings, owners and residents, with renderers, a filter and a comparer | `Client\mainform.pas` |
-| `DBGen.dpr` | Creates `httpPMapper.gdb` and the Bold schema | `DBGenerator\dbGenForm.pas` |
+| `DBGen.dpr` | Creates `httpPMapper.db` and the Bold schema, or empties it | `DBGenerator\dbGenForm.pas` |
 
 Three shared units in `Common\`:
 
 | Unit | Holds | Used by |
 | --- | --- | --- |
 | `dmCoreUnit` | `BoldModel1`, the one `TBoldModel` | all three projects |
-| `dmPersistenceUnit` | `TBoldPersistenceHandleDB`, `TBoldDatabaseAdapterIB`, `TIBDatabase` | server and `DBGen` only |
+| `dmPersistenceUnit` | `TBoldPersistenceHandleDB`, `TBoldDatabaseAdapterFireDAC`, `TFDConnection` | server and `DBGen` only |
 | `BuildingClasses.pas` and the `.inc` files | generated classes and method bodies | client only; the relay needs no business classes |
 
 The client's project file deliberately does not include `dmPersistenceUnit`.
 
-The demo is Windows only (an ISAPI extension and two VCL programs) and has only
-`.dpr` files.
+The demo is Windows only (an ISAPI extension and two VCL programs).
+`BoldHTTPServer` and `DBGen` have a `.dproj` (Win32 and Win64) whose unit search
+path points at Bold's source folders in this repository. `HTTPClient` has only
+its `.dpr` and does not compile yet; see the notes.
 
 ## Running it
 
-1. Build and run `DBGen.exe`, press **Create database**. It calls
-   `EnsureInterbaseDatabase` and then `CreateDataBaseSchema`, logging in as
-   `sysdba` / `masterkey`.
-2. Put `httpPMapper.gdb` next to the deployed DLL. Both projects share
-   `dmPersistenceUnit`, whose `IBDatabase1BeforeConnect` is meant to resolve the
-   file relative to the running module, so that `DBGen` creates it beside
-   `DBGen.exe` and the server looks for it beside `BoldHTTPServer.dll`. As
-   written it builds a wrong path; see the first note.
+1. The database is a SQLite file, `httpPMapper.db`, reached through FireDAC;
+   no database server is needed. Both projects share `dmPersistenceUnit`, which
+   puts the file next to the running module and creates it with Bold's tables
+   when it is not there (`UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`):
+   beside `DBGen.exe` in `DBGen`, beside `BoldHTTPServer.dll` in the server.
+2. So the server needs no `DBGen` run, but the account the web server runs the
+   DLL under must be allowed to write in the DLL's folder. `DBGen.exe` beside
+   the DLL is the reset tool: **Create database** asks and then empties the
+   file.
+
+   When the database was moved to SQLite, the three projects were built and
+   `DBGen` was run. The DLL was not loaded into a web server, so steps 3 and 4
+   are the original demo's.
 3. Deploy `BoldHTTPServer.dll` to an IIS virtual directory that may execute
    ISAPI extensions. The client's stored URL assumes the directory is called
    `Bold`.
@@ -115,11 +122,6 @@ demo data ended up with streets called Bold Drive and Rose Path.
 
 ## Notes
 
-- `IBDatabase1BeforeConnect` builds the path as
-  `'localhost:' + GetModuleFileNameAsString(True) + ExtractFileName(...)`.
-  `GetModuleFileNameAsString(True)` includes the module's own file name, so the
-  result is `...\DBGen.exehttpPMapper.gdb`. It needs `ExtractFilePath` around
-  it.
 - `Client\mainform.pas` uses the bare `DecimalSeparator` global, which modern
   Delphi does not declare (it is `FormatSettings.DecimalSeparator` now). The
   client does not compile unmodified.
@@ -129,5 +131,6 @@ demo data ended up with streets called Bold Drive and Rose Path.
 - `BoldUMLRoseLink1.FileName` still points at
   `C:\vss\dev\BfD\examples\Compound\Building\Building.mdl`, a path from the
   original Boldsoft build machine.
-- Persistence is IBX and InterBase through `TBoldDatabaseAdapterIB`, from
-  `Source/Deprecated/Persistance/IBX`.
+- `Client\datamod.pas` and `Client\mainform.pas` declare their renderer event
+  handlers with the old parameters (`Element`, `Representation`, `Expression`);
+  the events take a `TBoldFollower` now.

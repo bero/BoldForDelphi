@@ -3,17 +3,20 @@
 interface
 
 uses
-  SysUtils, Classes, DB, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldSubscription, BoldHandle,
+  SysUtils, Classes, DB, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldSubscription, BoldHandle,
   BoldPersistenceHandle, BoldAbstractPersistenceHandleDB,
-  BoldPersistenceHandleDB;
+  BoldPersistenceHandleDB,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.Comp.Client;
 
 type
   TdmPersistence = class(TDataModule)
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    procedure IBDatabase1BeforeConnect(Sender: TObject);
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    procedure DataModuleCreate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -27,13 +30,18 @@ implementation
 
 uses
   dmCoreUnit,
-  BoldUtils;
+  BoldUtils,
+  DemoSQLite;
 
 {$R *.dfm}
 
-procedure TdmPersistence.IBDatabase1BeforeConnect(Sender: TObject);
+// The database is the SQLite file httpPMapper.db next to the running module:
+// next to DBGen.exe in DBGen, next to BoldHTTPServer.dll in the web server
+// (not next to the web server's own program). A new file gets Bold's tables.
+procedure TdmPersistence.DataModuleCreate(Sender: TObject);
 begin
-  IBDatabase1.DatabaseName := 'localhost:' + GetModuleFileNameAsString(True) + ExtractFileName(IBDatabase1.DatabaseName);
+  UseDemoDatabase(BoldPersistenceHandleDB1,
+    ExtractFilePath(GetModuleFileNameAsString(True)) + 'httpPMapper.db');
 end;
 
 end.
