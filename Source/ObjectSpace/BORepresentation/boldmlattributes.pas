@@ -87,6 +87,7 @@ type
     function GetStringBylanguage(LanguageName: String): TBAString;
   protected
     procedure AssignContentValue(const Source: IBoldValue); override;
+    procedure AssignCloneValue(AClone: TBoldMember); override;
     function GetStringRepresentation(Representation: TBoldRepresentation): string; override;
     procedure SetStringRepresentation(Representation: TBoldRepresentation; const Value: string); override;
     procedure ReceiveEventFromOwned(originator: TObject; originalEvent: TBoldEvent; const Args: array of const); override;
@@ -435,6 +436,20 @@ begin
     fMlStrings.Delete(0);
   end;
   fMlStrings.Free;
+end;
+
+procedure TBAMLString.AssignCloneValue(AClone: TBoldMember);
+var
+  i: integer;
+  Twin: TBAMLString;
+begin
+  // The inherited method copies the null flag and the plain value. The texts
+  // are in the string of each language, so they are copied one by one, each
+  // the way a string is cloned: its null flag and its value, with no event.
+  inherited;
+  Twin := AClone as TBAMLString;
+  for i := 0 to fMLStrings.Count - 1 do
+    TBAMLSubString(fMLStrings.Objects[i]).AssignCloneValue(Twin.GetStringByLanguage(fMLStrings[i]));
 end;
 
 procedure TBAMLString.Assign(Source: TBoldElement);
@@ -846,5 +861,6 @@ finalization
       _SecondaryLanguages.Delete(0);
     end;
   _SecondaryLanguages.Free;
+  FreeAndNil(_BoldLanguageList);
 
 end.

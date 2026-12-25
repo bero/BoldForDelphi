@@ -632,6 +632,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- A clone of a multi-language string (`TBAMLString`) was empty: only the null
+  flag and the plain value were copied, not the string of each language. The
+  value list of a multi-language value set holds such clones, so every value
+  had empty texts and `allInstances` of the value-set class raised "String
+  validation failed". The list of languages, built once for the process, is
+  now freed when the unit finalizes (#168).
 - Every write to a multi-language string (`TBAMLString`) raised "Invalid class
   typecast", and so did opening a system that initializes one. The string of
   each language is owned by the multi-language string, and
