@@ -92,6 +92,10 @@ type
     // strings of its objects
     procedure TestCloneOfMLStringKeepsTheStringOfEachLanguage;
     procedure TestCloneOfNullMLStringIsNull;
+    // The values of a multi-language value set are found by their text in
+    // every representation; the search asked each value for representation 0,
+    // which a multi-language value does not have (#168)
+    procedure TestMLValueSetValueListFindsByStringAndByText;
     procedure TestValueSetValueListFindByText;
     procedure TestNumericGetStringRepresentation;
     procedure TestBlobImageGetStringRepresentationInherited;
@@ -1139,6 +1143,86 @@ begin
       Source.Free;
     end;
   finally
+    BoldMLLanguageClassName := SavedClass;
+    BoldMLLanguageNameAttributeName := SavedName;
+    BoldMLLanguageNumberAttributeName := SavedNumber;
+  end;
+end;
+
+type
+  // AddMembers is protected, and the only constructor that fills the list
+  // reads a class with multi-language strings from the system
+  TMLValueSetValueListAccess = class(TBAMLValueSetValueList)
+  public
+    constructor CreateEmpty;
+  end;
+
+constructor TMLValueSetValueListAccess.CreateEmpty;
+begin
+  // The constructor of TBADerivedValueSetValueList hides the plain one of
+  // TBAValueSetValueList, which makes the empty list
+  TBAValueSetValueList(Self).Create;
+end;
+
+procedure TTestBoldAttributes.TestMLValueSetValueListFindsByStringAndByText;
+var
+  SavedClass, SavedName, SavedNumber: string;
+  Language: TClassA;
+  LongText, ShortText: TBAMLString;
+  List: TMLValueSetValueListAccess;
+  Castle, Hut: TBAValueSetValue;
+begin
+  // The languages as in TestCloneOfMLStringKeepsTheStringOfEachLanguage.
+  // The list of languages is built once for the process, by whichever test
+  // needs it first, so both tests use the same two names on purpose.
+  SavedClass := BoldMLLanguageClassName;
+  SavedName := BoldMLLanguageNameAttributeName;
+  SavedNumber := BoldMLLanguageNumberAttributeName;
+  BoldMLLanguageClassName := 'ClassA';
+  BoldMLLanguageNameAttributeName := 'aString';
+  BoldMLLanguageNumberAttributeName := 'aInteger';
+  LongText := nil;
+  ShortText := nil;
+  List := nil;
+  try
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'English';
+    Language.aInteger := 0;
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'Swedish';
+    Language.aInteger := 1;
+    LongText := TBAMLString.Create;
+    ShortText := TBAMLString.Create;
+    List := TMLValueSetValueListAccess.CreateEmpty;
+    // The list keeps clones of the strings, so the two are filled again for
+    // the second value
+    LongText.AsStringByLanguage['English'].AsString := 'Castle with towers';
+    LongText.AsStringByLanguage['Swedish'].AsString := 'Slott med tinnar';
+    ShortText.AsStringByLanguage['English'].AsString := 'Castle';
+    ShortText.AsStringByLanguage['Swedish'].AsString := 'Slott';
+    List.AddMembers(0, [LongText, ShortText]);
+    LongText.AsStringByLanguage['English'].AsString := 'Small hut';
+    LongText.AsStringByLanguage['Swedish'].AsString := 'Liten koja';
+    ShortText.AsStringByLanguage['English'].AsString := 'Hut';
+    ShortText.AsStringByLanguage['Swedish'].AsString := 'Koja';
+    List.AddMembers(1, [LongText, ShortText]);
+    Castle := List.FindByInteger(0);
+    Hut := List.FindByInteger(1);
+    Assert.IsNotNull(Castle, 'precondition: value 0');
+    Assert.IsNotNull(Hut, 'precondition: value 1');
+    Assert.AreEqual('Castle with towers', Castle.StringRepresentation[brDefault],
+      'precondition: the first text of value 0 in the primary language');
+    Assert.AreEqual('Hut', Hut.StringRepresentation[brShort],
+      'precondition: the second text of value 1');
+
+    Assert.IsTrue(List.FindByString(brDefault, 'Castle with towers') = Castle, 'by string, first text');
+    Assert.IsTrue(List.FindByString(brShort, 'Hut') = Hut, 'by string, second text of the last value');
+    Assert.IsTrue(List.FindByText(brDefault, 'small hut') = Hut, 'by text, case ignored');
+    Assert.IsNull(List.FindByString(brDefault, 'Tent'), 'a text no value has');
+  finally
+    List.Free;
+    ShortText.Free;
+    LongText.Free;
     BoldMLLanguageClassName := SavedClass;
     BoldMLLanguageNameAttributeName := SavedName;
     BoldMLLanguageNumberAttributeName := SavedNumber;
