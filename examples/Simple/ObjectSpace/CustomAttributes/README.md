@@ -38,8 +38,8 @@ against the attribute and mapper interfaces of 2004; the first error is
 `BACoordinatePMapper.pas(42): E2037 Declaration of 'ValueToParam' differs from
 previous declaration`. The project file, the FireDAC connection and the other
 four attribute types are ported; the coordinate attribute has to be rewritten
-before the program runs. The rest of this page describes how it is meant to
-work.
+before the program runs (issue #175). The rest of this page describes how it
+is meant to work.
 
 ## The five attribute types
 

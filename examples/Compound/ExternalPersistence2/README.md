@@ -38,7 +38,7 @@ so nobody saw it.
 The legacy database and the port itself were seen to work as far as they can
 be reached (Delphi 13, 2026-12-25): both SQLite files are made at the first
 start, and with the first points switched off at run time by a test program
-the rows of `LegacyData.db` are read. Issue #172 tracks the rest.
+the rows of `LegacyData.db` are read. Issue #172 tracks the rest, #173 the code generator.
 
 The rest of this page describes how the example is meant to work.
 

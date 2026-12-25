@@ -55,7 +55,7 @@ A company without a logo cannot be saved: **Update DB** raises "NOT NULL
 constraint failed: Company.Logo". `Logo` does not allow null in the model, and
 Bold's database adapters send the empty blob of a new company as NULL (seen
 with Delphi 13 on 2026-12-25; the cause is in Bold, not in this example, and
-not in SQLite). **Generate Data** therefore draws a logo for its company. For a
+not in SQLite; issue #174). **Generate Data** therefore draws a logo for its company. For a
 company added by hand, load a logo with **Load from file** before saving.
 
 ## The model
