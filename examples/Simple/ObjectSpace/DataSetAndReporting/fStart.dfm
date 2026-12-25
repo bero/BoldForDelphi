@@ -1,8 +1,8 @@
 object frmStart: TfrmStart
   Left = -2
   Top = 1
-  Width = 270
-  Height = 72
+  ClientHeight = 43
+  ClientWidth = 269
   BorderIcons = [biSystemMenu]
   Caption = 'Start'
   Color = clBtnFace
@@ -30,7 +30,7 @@ object frmStart: TfrmStart
     Top = 8
     Width = 75
     Height = 25
-    Action = dmMain.BoldIBDatabaseAction1
+    Action = dmMain.actCreateDB
     TabOrder = 1
   end
   object btnOpenSystem: TButton

@@ -10,7 +10,8 @@ uses
   dMain in 'dMain.pas' {dmMain: TDataModule},
   fMain in 'fMain.pas' {frmMain},
   FfrmReport in 'FfrmReport.pas' {frmReport},
-  DataSetExampleClasses in 'DataSetExampleClasses.pas';
+  DataSetExampleClasses in 'DataSetExampleClasses.pas',
+  DemoSQLite in '..\..\..\Shared\DemoSQLite.pas';
 
 {$R *.RES}
 

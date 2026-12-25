@@ -1,8 +1,8 @@
 object frmMain: TfrmMain
   Left = 0
   Top = 0
-  Width = 480
-  Height = 389
+  ClientHeight = 347
+  ClientWidth = 475
   Caption = 'Bold Data Set and Reporting - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -100,7 +100,7 @@ object frmMain: TfrmMain
     Top = 312
     Width = 97
     Height = 25
-    Caption = 'Generate Report'
+    Caption = 'Show data sets'
     TabOrder = 1
     OnClick = btnGenerateReportClick
   end

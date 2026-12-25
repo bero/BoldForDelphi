@@ -1,5 +1,9 @@
 ﻿unit FfrmReport;
 
+// The two TBoldDataSet components give a Bold list to anything that reads a
+// TDataSet. The example used to feed a QuickReport with them; QuickReport no
+// longer comes with Delphi, so two plain TDBGrid controls show the same rows.
+
 interface
 
 uses
@@ -7,9 +11,9 @@ uses
   Graphics,
   Controls,
   Forms,
-  QuickRpt,
-  Qrctrls,
-  ExtCtrls,
+  StdCtrls,
+  Grids,
+  DBGrids,
   Db,
   BoldDataSet,
   BoldSubscription,
@@ -21,23 +25,17 @@ uses
 
 type
   TfrmReport = class(TForm)
-    qrMain: TQuickRep;
-    bndTitle: TQRBand;
-    QRLabel1: TQRLabel;
-    QRLabel2: TQRLabel;
+    lblBuildings: TLabel;
+    lblResidents: TLabel;
+    grdBuildings: TDBGrid;
+    grdResidents: TDBGrid;
+    dsBuilding: TDataSource;
+    dsResident: TDataSource;
     blhBuildings: TBoldListHandle;
     blhResidents: TBoldListHandle;
     bdsResident: TBoldDataSet;
     bdsBuilding: TBoldDataSet;
-    bndResidents: TQRSubDetail;
-    QRDBText3: TQRDBText;
-    QRDBText4: TQRDBText;
-    bndBuildings: TQRSubDetail;
-    QRDBText1: TQRDBText;
-    QRDBText2: TQRDBText;
-    bndResidentsHeader: TQRBand;
-    QRLabel3: TQRLabel;
-    QRLabel4: TQRLabel;
+    procedure FormClose(Sender: TObject; var Action: TCloseAction);
   private
     { Private declarations }
   public
@@ -52,5 +50,12 @@ implementation
 uses fMain, dMain;
 
 {$R *.DFM}
+
+procedure TfrmReport.FormClose(Sender: TObject; var Action: TCloseAction);
+begin
+  bdsResident.Active := False;
+  bdsBuilding.Active := False;
+  Action := caFree;
+end;
 
 end.

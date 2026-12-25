@@ -106,7 +106,7 @@ begin
   begin
     bdsBuilding.Active := True;
     bdsResident.Active := True;
-    qrMain.Preview;
+    Show;
   end;
 end;
 
