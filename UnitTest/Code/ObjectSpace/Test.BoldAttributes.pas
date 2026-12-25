@@ -96,6 +96,12 @@ type
     // every representation; the search asked each value for representation 0,
     // which a multi-language value does not have (#168)
     procedure TestMLValueSetValueListFindsByStringAndByText;
+    // The model maps a multi-language string to the blob mapper, which asks
+    // the value of the member for its blob content, and for the stream
+    // content when it reads. The member handed out the proxy of a plain
+    // string, which has neither: saving raised "Interface not supported" (#168)
+    procedure TestMLStringValueIsBlobContentInEveryMode;
+    procedure TestMLStringBlobContentGoesFromOneStringToAnother;
     procedure TestValueSetValueListFindByText;
     // The empty text is no value: representation 0 of a value is an empty
     // slot, and the search compared it too
@@ -1231,6 +1237,89 @@ begin
     List.Free;
     ShortText.Free;
     LongText.Free;
+    BoldMLLanguageClassName := SavedClass;
+    BoldMLLanguageNameAttributeName := SavedName;
+    BoldMLLanguageNumberAttributeName := SavedNumber;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringValueIsBlobContentInEveryMode;
+const
+  ModeNames: array[bdepContents..bdepPMIn] of string = ('contents', 'to the database', 'from the database');
+var
+  MLString: TBAMLString;
+  Mode: TBoldDomainElementProxyMode;
+  Value: IBoldValue;
+  Blob: IBoldBlobContent;
+  StreamContent: IBoldBlobStreamContent;
+begin
+  MLString := TBAMLString.Create;
+  try
+    for Mode := bdepContents to bdepPMIn do
+    begin
+      // AsIBoldValue is what the object contents give the mapper
+      Value := MLString.AsIBoldValue[Mode];
+      Assert.IsTrue(Supports(Value, IBoldBlobContent, Blob),
+        'blob content, ' + ModeNames[Mode]);
+      Assert.IsTrue(Supports(Value, IBoldBlobStreamContent, StreamContent),
+        'blob stream content, ' + ModeNames[Mode]);
+      // TBoldPMBlob.ValueFromField brackets its write with these two
+      StreamContent.BeginSupressEvents;
+      StreamContent.EndSupressEvents;
+      StreamContent := nil;
+      Blob := nil;
+      Value := nil;
+    end;
+  finally
+    MLString.Free;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringBlobContentGoesFromOneStringToAnother;
+var
+  SavedClass, SavedName, SavedNumber: string;
+  Language: TClassA;
+  Source, Target: TBAMLString;
+  Value: IBoldValue;
+  OutBlob, InBlob: IBoldBlobContent;
+begin
+  // The languages as in TestCloneOfMLStringKeepsTheStringOfEachLanguage,
+  // with the same two names on purpose
+  SavedClass := BoldMLLanguageClassName;
+  SavedName := BoldMLLanguageNameAttributeName;
+  SavedNumber := BoldMLLanguageNumberAttributeName;
+  BoldMLLanguageClassName := 'ClassA';
+  BoldMLLanguageNameAttributeName := 'aString';
+  BoldMLLanguageNumberAttributeName := 'aInteger';
+  Source := nil;
+  Target := nil;
+  try
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'English';
+    Language.aInteger := 0;
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'Swedish';
+    Language.aInteger := 1;
+    Source := TBAMLString.Create;
+    Target := TBAMLString.Create;
+    Source.AsStringByLanguage['English'].AsString := 'Castle';
+    Source.AsStringByLanguage['Swedish'].AsString := 'Slott';
+    // What saving and reading do: the blob content of the value on its way
+    // to the database, written to the value on its way back
+    Value := Source.AsIBoldValue[bdepPMOut];
+    Assert.IsTrue(Supports(Value, IBoldBlobContent, OutBlob), 'the value on its way out has blob content');
+    Assert.IsFalse(OutBlob.IsNull, 'the source is not null');
+    Value := Target.AsIBoldValue[bdepPMIn];
+    Assert.IsTrue(Supports(Value, IBoldBlobContent, InBlob), 'the value on its way in has blob content');
+    InBlob.asBlob := OutBlob.asBlob;
+    InBlob := nil;
+    OutBlob := nil;
+    Value := nil;
+    Assert.AreEqual('Castle', Target.AsStringByLanguage['English'].AsString, 'the English string arrived');
+    Assert.AreEqual('Slott', Target.AsStringByLanguage['Swedish'].AsString, 'the Swedish string arrived');
+  finally
+    Target.Free;
+    Source.Free;
     BoldMLLanguageClassName := SavedClass;
     BoldMLLanguageNameAttributeName := SavedName;
     BoldMLLanguageNumberAttributeName := SavedNumber;
