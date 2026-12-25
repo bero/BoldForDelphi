@@ -59,6 +59,9 @@ UnitTest/FastMM4/
 packages/*/Win32/
 packages/*/Win64/
 TestInsightSettings.ini
+# The GUI test runner writes which tests are checked to it at every start; a
+# committed copy switched tests off for everybody
+UnitTest/UnitTestGUI.ini
 
 # Example app data files
 *.db
