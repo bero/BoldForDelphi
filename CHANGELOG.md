@@ -632,6 +632,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- The empty text found the first value of a value set. Since the merge of
+  April 2021 `TBAValueSetValueList.FindByString` and `FindByText` compare every
+  representation of a value, and they started at representation 0, an empty
+  slot that every value has. So an empty string given to a value set as string
+  content set its first value: a Boolean that was True became False. The
+  searches now start at representation 1. **Behaviour change:** assigning an
+  empty text to a value set through `AssignValue` or `AssignContentValue` now
+  raises the "unknown string" error that any other unknown text gets, where
+  it selected the first value before; through `IBoldStringContent` the
+  attribute keeps its value (#168).
 - `FindByString` and `FindByText` on the value list of a multi-language value
   set raised "TBAMLValueSetValue: representation not supported 0", and with
   them `ValidateString` and `allInstances` of the value-set class. The two

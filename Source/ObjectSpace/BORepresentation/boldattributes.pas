@@ -3955,7 +3955,9 @@ begin
   for I := 0 to FValueList.Count - 1 do
   begin
     aValue := TBAValueSetValue(FValueList.Items[I]);
-    for j := 0 to aValue.StringRepresentationCount - 1 do
+    // Representation 0 is an empty slot and no text of the value: the
+    // empty text must not find it
+    for j := 1 to aValue.StringRepresentationCount - 1 do
       if SameText(aValue.StringRepresentation[j], Value) then
       begin
         Result := FValueList.Items[I];
@@ -3973,7 +3975,9 @@ begin
   for I := 0 to FValueList.Count - 1 do
   begin
     aValue := TBAValueSetValue(FValueList.Items[I]);
-    for j := 0 to aValue.StringRepresentationCount - 1 do
+    // Representation 0 is an empty slot and no text of the value: the
+    // empty text must not find it
+    for j := 1 to aValue.StringRepresentationCount - 1 do
       if AnsiSameText(aValue.StringRepresentation[j], Value) then
       begin
         Result := FValueList.Items[I];
