@@ -632,6 +632,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- `FindByString` and `FindByText` on the value list of a multi-language value
+  set raised "TBAMLValueSetValue: representation not supported 0", and with
+  them `ValidateString` and `allInstances` of the value-set class. The two
+  searches go through representations 0 to `StringRepresentationCount - 1`,
+  which fits a plain value (the texts are 1..n, slot 0 is empty and counted)
+  and did not fit a multi-language value, which counted n. It now counts as the
+  plain value does and answers an empty string for representation 0. Visible
+  side effect: the model validator's hint "ValueSet ... is not comparable
+  without second String Representation" no longer appears for a multi-language
+  value set that has two texts. The error text of
+  `TBAMLValueSetValue.SubscribeToStringRepresentation` for an unknown
+  representation was itself a format error and is repaired (#168).
 - A clone of a multi-language string (`TBAMLString`) was empty: only the null
   flag and the plain value were copied, not the string of each language. The
   value list of a multi-language value set holds such clones, so every value

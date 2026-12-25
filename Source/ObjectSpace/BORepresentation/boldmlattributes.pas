@@ -278,12 +278,17 @@ end;
 
 function TBAMLValueSetValue.GetStringRepresentationCount: Integer;
 begin
-  result := FStringRepresentations.Count;
+  // As TBAValueSetValue counts: the texts are representations 1..n, and
+  // representation 0 is an empty slot that is counted too. FindByString and
+  // FindByText of the value list go through 0..Count - 1.
+  result := FStringRepresentations.Count + 1;
 end;
 
 function TBAMLValueSetValue.GetStringRepresentation(Representation: TBoldRepresentation): string;
 begin
-  if representation in [1..StringRepresentationCount] then
+  if representation = 0 then
+    result := ''
+  else if representation in [1..FStringRepresentations.Count] then
     result := fStringRepresentations[Representation - 1].AsString
   else
     raise EBold.CreateFmt('%s: representation not supported %d', [ClassName, representation]);
@@ -291,7 +296,7 @@ end;
 
 procedure TBAMLValueSetValue.SetStringRepresentation(Representation: TBoldRepresentation; const Value: string);
 begin
-  if representation in [1..StringRepresentationCount] then
+  if representation in [1..FStringRepresentations.Count] then
     fStringRepresentations[Representation - 1].AsString := Value
   else
     raise EBold.CreateFmt('%s: Representation not supported %d', [ClassName, representation]);
@@ -299,7 +304,7 @@ end;
 
 function TBAMLValueSetValue.GetMLString(Representation: integer): TBAMLString;
 begin
-  if representation in [1..StringRepresentationCount] then
+  if representation in [1..FStringRepresentations.Count] then
     result := FStringRepresentations[Representation - 1] as TBAMLString
   else
     raise EBold.CreateFmt('%s: Representation not supported %d', [ClassName, representation]);
@@ -692,10 +697,10 @@ procedure TBAMLValueSetValue.SubscribeToStringRepresentation(
   Representation: TBoldRepresentation; Subscriber: TBoldSubscriber;
   RequestedEvent: TBoldEvent);
 begin
-  if representation in [1..StringRepresentationCount] then
+  if representation in [1..FStringRepresentations.Count] then
     fStringRepresentations[Representation - 1].SubscribeToStringRepresentation(brDefault, subscriber, requestedEvent)
   else
-    raise EBold.CreateFmt('%s: Representation not supported %d', [ClassName]);
+    raise EBold.CreateFmt('%s: Representation not supported %d', [ClassName, representation]);
 end;
 
 procedure TBAMLValueSet.SubscribeToStringRepresentation(

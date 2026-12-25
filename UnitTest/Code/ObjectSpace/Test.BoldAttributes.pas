@@ -1219,6 +1219,11 @@ begin
     Assert.IsTrue(List.FindByString(brShort, 'Hut') = Hut, 'by string, second text of the last value');
     Assert.IsTrue(List.FindByText(brDefault, 'small hut') = Hut, 'by text, case ignored');
     Assert.IsNull(List.FindByString(brDefault, 'Tent'), 'a text no value has');
+    // As for a plain value set: every value has an empty representation 0,
+    // so the empty text finds the first value. TBAValueSet.ValidateString
+    // refuses the empty text before it searches.
+    Assert.IsTrue(List.FindByString(brDefault, '') = Castle, 'the empty text');
+    Assert.AreEqual(3, Castle.StringRepresentationCount, 'two texts and the empty slot');
   finally
     List.Free;
     ShortText.Free;
