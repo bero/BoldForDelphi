@@ -6,8 +6,8 @@
 # compile the same units or it silently runs a subset. This script rewrites the
 # uses clause of UnitTestGUI.dpr from UnitTest.dpr, swapping the console-only
 # TestRunner unit for the GUI logger units and leaving out the other console-only
-# units (the FastMM4 line, TestVclExceptionReporter), and leaves the program body
-# alone. Those units need the same folders, so it also copies the unit search path
+# units (the FastMM4 line, TestVclExceptionReporter). The program body comes from
+# the template below: change it there. Those units need the same folders, so it also copies the unit search path
 # of the Base configuration from UnitTest.dproj to UnitTestGUI.dproj; nothing else
 # in the dproj changes. The Windows CI workflow runs it with -Check.
 #
@@ -60,6 +60,8 @@ $GuiUnits
 {`$R *.res}
 
 begin
+  // Started by the out-of-process tests of the exception log: raises here
+  BoldExceptionLogRunChildWhenAsked;
   ReportMemoryLeaksOnShutdown := True;
   Application.Initialize;
   Application.Title := 'Bold for Delphi Unit Tests';

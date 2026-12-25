@@ -165,6 +165,8 @@ uses
 {$R *.res}
 
 begin
+  // Started by the out-of-process tests of the exception log: raises here
+  BoldExceptionLogRunChildWhenAsked;
   ReportMemoryLeaksOnShutdown := True;
   Application.Initialize;
   Application.Title := 'Bold for Delphi Unit Tests';

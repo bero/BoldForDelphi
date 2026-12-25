@@ -710,7 +710,10 @@ var
   Output, Log: string;
   Code: Integer;
 begin
-  // A GUI test program has no main block that knows cChildSwitch
+  // The child reports to standard output, which a program without a console
+  // does not have. Both test programs are console programs, the GUI runner too
+  // (DCC_ConsoleTarget in UnitTestGUI.dproj), and both call
+  // BoldExceptionLogRunChildWhenAsked first in their main block
   if not IsConsole then
     Assert.Pass('only in a console test program');
   DeleteTheChildLogs;
