@@ -88,6 +88,10 @@ type
     // one string for each language
     procedure TestMemberOwnedByMemberAnswersTheSystemOfItsOwner;
     procedure TestMemberOwnedByFreeStandingMemberHasNoSystem;
+    // The value list of a multi-language value set holds clones of the
+    // strings of its objects
+    procedure TestCloneOfMLStringKeepsTheStringOfEachLanguage;
+    procedure TestCloneOfNullMLStringIsNull;
     procedure TestValueSetValueListFindByText;
     procedure TestNumericGetStringRepresentation;
     procedure TestBlobImageGetStringRepresentationInherited;
@@ -1080,6 +1084,79 @@ begin
     end;
   finally
     Owner.Free;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestCloneOfMLStringKeepsTheStringOfEachLanguage;
+const
+  TwoLanguages = 'English'#255'Castle'#255'Swedish'#255'Slott'#255;
+var
+  SavedClass, SavedName, SavedNumber: string;
+  Language: TClassA;
+  Source, Twin: TBAMLString;
+begin
+  // A multi-language string checks each language name against the objects
+  // of a language class in the default system. ClassA stands in for that
+  // class here: aString is the name of a language, aInteger its number.
+  SavedClass := BoldMLLanguageClassName;
+  SavedName := BoldMLLanguageNameAttributeName;
+  SavedNumber := BoldMLLanguageNumberAttributeName;
+  BoldMLLanguageClassName := 'ClassA';
+  BoldMLLanguageNameAttributeName := 'aString';
+  BoldMLLanguageNumberAttributeName := 'aInteger';
+  try
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'English';
+    Language.aInteger := 0;
+    Language := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+    Language.aString := 'Swedish';
+    Language.aInteger := 1;
+    Source := TBAMLString.Create;
+    try
+      Source.StringRepresentation[brMLString] := TwoLanguages;
+      Assert.AreEqual('Castle', Source.AsStringByLanguage['English'].AsString,
+        'precondition: the source holds the English string');
+      Assert.AreEqual('Slott', Source.AsStringByLanguage['Swedish'].AsString,
+        'precondition: the source holds the Swedish string');
+      // TBAString.AssignCloneValue copied the plain string only, and a
+      // multi-language string keeps none there: the clone came out with no
+      // language at all.
+      Twin := Source.Clone as TBAMLString;
+      try
+        Assert.AreEqual('Castle', Twin.AsStringByLanguage['English'].AsString,
+          'the clone holds the English string');
+        Assert.AreEqual('Slott', Twin.AsStringByLanguage['Swedish'].AsString,
+          'the clone holds the Swedish string');
+        Assert.IsTrue(Source.StringRepresentation[brMLString] = Twin.StringRepresentation[brMLString],
+          'the clone holds what the source holds, all languages in one string');
+      finally
+        Twin.Free;
+      end;
+    finally
+      Source.Free;
+    end;
+  finally
+    BoldMLLanguageClassName := SavedClass;
+    BoldMLLanguageNameAttributeName := SavedName;
+    BoldMLLanguageNumberAttributeName := SavedNumber;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestCloneOfNullMLStringIsNull;
+var
+  Source, Twin: TBAMLString;
+begin
+  Source := TBAMLString.Create;
+  try
+    Source.SetToNull;
+    Twin := Source.Clone as TBAMLString;
+    try
+      Assert.IsTrue(Twin.IsNull, 'the clone of a null string is null');
+    finally
+      Twin.Free;
+    end;
+  finally
+    Source.Free;
   end;
 end;
 
