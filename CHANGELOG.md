@@ -632,6 +632,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- An object with a multi-language string (`TBAMLString`) could not be saved:
+  `UpdateDatabase` raised "Interface not supported" in the blob mapper. The
+  member handed the mapper the value of a plain string, which has no blob
+  content. It now hands out `TBAMLString_Proxy`, which also has the blob
+  stream content the mapper asks for when it reads, and whose `asString` is
+  the string of all languages (for a blob column stored as a string). The
+  stored form is unchanged: an ANSI string in the code page of the machine
+  with character 255 between the parts, so a text outside that code page is
+  still lost and a text that contains that character cannot be read back
+  (#168).
 - The empty text found the first value of a value set. Since the merge of
   April 2021 `TBAValueSetValueList.FindByString` and `FindByText` compare every
   representation of a value, and they started at representation 0, an empty

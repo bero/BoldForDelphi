@@ -88,6 +88,7 @@ type
   protected
     procedure AssignContentValue(const Source: IBoldValue); override;
     procedure AssignCloneValue(AClone: TBoldMember); override;
+    function GetProxy(Mode: TBoldDomainElementProxyMode): TBoldMember_Proxy; override;
     function GetStringRepresentation(Representation: TBoldRepresentation): string; override;
     procedure SetStringRepresentation(Representation: TBoldRepresentation; const Value: string); override;
     procedure ReceiveEventFromOwned(originator: TObject; originalEvent: TBoldEvent; const Args: array of const); override;
@@ -108,23 +109,22 @@ type
   end;
 
   { TBAMLString_Proxy }
-  TBAMLString_Proxy = class(TBAString_Proxy, IBoldBlobContent)
+  // The value of a multi-language string, as the object contents hand it to
+  // the persistence mapper. The model maps the type to the blob mapper, which
+  // asks for IBoldBlobContent, and for IBoldBlobStreamContent when it reads.
+  TBAMLString_Proxy = class(TBAString_Proxy, IBoldBlobContent, IBoldBlobStreamContent)
   private
     class var fLastUsed: array[TBoldDomainElementProxyMode] of TBoldMember_Proxy;
     class var fLastUsedAsInterface: array[TBoldDomainElementProxyMode] of IBoldValue;
     function GetProxedMLString: TBAMLString;
-    {$IFDEF FPC}
-    // FPC delegates an interface only to a class that declares it, and
-    // TBAMLString does not, so under FPC the proxy forwards IBoldBlobContent.
     function GetContentAsBlob: TBoldAnsiString;
     procedure SetContentAsBlob(const NewValue: TBoldAnsiString);
-    {$ENDIF}
+    function GetBlobAsStream: TStream;
+    procedure BeginSupressEvents;
+    procedure EndSupressEvents;
   protected
-    {$IFDEF FPC}
+    function GetContentAsString: String; override;
     property ProxedMLString: TBAMLString read GetProxedMLString;
-    {$ELSE}
-    property ProxedMLString: TBAMLString read GetProxedMLString implements IBoldBlobContent;
-    {$ENDIF}
   public
     class function MakeProxy(ProxedMember: TBoldMember; Mode: TBoldDomainElementProxyMode): TBoldMember_Proxy; override;
   end;
@@ -736,7 +736,6 @@ end;
 
 { TBoldMLString_Proxy }
 
-{$IFDEF FPC}
 function TBAMLString_Proxy.GetContentAsBlob: TBoldAnsiString;
 begin
   Result := ProxedMLString.GetContentAsBlob;
@@ -746,7 +745,29 @@ procedure TBAMLString_Proxy.SetContentAsBlob(const NewValue: TBoldAnsiString);
 begin
   ProxedMLString.SetContentAsBlob(NewValue);
 end;
-{$ENDIF}
+
+function TBAMLString_Proxy.GetContentAsString: String;
+begin
+  // The inherited method answers the plain value of the string, which a
+  // multi-language string never fills. The blob mapper writes asString when
+  // the column of a blob is a string.
+  Result := ProxedMLString.StringRepresentation[brMLString];
+end;
+
+procedure TBAMLString_Proxy.BeginSupressEvents;
+begin
+  // A blob holds back the events of its stream while the mapper writes to
+  // it. A multi-language string has no stream.
+end;
+
+procedure TBAMLString_Proxy.EndSupressEvents;
+begin
+end;
+
+function TBAMLString_Proxy.GetBlobAsStream: TStream;
+begin
+  raise EBold.CreateFmt('%s: a multi-language string has no stream', [ClassName]);
+end;
 
 function TBAMLString_Proxy.GetProxedMLString: TBAMLString;
 begin
@@ -771,6 +792,13 @@ begin
     fLastUsed[Mode] := Result;
     fLastUsedAsInterface[Mode] := Result;  // Inc refcount
   end;
+end;
+
+function TBAMLString.GetProxy(Mode: TBoldDomainElementProxyMode): TBoldMember_Proxy;
+begin
+  // The inherited method makes the proxy of a plain string, which has no
+  // blob content: the blob mapper could neither save nor read the string
+  result := TBAMLString_Proxy.MakeProxy(self, Mode);
 end;
 
 function TBAMLString.ProxyInterface(const IId: TGUID; Mode: TBoldDomainElementProxyMode; out Obj): Boolean;
