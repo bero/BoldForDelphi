@@ -134,6 +134,7 @@ uses
   Test.BoldListHandle in 'Code\Handles\Test.BoldListHandle.pas',
   Test.BoldActions in 'Code\Handles\Test.BoldActions.pas',
   Test.BoldDataSet in 'Code\Handles\Test.BoldDataSet.pas',
+  Test.BoldEdit in 'Code\Handles\Test.BoldEdit.pas',
   Test.BoldGrid in 'Code\Handles\Test.BoldGrid.pas',
   Test.BoldGridCore in 'Code\Handles\Test.BoldGridCore.pas',
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
