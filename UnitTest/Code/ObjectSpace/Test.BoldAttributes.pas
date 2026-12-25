@@ -84,6 +84,10 @@ type
     procedure TestBlobAssignTypedToPlainBlob;
     procedure TestBlobContentTypeOnPlainBlobIgnored;
     procedure TestMLStringBlobContentProxy;
+    // A member can be owned by another member: a multi-language string owns
+    // one string for each language
+    procedure TestMemberOwnedByMemberAnswersTheSystemOfItsOwner;
+    procedure TestMemberOwnedByFreeStandingMemberHasNoSystem;
     procedure TestValueSetValueListFindByText;
     procedure TestNumericGetStringRepresentation;
     procedure TestBlobImageGetStringRepresentationInherited;
@@ -1040,6 +1044,42 @@ begin
     BlobContent := nil;  // release the proxy before freeing the attribute
   finally
     MLString.Free;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMemberOwnedByMemberAnswersTheSystemOfItsOwner;
+var
+  Obj: TClassA;
+  Part: TBAString;
+begin
+  // TBAMLString.GetStringByLanguage creates its strings this way. BoldSystem
+  // of such a string raised 'Invalid class typecast', and with it every
+  // write to a multi-language string (#167).
+  Obj := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+  Part := TBAString.CreateWithOwner(Obj.M_aString);
+  try
+    Assert.IsTrue(Part.BoldSystem = FDataModule.BoldSystemHandle1.System,
+      'the system of the member that owns it');
+    Assert.IsNull(Part.OwningObject, 'it is not a member of the object itself');
+  finally
+    Part.Free;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMemberOwnedByFreeStandingMemberHasNoSystem;
+var
+  Owner, Part: TBAString;
+begin
+  Owner := TBAString.Create;
+  try
+    Part := TBAString.CreateWithOwner(Owner);
+    try
+      Assert.IsNull(Part.BoldSystem, 'no system anywhere above it');
+    finally
+      Part.Free;
+    end;
+  finally
+    Owner.Free;
   end;
 end;
 
