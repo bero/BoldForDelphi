@@ -153,6 +153,7 @@ uses
   Test.BoldUMLModelValidator in 'Code\UMLModel\Test.BoldUMLModelValidator.pas',
   Test.BoldModel in 'Code\UMLModel\Test.BoldModel.pas',
   Test.BoldListHandle in 'Code\Handles\Test.BoldListHandle.pas',
+  Test.BoldActions in 'Code\Handles\Test.BoldActions.pas',
   Test.BoldDataSet in 'Code\Handles\Test.BoldDataSet.pas',
   Test.BoldGrid in 'Code\Handles\Test.BoldGrid.pas',
   Test.BoldGridCore in 'Code\Handles\Test.BoldGridCore.pas',
