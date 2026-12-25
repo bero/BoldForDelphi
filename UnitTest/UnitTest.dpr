@@ -159,6 +159,7 @@ uses
   Test.BoldEdit in 'Code\Handles\Test.BoldEdit.pas',
   Test.BoldGrid in 'Code\Handles\Test.BoldGrid.pas',
   Test.BoldGridCore in 'Code\Handles\Test.BoldGridCore.pas',
+  Test.BoldListBox in 'Code\Handles\Test.BoldListBox.pas',
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
   Test.BoldSortedHandle in 'Code\Handles\Test.BoldSortedHandle.pas',
   Test.BoldFilteredHandle in 'Code\Handles\Test.BoldFilteredHandle.pas',
