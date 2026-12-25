@@ -97,6 +97,10 @@ type
     // which a multi-language value does not have (#168)
     procedure TestMLValueSetValueListFindsByStringAndByText;
     procedure TestValueSetValueListFindByText;
+    // The empty text is no value: representation 0 of a value is an empty
+    // slot, and the search compared it too
+    procedure TestValueSetDoesNotFindTheEmptyText;
+    procedure TestEmptyStringContentDoesNotChangeAValueSet;
     procedure TestNumericGetStringRepresentation;
     procedure TestBlobImageGetStringRepresentationInherited;
     procedure TestDateTimeGetStringRepresentationNonDefault;
@@ -1219,10 +1223,9 @@ begin
     Assert.IsTrue(List.FindByString(brShort, 'Hut') = Hut, 'by string, second text of the last value');
     Assert.IsTrue(List.FindByText(brDefault, 'small hut') = Hut, 'by text, case ignored');
     Assert.IsNull(List.FindByString(brDefault, 'Tent'), 'a text no value has');
-    // As for a plain value set: every value has an empty representation 0,
-    // so the empty text finds the first value. TBAValueSet.ValidateString
-    // refuses the empty text before it searches.
-    Assert.IsTrue(List.FindByString(brDefault, '') = Castle, 'the empty text');
+    // Representation 0 of a value is an empty slot and no text of it, so the
+    // empty text finds nothing, as for a plain value set
+    Assert.IsNull(List.FindByString(brDefault, ''), 'the empty text');
     Assert.AreEqual(3, Castle.StringRepresentationCount, 'two texts and the empty slot');
   finally
     List.Free;
@@ -1278,6 +1281,39 @@ begin
   finally
     ValueList.Free;
   end;
+end;
+
+procedure TTestBoldAttributes.TestValueSetDoesNotFindTheEmptyText;
+var
+  ValueList: TBAValueSetValueList;
+begin
+  ValueList := TBAValueSetValueList.Create;
+  try
+    ValueList.Add(1, ['One', 'First']);
+    ValueList.Add(2, ['Two', 'Second']);
+    Assert.IsNull(ValueList.FindByString(brDefault, ''), 'by string');
+    Assert.IsNull(ValueList.FindByText(brDefault, ''), 'by text');
+    Assert.IsTrue(ValueList.FindByString(brDefault, 'One').AsInteger = 1, 'the first text is still found');
+    Assert.IsTrue(ValueList.FindByString(brDefault, 'Second').AsInteger = 2, 'the last text is still found');
+  finally
+    ValueList.Free;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestEmptyStringContentDoesNotChangeAValueSet;
+var
+  Obj: TClassA;
+  StringContent: IBoldStringContent;
+begin
+  // What the search did to an attribute: a Boolean is a value set whose first
+  // value is False, so an empty text as string content turned True into False.
+  Obj := TClassA.Create(FDataModule.BoldSystemHandle1.System);
+  Obj.aBoolean := True;
+  Assert.IsTrue(Obj.M_aBoolean.ProxyInterface(IBoldStringContent, bdepContents, StringContent),
+    'precondition: a value set takes string content');
+  StringContent.AsString := '';
+  StringContent := nil;
+  Assert.IsTrue(Obj.aBoolean, 'an empty text is no value, the attribute keeps the one it has');
 end;
 
 procedure TTestBoldAttributes.TestNumericGetStringRepresentation;
