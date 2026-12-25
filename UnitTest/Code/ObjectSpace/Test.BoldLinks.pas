@@ -113,6 +113,8 @@ type
     procedure TestLinkClassCreateSaveReload;
     procedure TestLinkClassModifyAndSave;
     procedure TestLinkClassDeleteAndSave;
+    procedure TestDeleteFetchedLinkObjectWithUnloadedEnds;
+    procedure TestDeleteFetchedLinkObjectWithLoadedEnds;
 
     // Multi-link operations with persistence
     procedure TestMultiLinkRemoveByIndex;
@@ -1107,6 +1109,100 @@ begin
   Assert.AreEqual(0, CWL1.many.Count, 'many should be empty');
   dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
   Assert.AreEqual(0, Integer(Sys.DirtyObjects.Count), 'Clean after link removal');
+end;
+
+// A link object that came from the database is deleted while the objects at
+// its two ends are loaded and neither of their role lists is. Clearing its second end fetches the
+// list at that end, and the fetch meets this half-cleared link object among
+// the dirty objects.
+procedure TTestBoldLinks.TestDeleteFetchedLinkObjectWithUnloadedEnds;
+var
+  Sys: TBoldSystem;
+  Whole, Part: TSomeClass;
+  Links: TBoldObjectList;
+  Before: Integer;
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Before := Sys.ClassByObjectClass[Tpartpartof].Count;
+  Whole := TSomeClass.Create(Sys);
+  Part := TSomeClass.Create(Sys);
+  Whole.aString := 'LinkDeleteWhole';
+  Part.aString := 'LinkDeletePart';
+  Whole.part.Add(Part);
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+
+  // The objects at both ends are loaded, their role lists are not
+  Sys.ClassByObjectClass[TSomeClass].EnsureObjects;
+  Links := Sys.ClassByObjectClass[Tpartpartof];
+  Assert.AreEqual(Before + 1, Links.Count, 'The saved link object is read back');
+  Links.EnsureObjects;
+  while Links.Count > 0 do
+    Links[Links.Count - 1].Delete;
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Assert.AreEqual(0, Sys.ClassByObjectClass[Tpartpartof].Count, 'No link object is left in the database');
+end;
+
+// The same delete with the role lists at both ends read first: nothing is
+// fetched while the link object is cleared, and both lists lose their entry.
+procedure TTestBoldLinks.TestDeleteFetchedLinkObjectWithLoadedEnds;
+var
+  Sys: TBoldSystem;
+  Whole, Part: TSomeClass;
+  Objects, Links: TBoldObjectList;
+  Before, InPart, InPartOf, i: Integer;
+begin
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Before := Sys.ClassByObjectClass[Tpartpartof].Count;
+  Whole := TSomeClass.Create(Sys);
+  Part := TSomeClass.Create(Sys);
+  Whole.aString := 'LinkDeleteLoadedWhole';
+  Part.aString := 'LinkDeleteLoadedPart';
+  Whole.part.Add(Part);
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+
+  Objects := Sys.ClassByObjectClass[TSomeClass];
+  Objects.EnsureObjects;
+  Links := Sys.ClassByObjectClass[Tpartpartof];
+  Assert.AreEqual(Before + 1, Links.Count, 'The saved link object is read back');
+  Links.EnsureObjects;
+
+  // Both role lists of every object are read before the first delete
+  InPart := 0;
+  InPartOf := 0;
+  for i := 0 to Objects.Count - 1 do
+  begin
+    Inc(InPart, (Objects[i] as TSomeClass).part.Count);
+    Inc(InPartOf, (Objects[i] as TSomeClass).partof.Count);
+  end;
+  Assert.AreEqual(Links.Count, InPart, 'Each link object stands in one part list');
+  Assert.AreEqual(Links.Count, InPartOf, 'Each link object stands in one partof list');
+
+  while Links.Count > 0 do
+    Links[Links.Count - 1].Delete;
+
+  for i := 0 to Objects.Count - 1 do
+  begin
+    Assert.AreEqual(0, (Objects[i] as TSomeClass).part.Count, 'The part list lost its link object');
+    Assert.AreEqual(0, (Objects[i] as TSomeClass).partof.Count, 'The partof list lost its link object');
+  end;
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+  dmUndoRedo.BoldSystemHandle1.Active := False;
+  dmUndoRedo.BoldSystemHandle1.Active := True;
+  Sys := dmUndoRedo.BoldSystemHandle1.System;
+  Assert.AreEqual(0, Sys.ClassByObjectClass[Tpartpartof].Count, 'No link object is left in the database');
 end;
 
 // Multi-link operations with persistence
