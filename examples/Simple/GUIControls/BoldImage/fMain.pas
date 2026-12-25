@@ -257,8 +257,8 @@ begin
   actCreateDB.Enabled := not BoldSystemHandle1.Active;
 end;
 
-end.
-
+// The clipboard formats some programs offer for a picture, noted when the
+// example was written
 (*
 IExplore GIF
 49161 <DataObject>
@@ -387,3 +387,5 @@ Paint
 
 
 *)
+
+end.
