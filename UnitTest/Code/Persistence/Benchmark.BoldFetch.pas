@@ -329,7 +329,9 @@ begin
   if GetEnvironmentVariable('BOLD_BENCH_FULL') <> '1' then
   begin
     WriteLn('[BENCH] Fetch_100k skipped (set BOLD_BENCH_FULL=1 to run)');
-    Exit;
+    // Not Exit: a test without an assertion fails in the GUI runner, whose
+    // DUnitX runner has FailsOnNoAsserts on
+    Assert.Pass('skipped: set BOLD_BENCH_FULL=1 to run');
   end;
   RunFetchBenchmark(100000, 0);
 end;

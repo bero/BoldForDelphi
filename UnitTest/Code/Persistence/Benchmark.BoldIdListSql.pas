@@ -256,7 +256,9 @@ begin
   begin
     WriteLn('[BENCH] SqlServer_PlanCacheStaysBounded skipped ' +
       '(UnitTest.ini Engine is not SQLServer)');
-    Exit;
+    // Not Exit: a test without an assertion fails in the GUI runner, whose
+    // DUnitX runner has FailsOnNoAsserts on
+    Assert.Pass('skipped: UnitTest.ini Engine is not SQLServer');
   end;
 
   SeedObjects(cSeedCount);
