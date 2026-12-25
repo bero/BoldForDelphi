@@ -557,9 +557,9 @@ end;
 procedure TbribesisBribedByPersistenceAdapter.Set_isBribedBy(const NewValue: IPersistentVendor);
 begin
   if assigned(NewValue) then
-    Get_M_isBribedBy.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_isBribedBy.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_isBribedBy.SetFromId(nil);
+    Get_M_isBribedBy.SetFromId(nil, false);
 end;
 
 function TbribesisBribedByPersistenceAdapter.Get_isBribedBy_Type: TMoldClass;
@@ -594,9 +594,9 @@ end;
 procedure TbribesisBribedByPersistenceAdapter.Set_bribes(const NewValue: IPersistentEmployee);
 begin
   if assigned(NewValue) then
-    Get_M_bribes.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_bribes.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_bribes.SetFromId(nil);
+    Get_M_bribes.SetFromId(nil, false);
 end;
 
 function TbribesisBribedByPersistenceAdapter.Get_bribes_Type: TMoldClass;
@@ -652,9 +652,9 @@ end;
 procedure TContactPersistenceAdapter.Set_Customer(const NewValue: IPersistentCustomer);
 begin
   if assigned(NewValue) then
-    Get_M_Customer.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_Customer.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_Customer.SetFromId(nil);
+    Get_M_Customer.SetFromId(nil, false);
 end;
 
 function TContactPersistenceAdapter.Get_Customer_Type: TMoldClass;
@@ -946,9 +946,9 @@ end;
 procedure TItemPersistenceAdapter.Set_Order(const NewValue: IPersistentOrder);
 begin
   if assigned(NewValue) then
-    Get_M_Order.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_Order.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_Order.SetFromId(nil);
+    Get_M_Order.SetFromId(nil, false);
 end;
 
 function TItemPersistenceAdapter.Get_Order_Type: TMoldClass;
@@ -983,9 +983,9 @@ end;
 procedure TItemPersistenceAdapter.Set_Part(const NewValue: IPersistentPart);
 begin
   if assigned(NewValue) then
-    Get_M_Part.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_Part.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_Part.SetFromId(nil);
+    Get_M_Part.SetFromId(nil, false);
 end;
 
 function TItemPersistenceAdapter.Get_Part_Type: TMoldClass;
@@ -1102,9 +1102,9 @@ end;
 procedure TOrderPersistenceAdapter.Set_Customer(const NewValue: IPersistentCustomer);
 begin
   if assigned(NewValue) then
-    Get_M_Customer.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_Customer.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_Customer.SetFromId(nil);
+    Get_M_Customer.SetFromId(nil, false);
 end;
 
 function TOrderPersistenceAdapter.Get_Customer_Type: TMoldClass;
@@ -1152,9 +1152,9 @@ end;
 procedure TOrderPersistenceAdapter.Set_responsible(const NewValue: IPersistentEmployee);
 begin
   if assigned(NewValue) then
-    Get_M_responsible.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_responsible.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_responsible.SetFromId(nil);
+    Get_M_responsible.SetFromId(nil, false);
 end;
 
 function TOrderPersistenceAdapter.Get_responsible_Type: TMoldClass;
@@ -1271,9 +1271,9 @@ end;
 procedure TPartPersistenceAdapter.Set_Vendor(const NewValue: IPersistentVendor);
 begin
   if assigned(NewValue) then
-    Get_M_Vendor.SetFromId(NewValue.AsObjectContents.ObjectId)
+    Get_M_Vendor.SetFromId(NewValue.AsObjectContents.ObjectId, false)
   else
-    Get_M_Vendor.SetFromId(nil);
+    Get_M_Vendor.SetFromId(nil, false);
 end;
 
 function TPartPersistenceAdapter.Get_Vendor_Type: TMoldClass;

@@ -18,7 +18,6 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ActnList,
   Db,
-  DBTables,
   BoldId,
   BoldDefs,
   BoldMeta,
@@ -43,12 +42,13 @@ uses
   BoldAbstractPartiallyExternalPH,
   BoldExternalPersistenceSupport,
   BoldPersistenceHandleDB,
-  BoldPersistenceHandleIB,
   BoldAFPPluggable,
   BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterBDE, IBDatabase, BoldDatabaseAdapterIB,
+  BoldDatabaseAdapterFireDAC,
   BoldAbstractPersistenceHandleDB, BoldExternalPersistenceHandleSQL,
-  BoldIBDatabaseAction;
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TdmMain = class(TDataModule)
@@ -61,11 +61,14 @@ type
     BoldUpdateDBAction1: TBoldUpdateDBAction;
     bephEmployee: TBoldExternalPersistenceHandleSQL;
     bphBold: TBoldPersistenceHandleDB;
-    dbaBold: TBoldDatabaseAdapterIB;
-    IBBold: TIBDatabase;
-    IBEmployee: TIBDatabase;
-    dbaEmployee: TBoldDatabaseAdapterIB;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    dbaBold: TBoldDatabaseAdapterFireDAC;
+    FDBold: TFDConnection;
+    FDEmployee: TFDConnection;
+    dbaEmployee: TBoldDatabaseAdapterFireDAC;
+    actCreateDB: TAction;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
   private
     { Private declarations }
   public
@@ -81,11 +84,38 @@ uses
   {$IFDEF BOLD_DELPHI6_OR_LATER}
   Variants,
   {$ENDIF}
+  BoldSQLDatabaseConfig,
+  DemoSQLite,
+  DemoLegacyData,
   BusinessClasses_PersistenceInterfaces;
 
 {$R *.DFM}
 
 { TdMain }
+
+// Two SQLite files next to the program. LegacyData.db is the database Bold
+// does not own: six plain tables with a few rows, made by DemoLegacyData at
+// the first start. The other one, named after the program, is Bold's own and
+// gets Bold's tables here when it is new.
+procedure TdmMain.DataModuleCreate(Sender: TObject);
+begin
+  UseLegacyDatabase(FDEmployee);
+  // The engine is set here and not in the form file, as in DemoSQLite
+  dbaEmployee.DatabaseEngine := dbeGenericANSISQL92;
+  UseDemoDatabase(bphBold);
+end;
+
+// Create DB: asks, then empties Bold's own database. The legacy database is
+// not touched.
+procedure TdmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(bphBold);
+end;
+
+procedure TdmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not bshMain.Active;
+end;
 
 
 

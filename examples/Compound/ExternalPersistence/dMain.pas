@@ -8,7 +8,6 @@ uses
   Windows, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   ActnList,
   Db,
-  DBTables,
   BoldId,
   BoldDefs,
   BoldMeta,
@@ -26,12 +25,15 @@ uses
   BoldSystemHandle,
   BoldValueInterfaces,
   BoldExternalPersistenceSupport,
-  BoldValueSpaceInterfaces, IBDatabase, BoldAbstractDatabaseAdapter,
-  BoldDatabaseAdapterIB, BoldAbstractPersistenceHandleDB,
-  BoldPersistenceHandleDB, BoldIBDatabaseAction, BoldAFPPluggable,
+  BoldValueSpaceInterfaces, BoldAbstractDatabaseAdapter,
+  BoldDatabaseAdapterFireDAC, BoldAbstractPersistenceHandleDB,
+  BoldPersistenceHandleDB, BoldAFPPluggable,
   BoldPersistenceHandle, BoldPersistenceHandlePassthrough,
   BoldPersistenceHandlePTWithModel, BoldAbstractExternalPersistenceHandle,
-  BoldAbstractPartiallyExternalPH, BoldExternalPersistenceHandleEventDriven;
+  BoldAbstractPartiallyExternalPH, BoldExternalPersistenceHandleEventDriven,
+  FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Error, FireDAC.UI.Intf,
+  FireDAC.Phys.Intf, FireDAC.Stan.Def, FireDAC.Stan.Pool, FireDAC.Stan.Async,
+  FireDAC.Phys, FireDAC.VCLUI.Wait, FireDAC.Comp.Client;
 
 type
   TdmMain = class(TDataModule)
@@ -39,21 +41,24 @@ type
     BoldSystemTypeInfoHandle1: TBoldSystemTypeInfoHandle;
     BoldSystemHandle1: TBoldSystemHandle;
     BoldModel1: TBoldModel;
-    Database1: TDatabase;
-    CustomerTable: TTable;
-    OrderTable: TTable;
+    FDLegacy: TFDConnection;
+    CustomerTable: TFDTable;
+    OrderTable: TFDTable;
     BoldPlaceableAFP1: TBoldPlaceableAFP;
-    EmployeeTable: TTable;
+    EmployeeTable: TFDTable;
     ActionList1: TActionList;
     BoldActivateSystemAction1: TBoldActivateSystemAction;
     BoldUpdateDBAction1: TBoldUpdateDBAction;
-    ItemTable: TTable;
-    PartTable: TTable;
-    VendorTable: TTable;
+    ItemTable: TFDTable;
+    PartTable: TFDTable;
+    VendorTable: TFDTable;
     BoldPersistenceHandleDB1: TBoldPersistenceHandleDB;
-    BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB;
-    IBDatabase1: TIBDatabase;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC;
+    FDConnection1: TFDConnection;
+    actCreateDB: TAction;
+    procedure DataModuleCreate(Sender: TObject);
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
     procedure CustomerGetKeyList(const ExternalKeys: TBoldObjectIdList);
     function CustomerExists(const ExternalKey: TBoldObjectId): Boolean;
     procedure CustomerUpdateObject(Obj: IPersistentBoldObject; ExternalKey: TBoldObjectId; ValueSpace: IBoldValueSpace);
@@ -96,9 +101,9 @@ type
       const ExternalKeys: TBoldObjectIdList): String;
   private
     { Private declarations }
-    procedure GetKeysFromTable(Table: TTable; Column: String; ExternalKeys: TBoldObjectidList; Filter: String = '');
-    procedure ReadMultiLink(Table: TTable; PrimaryKeyColumn, ForeignKeyColumn: String; ExternalKey: tBoldObjectId; IdList: IBoldObjectIdListRef; MoldClassOfOtherEnd: TMoldClass);
-    procedure ReadSingleLink(Table: TTable; ForeignKeyColumn: String; SingleLink: IBoldObjectIdref; MoldClassOfOtherEnd: TMoldClass);
+    procedure GetKeysFromTable(Table: TFDTable; Column: String; ExternalKeys: TBoldObjectidList; Filter: String = '');
+    procedure ReadMultiLink(Table: TFDTable; PrimaryKeyColumn, ForeignKeyColumn: String; ExternalKey: tBoldObjectId; IdList: IBoldObjectIdListRef; MoldClassOfOtherEnd: TMoldClass);
+    procedure ReadSingleLink(Table: TFDTable; ForeignKeyColumn: String; SingleLink: IBoldObjectIdref; MoldClassOfOtherEnd: TMoldClass);
   public
     { Public declarations }
   end;
@@ -112,15 +117,40 @@ uses
   {$IFDEF BOLD_DELPHI6_OR_LATER}
   Variants,
   {$ENDIF}
+  DemoSQLite,
+  DemoLegacyData,
   BusinessClasses_PersistenceInterfaces;
 
 {$R *.DFM}
 
 { TdMain }
 
+// Two SQLite files next to the program. LegacyData.db is the database Bold
+// does not own: six plain tables with a few rows, made by DemoLegacyData at
+// the first start and read here through the six TFDTable components. The
+// other one, named after the program, is Bold's own and gets Bold's tables
+// here when it is new.
+procedure TdmMain.DataModuleCreate(Sender: TObject);
+begin
+  UseLegacyDatabase(FDLegacy);
+  UseDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+// Create DB: asks, then empties Bold's own database. The legacy database is
+// not touched.
+procedure TdmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(BoldPersistenceHandleDB1);
+end;
+
+procedure TdmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not BoldSystemHandle1.Active;
+end;
+
 procedure TdmMain.BoldExternalDataPersistenceHandleActivate(Sender: TObject);
 begin
-  Database1.Open;
+  FDLegacy.Open;
   CustomerTable.Open;
   OrderTable.Open;
   ItemTable.Open;
@@ -137,17 +167,17 @@ begin
   ItemTable.Close;
   PartTable.Close;
   VendorTable.Close;
-  Database1.Close;
+  FDLegacy.Close;
 end;
 
 procedure TdmMain.BoldExternalDataPersistenceHandleAfterUpdates(Sender: TObject);
 begin
-//  Database1.Commit;
+//  FDLegacy.Commit;
 end;
 
 procedure TdmMain.BoldExternalDataPersistenceHandleBeforeUpdates(Sender: TObject);
 begin
-//  Database1.StartTransaction;
+//  FDLegacy.StartTransaction;
 end;
 
 
@@ -156,7 +186,7 @@ end;
 // ===========================================================
 
 
-procedure TdmMain.GetKeysFromTable(Table: TTable; Column: String; ExternalKeys: TBoldObjectidList; Filter: String = '');
+procedure TdmMain.GetKeysFromTable(Table: TFDTable; Column: String; ExternalKeys: TBoldObjectidList; Filter: String = '');
 var
   tempKey: TBoldDefaultId;
   TempStrKey: TBoldStringId;
@@ -213,7 +243,7 @@ begin
   Table.Filtered := false;
 end;
 
-procedure TdmMain.ReadMultiLink(Table: TTable; PrimaryKeyColumn,
+procedure TdmMain.ReadMultiLink(Table: TFDTable; PrimaryKeyColumn,
   ForeignKeyColumn: String; ExternalKey: tBoldObjectId;
   IdList: IBoldObjectIdListRef; MoldClassOfOtherEnd: TMoldClass);
 var
@@ -225,7 +255,7 @@ begin
   ExternalKeys.Free;
 end;
 
-procedure TdmMain.ReadSingleLink(Table: TTable; ForeignKeyColumn: string; SingleLink: IBoldObjectIdref; MoldClassOfOtherEnd: TMoldClass);
+procedure TdmMain.ReadSingleLink(Table: TFDTable; ForeignKeyColumn: string; SingleLink: IBoldObjectIdref; MoldClassOfOtherEnd: TMoldClass);
 var
   ExternalKey: TBoldDefaultId;
   Field: TField;

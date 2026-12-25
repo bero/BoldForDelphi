@@ -7,7 +7,7 @@ FireMonkey (FMX) or Lazarus (LCL), see the Invoicing example's
 
 The same demo as `ExternalPersistence`, with the mapping code deleted.
 
-`dMain.pas` here has no method bodies at all. A single
+`dMain.pas` here has no mapping code at all. A single
 `TBoldExternalPersistenceHandleSQL` reads the legacy database directly, and
 everything the previous demo wrote by hand (which table, which column, which
 foreign key) is declared as tagged values in the model instead.
@@ -16,14 +16,40 @@ Read `ExternalPersistence` first for what partial external persistence is and
 why it exists. This file covers what changes when the handle can speak SQL for
 itself.
 
+## What does not work today
+
+The program builds, but the system does not open. What stops it is in Bold's
+external persistence and in the generated code of the example, not in the
+database: the example ran on InterBase with Borland's sample data until 2026,
+so nobody saw it.
+
+- **Open system** raises "Generated CRC differs from Model CRC ... Please
+  regenerate code": `BusinessClasses.pas` no longer matches the model on the
+  data module. Regenerating would not help as it is: the code generator's
+  template calls `SetFromId` with one argument, which does not compile.
+- Past that, reading the orders of a customer raises a SQL syntax error near
+  "Order": the model does not name the legacy tables of `Order`, `Item`,
+  `Part` and `Vendor` (`ExternalTableName`), so Bold asks for a table named
+  after the class.
+- Past that, it raises "Unknown vartype when loading an external ID".
+- The objects of the legacy database arrive a few per start, as in
+  `ExternalPersistence`.
+
+The legacy database and the port itself were seen to work as far as they can
+be reached (Delphi 13, 2026-12-25): both SQLite files are made at the first
+start, and with the first points switched off at run time by a test program
+the rows of `LegacyData.db` are read. Issue #172 tracks the rest.
+
+The rest of this page describes how the example is meant to work.
+
 ## The projects
 
 One project, in this folder.
 
 | File | What it holds |
 | --- | --- |
-| `BE_ExternalPersistence2.dpr` | creates the form, then the data module |
-| `dMain.pas` | component declarations only. No implementation |
+| `BE_ExternalPersistence2.dpr` / `.dproj` | creates the form, then the data module |
+| `dMain.pas` | the components, and the few lines that point the two connections at their files |
 | `fMainForm.pas` | identical in behaviour to the one in `ExternalPersistence` |
 | `BusinessClasses*.pas` / `.inc` | generated classes |
 | `BusinessClasses_PersistenceInterfaces.pas` | generated, and in this demo nothing calls it |
@@ -34,25 +60,23 @@ folder.
 
 ## Running it
 
-1. The external source is `MASTSQL.GDB`, the InterBase version of the same
-   Borland demo data, expected at:
+Open `BE_ExternalPersistence2.dproj` (Win32 and Win64) and run it. Its unit
+search path points at Bold's source folders in this repository, so it builds
+as cloned. No database server is needed; both databases are SQLite files next
+to the program, reached through FireDAC.
 
-   ```
-   C:\Program Files\Common Files\Borland Shared\Data\MASTSQL.GDB
-   ```
-
-   Put it there or repoint `IBEmployee.DatabaseName`. It logs in as
-   `sysdba` / `masterkey` and connects at SQL dialect 1.
-2. Run the exe and press **Create DB**. That creates
-   `BE_EXTERNALPERSISTENCE2.GDB` beside the executable and puts the Bold schema
-   in it.
+1. `LegacyData.db` is the database Bold does not own. `UseLegacyDatabase` in
+   `examples\Shared\DemoLegacyData.pas` creates it at the first start with the
+   tables `Customer`, `Orders`, `Employee`, `Items`, `Parts` and `Vendors` and
+   a few rows each. `FDEmployee` is its connection and `dbaEmployee` its
+   adapter. It is the same file, with the same content, as in
+   `ExternalPersistence`.
+2. `BE_ExternalPersistence2.db` is Bold's own database: `FDBold` and
+   `dbaBold`. The data module creates it with Bold's tables at the first
+   start, through `UseDemoDatabase` in `examples\Shared\DemoSQLite.pas`.
+   **Create DB** asks and then empties it; the legacy database is not touched.
 3. Press **Open system**.
 4. Closing the window runs **Update DB**.
-
-No BDE component is involved, which makes this the more revivable of the two
-demos: it needs an InterBase or Firebird server and the old demo database,
-nothing else that has been withdrawn. The uses clause still names BDE units;
-see **Notes**.
 
 ## The main idea
 
@@ -61,13 +85,13 @@ see **Notes**.
 ```
 bshMain
   -> bephEmployee (TBoldExternalPersistenceHandleSQL)
-       DatabaseAdapter = dbaEmployee -> IBEmployee  (MASTSQL.GDB, dialect 1)
+       DatabaseAdapter = dbaEmployee -> FDEmployee  (LegacyData.db)
   -> bphBold (TBoldPersistenceHandleDB)
-       DatabaseAdapter = dbaBold     -> IBBold      (BE_EXTERNALPERSISTENCE2.GDB, dialect 3)
+       DatabaseAdapter = dbaBold     -> FDBold      (BE_ExternalPersistence2.db)
 ```
 
 `bephEmployee.NextPersistenceHandle` is `bphBold`. The external handle has its
-own `TBoldDatabaseAdapterIB` pointing at the legacy database, which is the whole
+own `TBoldDatabaseAdapterFireDAC` pointing at the legacy database, which is the whole
 mechanism: it issues its own SQL against a connection Bold did not create the
 schema for.
 
@@ -134,7 +158,7 @@ of the two ends.
 
 `Vendor` gained `Bold.TableName=Vendors` here and did not need it next door. The
 SQL controller derives the table name from the model (`_GetTableName`, defaulting
-to the class name), where the event-driven demo simply names a `TTable`
+to the class name), where the event-driven demo simply names a `TFDTable`
 component in code. The same reason explains why this model's mapping is complete
 and the other one's is not.
 
@@ -144,16 +168,3 @@ The form, the list handles, the derived members (`Item.totalCost`,
 `Order.totalCost`, the derived role `Order.parts`) and the idle handler that
 reports `HasNewObjects` and `HasDeletedObjects` are unchanged. Only the
 persistence declaration differs, which is the point the pair of demos is making.
-
-## Notes
-
-- `dMain.pas` still lists `DBTables`, `BoldDatabaseAdapterBDE` and
-  `BoldPersistenceHandleIB` in its uses clause although no component from them
-  is on the data module. `DBTables` is the BDE's VCL unit; the two Bold units
-  live in `Source/Deprecated/Persistance`.
-- The Bold side uses `TBoldDatabaseAdapterIB` and IBX, from
-  `Source/Deprecated/Persistance/IBX`.
-- The two `TIBDatabase` components run at different SQL dialects, 1 for the
-  legacy database and 3 for the Bold one. That is correct for the vintage of
-  `MASTSQL.GDB` and worth preserving if you repoint them.
-- There is no `.dproj`, only the `.dpr`.

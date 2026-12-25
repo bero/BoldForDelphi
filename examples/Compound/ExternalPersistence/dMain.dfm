@@ -1,4 +1,5 @@
 object dmMain: TdmMain
+  OnCreate = DataModuleCreate
   OldCreateOrder = False
   Left = 104
   Top = 145
@@ -46,8 +47,8 @@ object dmMain: TdmMain
         OnReadObject = VendorReadObject
         OnReadMember = VendorReadMember
       end>
-    OnBeforeUpdates = BoldExternalDataPersistenceHandleBeforeUpdates
-    OnAfterUpdates = BoldExternalDataPersistenceHandleAfterUpdates
+    OnStartUpdates = BoldExternalDataPersistenceHandleBeforeUpdates
+    OnEndUpdates = BoldExternalDataPersistenceHandleAfterUpdates
     OnActivate = BoldExternalDataPersistenceHandleActivate
     OnDeActivate = BoldExternalDataPersistenceHandleDeActivate
     NextPersistenceHandle = BoldPersistenceHandleDB1
@@ -947,26 +948,22 @@ object dmMain: TdmMain
       #9')'
       ')')
   end
-  object Database1: TDatabase
-    DatabaseName = 'Employee'
-    DriverName = 'STANDARD'
+  object FDLegacy: TFDConnection
     Params.Strings = (
-      'PATH=c:\program files\common files\borland shared\data'
-      'DEFAULT DRIVER=PARADOX'
-      'ENABLE BCD=FALSE')
-    SessionName = 'Default'
+      'DriverID=SQLite')
+    LoginPrompt = False
     Left = 392
     Top = 32
   end
-  object CustomerTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'customer.db'
+  object CustomerTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Customer'
     Left = 392
     Top = 96
   end
-  object OrderTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'orders.db'
+  object OrderTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Orders'
     Left = 400
     Top = 152
   end
@@ -974,9 +971,9 @@ object dmMain: TdmMain
     Left = 48
     Top = 344
   end
-  object EmployeeTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'employee.db'
+  object EmployeeTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Employee'
     Left = 400
     Top = 216
   end
@@ -997,117 +994,47 @@ object dmMain: TdmMain
       Caption = 'Update DB'
       BoldSystemHandle = BoldSystemHandle1
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = BoldSystemHandle1
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
-  object ItemTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'items.db'
+  object ItemTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Items'
     Left = 504
     Top = 200
   end
-  object PartTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'parts.db'
+  object PartTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Parts'
     Left = 464
     Top = 248
   end
-  object VendorTable: TTable
-    DatabaseName = 'Employee'
-    TableName = 'vendors.db'
+  object VendorTable: TFDTable
+    Connection = FDLegacy
+    TableName = 'Vendors'
     Left = 392
     Top = 280
   end
   object BoldPersistenceHandleDB1: TBoldPersistenceHandleDB
     BoldModel = BoldModel1
     ClockLogGranularity = '0:0:0.0'
-    DatabaseAdapter = BoldDatabaseAdapterIB1
+    DatabaseAdapter = BoldDatabaseAdapterFireDAC1
     Left = 168
     Top = 104
   end
-  object BoldDatabaseAdapterIB1: TBoldDatabaseAdapterIB
-    SQLDatabaseConfig.ColumnTypeForDate = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForDateTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForBlob = 'BLOB'
-    SQLDatabaseConfig.ColumnTypeForFloat = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForCurrency = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForString = 'VARCHAR(%d)'
-    SQLDatabaseConfig.ColumnTypeForInteger = 'INTEGER'
-    SQLDatabaseConfig.ColumnTypeForSmallInt = 'SMALLINT'
-    SQLDatabaseConfig.DropColumnTemplate = 'ALTER TABLE <TableName> DROP <ColumnName>'
-    SQLDatabaseConfig.DropTableTemplate = 'DROP TABLE <TableName>'
-    SQLDatabaseConfig.DropIndexTemplate = 'DROP INDEX <IndexName>'
-    SQLDatabaseConfig.MaxDbIdentifierLength = 31
-    SQLDatabaseConfig.MaxIndexNameLength = 31
-    SQLDatabaseConfig.SQLforNotNull = 'NOT NULL'
-    SQLDatabaseConfig.QuoteNonStringDefaultValues = False
-    SQLDatabaseConfig.SupportsConstraintsInCreateTable = True
-    SQLDatabaseConfig.SupportsStringDefaultValues = True
-    SQLDatabaseConfig.DBGenerationMode = dbgQuery
-    SQLDatabaseConfig.ReservedWords.Strings = (
-      'ACTIVE, ADD, ALL, AFTER, ALTER'
-      'AND, ANY, AS, ASC, ASCENDING,'
-      'AT, AUTO, AUTOINC, AVG, BASE_NAME'
-      'BEFORE, BEGIN, BETWEEN, BLOB, BOOLEAN,'
-      'BOTH, BY, BYTES, CACHE, CAST, CHAR'
-      'CHARACTER, CHECK, CHECK_POINT_LENGTH, COLLATE,'
-      'COLUMN, COMMIT, COMMITTED, COMPUTED'
-      'CONDITIONAL, CONSTRAINT, CONTAINING, COUNT, CREATE, CSTRING,'
-      'CURRENT, CURSOR, DATABASE, DATE, DAY'
-      'DEBUG, DEC, DECIMAL, DECLARE, DEFAULT,'
-      'DELETE, DESC, DESCENDING, DISTINCT, DO'
-      'DOMAIN, DOUBLE, DROP, ELSE, END,'
-      'ENTRY_POINT, ESCAPE, EXCEPTION, EXECUTE'
-      'EXISTS, EXIT, EXTERNAL, EXTRACT, FILE, FILTER,'
-      'FLOAT, FOR, FOREIGN, FROM, FULL, FUNCTION'
-      'GDSCODE, GENERATOR, GEN_ID, GRANT,'
-      'GROUP, GROUP_COMMIT_WAIT_TIME, HAVING'
-      'HOUR, IF, IN, INT, INACTIVE, INDEX, INNER,'
-      'INPUT_TYPE, INSERT, INTEGER, INTO'
-      'IS, ISOLATION, JOIN, KEY, LONG, LENGTH,'
-      'LOGFILE, LOWER, LEADING, LEFT, LEVEL'
-      'LIKE, LOG_BUFFER_SIZE, MANUAL, MAX, MAXIMUM_SEGMENT,'
-      'MERGE, MESSAGE, MIN, MINUTE, MODULE_NAME'
-      'MONEY, MONTH, NAMES, NATIONAL, NATURAL,'
-      'NCHAR, NO, NOT, NULL, NUM_LOG_BUFFERS'
-      'NUMERIC, OF, ON, ONLY, OPTION,'
-      'OR, ORDER, OUTER, OUTPUT_TYPE, OVERFLOW'
-      'PAGE_SIZE, PAGE, PAGES, PARAMETER, PASSWORD,'
-      'PLAN, POSITION, POST_EVENT, PRECISION'
-      
-        'PROCEDURE, PROTECTED, PRIMARY, PRIVILEGES, RAW_PARTITIONS, RDB$D' +
-        'B_KEY,'
-      'READ, REAL, RECORD_VERSION, REFERENCES'
-      'RESERV, RESERVING, RETAIN, RETURNING_VALUES, RETURNS, REVOKE,'
-      'RIGHT, ROLE, ROLLBACK, SECOND, SEGMENT'
-      'SELECT, SET, SHARED, SHADOW, SCHEMA, SINGULAR,'
-      'SIZE, SMALLINT, SNAPSHOT, SOME, SORT'
-      'SQLCODE, STABILITY, STARTING, STARTS, STATISTICS,'
-      'SUB_TYPE, SUBSTRING, SUM, SUSPEND, TABLE'
-      'THEN, TIME, TIMESTAMP, TIMEZONE_HOUR, TIMEZONE_MINUTE,'
-      'TO, TRAILING, TRANSACTION, TRIGGER, TRIM'
-      'UNCOMMITTED, UNION, UNIQUE, UPDATE, UPPER,'
-      'USER, VALUE, VALUES, VARCHAR, VARIABLE'
-      'VARYING, VIEW, WAIT, WHEN, WHERE,'
-      'WHILE, WITH, WORK, WRITE, YEAR')
-    SQLDatabaseConfig.StoreEmptyStringsAsNULL = False
-    SQLDatabaseConfig.SystemTablePrefix = 'BOLD'
-    DataBase = IBDatabase1
-    DatabaseEngine = dbeInterbaseSQLDialect3
+  object BoldDatabaseAdapterFireDAC1: TBoldDatabaseAdapterFireDAC
+    Connection = FDConnection1
     Left = 152
     Top = 184
   end
-  object IBDatabase1: TIBDatabase
-    DatabaseName = 'ExPe.gdb'
-    IdleTimer = 0
-    SQLDialect = 3
-    TraceFlags = []
+  object FDConnection1: TFDConnection
+    Params.Strings = (
+      'DriverID=SQLite')
+    LoginPrompt = False
     Left = 144
     Top = 240
   end

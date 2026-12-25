@@ -8,7 +8,9 @@ uses
   BusinessClasses in 'BusinessClasses.pas',
   BusinessClasses_PersistenceInterfaces in 'BusinessClasses_PersistenceInterfaces.pas',
   fMainForm in 'fMainForm.pas' {MainForm},
-  dMain in 'dMain.pas' {dmMain: TDataModule};
+  dMain in 'dMain.pas' {dmMain: TDataModule},
+  DemoSQLite in '..\..\Shared\DemoSQLite.pas',
+  DemoLegacyData in '..\..\Shared\DemoLegacyData.pas';
 
 {$R *.res}
 

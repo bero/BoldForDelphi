@@ -1,8 +1,8 @@
 object MainForm: TMainForm
   Left = 164
   Top = 68
-  Width = 886
-  Height = 570
+  ClientHeight = 533
+  ClientWidth = 870
   Caption = 'External Persistence - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -303,7 +303,7 @@ object MainForm: TMainForm
         Top = 16
         Width = 129
         Height = 25
-        Action = dmMain.BoldIBDatabaseAction1
+        Action = dmMain.actCreateDB
         TabOrder = 9
       end
       object BoldEdit1: TBoldEdit

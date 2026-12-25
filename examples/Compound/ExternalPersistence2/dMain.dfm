@@ -1,4 +1,5 @@
 object dmMain: TdmMain
+  OnCreate = DataModuleCreate
   OldCreateOrder = False
   Left = 257
   Top = 369
@@ -932,12 +933,11 @@ object dmMain: TdmMain
       Caption = 'Update DB'
       BoldSystemHandle = bshMain
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = bshMain
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
     end
   end
   object bephEmployee: TBoldExternalPersistenceHandleSQL
@@ -961,173 +961,27 @@ object dmMain: TdmMain
     Left = 328
     Top = 40
   end
-  object dbaBold: TBoldDatabaseAdapterIB
-    SQLDatabaseConfig.ColumnTypeForDate = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForDateTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForBlob = 'BLOB'
-    SQLDatabaseConfig.ColumnTypeForFloat = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForCurrency = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForString = 'VARCHAR(%d)'
-    SQLDatabaseConfig.ColumnTypeForInteger = 'INTEGER'
-    SQLDatabaseConfig.ColumnTypeForSmallInt = 'SMALLINT'
-    SQLDatabaseConfig.DropColumnTemplate = 'ALTER TABLE <TableName> DROP <ColumnName>'
-    SQLDatabaseConfig.DropTableTemplate = 'DROP TABLE <TableName>'
-    SQLDatabaseConfig.DropIndexTemplate = 'DROP INDEX <IndexName>'
-    SQLDatabaseConfig.MaxDbIdentifierLength = 31
-    SQLDatabaseConfig.MaxIndexNameLength = 31
-    SQLDatabaseConfig.SQLforNotNull = 'NOT NULL'
-    SQLDatabaseConfig.QuoteNonStringDefaultValues = False
-    SQLDatabaseConfig.SupportsConstraintsInCreateTable = True
-    SQLDatabaseConfig.SupportsStringDefaultValues = True
-    SQLDatabaseConfig.DBGenerationMode = dbgQuery
-    SQLDatabaseConfig.ReservedWords.Strings = (
-      'ACTIVE, ADD, ALL, AFTER, ALTER'
-      'AND, ANY, AS, ASC, ASCENDING,'
-      'AT, AUTO, AUTOINC, AVG, BASE_NAME'
-      'BEFORE, BEGIN, BETWEEN, BLOB, BOOLEAN,'
-      'BOTH, BY, BYTES, CACHE, CAST, CHAR'
-      'CHARACTER, CHECK, CHECK_POINT_LENGTH, COLLATE,'
-      'COLUMN, COMMIT, COMMITTED, COMPUTED'
-      'CONDITIONAL, CONSTRAINT, CONTAINING, COUNT, CREATE, CSTRING,'
-      'CURRENT, CURSOR, DATABASE, DATE, DAY'
-      'DEBUG, DEC, DECIMAL, DECLARE, DEFAULT,'
-      'DELETE, DESC, DESCENDING, DISTINCT, DO'
-      'DOMAIN, DOUBLE, DROP, ELSE, END,'
-      'ENTRY_POINT, ESCAPE, EXCEPTION, EXECUTE'
-      'EXISTS, EXIT, EXTERNAL, EXTRACT, FILE, FILTER,'
-      'FLOAT, FOR, FOREIGN, FROM, FULL, FUNCTION'
-      'GDSCODE, GENERATOR, GEN_ID, GRANT,'
-      'GROUP, GROUP_COMMIT_WAIT_TIME, HAVING'
-      'HOUR, IF, IN, INT, INACTIVE, INDEX, INNER,'
-      'INPUT_TYPE, INSERT, INTEGER, INTO'
-      'IS, ISOLATION, JOIN, KEY, LONG, LENGTH,'
-      'LOGFILE, LOWER, LEADING, LEFT, LEVEL'
-      'LIKE, LOG_BUFFER_SIZE, MANUAL, MAX, MAXIMUM_SEGMENT,'
-      'MERGE, MESSAGE, MIN, MINUTE, MODULE_NAME'
-      'MONEY, MONTH, NAMES, NATIONAL, NATURAL,'
-      'NCHAR, NO, NOT, NULL, NUM_LOG_BUFFERS'
-      'NUMERIC, OF, ON, ONLY, OPTION,'
-      'OR, ORDER, OUTER, OUTPUT_TYPE, OVERFLOW'
-      'PAGE_SIZE, PAGE, PAGES, PARAMETER, PASSWORD,'
-      'PLAN, POSITION, POST_EVENT, PRECISION'
-      
-        'PROCEDURE, PROTECTED, PRIMARY, PRIVILEGES, RAW_PARTITIONS, RDB$D' +
-        'B_KEY,'
-      'READ, REAL, RECORD_VERSION, REFERENCES'
-      'RESERV, RESERVING, RETAIN, RETURNING_VALUES, RETURNS, REVOKE,'
-      'RIGHT, ROLE, ROLLBACK, SECOND, SEGMENT'
-      'SELECT, SET, SHARED, SHADOW, SCHEMA, SINGULAR,'
-      'SIZE, SMALLINT, SNAPSHOT, SOME, SORT'
-      'SQLCODE, STABILITY, STARTING, STARTS, STATISTICS,'
-      'SUB_TYPE, SUBSTRING, SUM, SUSPEND, TABLE'
-      'THEN, TIME, TIMESTAMP, TIMEZONE_HOUR, TIMEZONE_MINUTE,'
-      'TO, TRAILING, TRANSACTION, TRIGGER, TRIM'
-      'UNCOMMITTED, UNION, UNIQUE, UPDATE, UPPER,'
-      'USER, VALUE, VALUES, VARCHAR, VARIABLE'
-      'VARYING, VIEW, WAIT, WHEN, WHERE,'
-      'WHILE, WITH, WORK, WRITE, YEAR')
-    SQLDatabaseConfig.StoreEmptyStringsAsNULL = False
-    SQLDatabaseConfig.SystemTablePrefix = 'BOLD'
-    DataBase = IBBold
-    DatabaseEngine = dbeInterbaseSQLDialect3
+  object dbaBold: TBoldDatabaseAdapterFireDAC
+    Connection = FDBold
     Left = 328
     Top = 88
   end
-  object IBBold: TIBDatabase
-    DatabaseName = 'BE_EXTERNALPERSISTENCE2.GDB'
+  object FDBold: TFDConnection
     Params.Strings = (
-      'user_name=sysdba'
-      'password=masterkey')
+      'DriverID=SQLite')
     LoginPrompt = False
-    IdleTimer = 0
-    SQLDialect = 3
-    TraceFlags = []
     Left = 328
     Top = 136
   end
-  object IBEmployee: TIBDatabase
-    DatabaseName = 'C:\Program Files\Common Files\Borland Shared\Data\MASTSQL.GDB'
+  object FDEmployee: TFDConnection
     Params.Strings = (
-      'user_name=sysdba'
-      'password=masterkey')
+      'DriverID=SQLite')
     LoginPrompt = False
-    IdleTimer = 0
-    SQLDialect = 1
-    TraceFlags = []
     Left = 208
     Top = 128
   end
-  object dbaEmployee: TBoldDatabaseAdapterIB
-    SQLDatabaseConfig.ColumnTypeForDate = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForDateTime = 'TIMESTAMP'
-    SQLDatabaseConfig.ColumnTypeForBlob = 'BLOB'
-    SQLDatabaseConfig.ColumnTypeForFloat = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForCurrency = 'DOUBLE PRECISION'
-    SQLDatabaseConfig.ColumnTypeForString = 'VARCHAR(%d)'
-    SQLDatabaseConfig.ColumnTypeForInteger = 'INTEGER'
-    SQLDatabaseConfig.ColumnTypeForSmallInt = 'SMALLINT'
-    SQLDatabaseConfig.DropColumnTemplate = 'ALTER TABLE <TableName> DROP <ColumnName>'
-    SQLDatabaseConfig.DropTableTemplate = 'DROP TABLE <TableName>'
-    SQLDatabaseConfig.DropIndexTemplate = 'DROP INDEX <IndexName>'
-    SQLDatabaseConfig.MaxDbIdentifierLength = 31
-    SQLDatabaseConfig.MaxIndexNameLength = 31
-    SQLDatabaseConfig.SQLforNotNull = 'NOT NULL'
-    SQLDatabaseConfig.QuoteNonStringDefaultValues = False
-    SQLDatabaseConfig.SupportsConstraintsInCreateTable = True
-    SQLDatabaseConfig.SupportsStringDefaultValues = True
-    SQLDatabaseConfig.DBGenerationMode = dbgQuery
-    SQLDatabaseConfig.ReservedWords.Strings = (
-      'ACTIVE, ADD, ALL, AFTER, ALTER'
-      'AND, ANY, AS, ASC, ASCENDING,'
-      'AT, AUTO, AUTOINC, AVG, BASE_NAME'
-      'BEFORE, BEGIN, BETWEEN, BLOB, BOOLEAN,'
-      'BOTH, BY, BYTES, CACHE, CAST, CHAR'
-      'CHARACTER, CHECK, CHECK_POINT_LENGTH, COLLATE,'
-      'COLUMN, COMMIT, COMMITTED, COMPUTED'
-      'CONDITIONAL, CONSTRAINT, CONTAINING, COUNT, CREATE, CSTRING,'
-      'CURRENT, CURSOR, DATABASE, DATE, DAY'
-      'DEBUG, DEC, DECIMAL, DECLARE, DEFAULT,'
-      'DELETE, DESC, DESCENDING, DISTINCT, DO'
-      'DOMAIN, DOUBLE, DROP, ELSE, END,'
-      'ENTRY_POINT, ESCAPE, EXCEPTION, EXECUTE'
-      'EXISTS, EXIT, EXTERNAL, EXTRACT, FILE, FILTER,'
-      'FLOAT, FOR, FOREIGN, FROM, FULL, FUNCTION'
-      'GDSCODE, GENERATOR, GEN_ID, GRANT,'
-      'GROUP, GROUP_COMMIT_WAIT_TIME, HAVING'
-      'HOUR, IF, IN, INT, INACTIVE, INDEX, INNER,'
-      'INPUT_TYPE, INSERT, INTEGER, INTO'
-      'IS, ISOLATION, JOIN, KEY, LONG, LENGTH,'
-      'LOGFILE, LOWER, LEADING, LEFT, LEVEL'
-      'LIKE, LOG_BUFFER_SIZE, MANUAL, MAX, MAXIMUM_SEGMENT,'
-      'MERGE, MESSAGE, MIN, MINUTE, MODULE_NAME'
-      'MONEY, MONTH, NAMES, NATIONAL, NATURAL,'
-      'NCHAR, NO, NOT, NULL, NUM_LOG_BUFFERS'
-      'NUMERIC, OF, ON, ONLY, OPTION,'
-      'OR, ORDER, OUTER, OUTPUT_TYPE, OVERFLOW'
-      'PAGE_SIZE, PAGE, PAGES, PARAMETER, PASSWORD,'
-      'PLAN, POSITION, POST_EVENT, PRECISION'
-      
-        'PROCEDURE, PROTECTED, PRIMARY, PRIVILEGES, RAW_PARTITIONS, RDB$D' +
-        'B_KEY,'
-      'READ, REAL, RECORD_VERSION, REFERENCES'
-      'RESERV, RESERVING, RETAIN, RETURNING_VALUES, RETURNS, REVOKE,'
-      'RIGHT, ROLE, ROLLBACK, SECOND, SEGMENT'
-      'SELECT, SET, SHARED, SHADOW, SCHEMA, SINGULAR,'
-      'SIZE, SMALLINT, SNAPSHOT, SOME, SORT'
-      'SQLCODE, STABILITY, STARTING, STARTS, STATISTICS,'
-      'SUB_TYPE, SUBSTRING, SUM, SUSPEND, TABLE'
-      'THEN, TIME, TIMESTAMP, TIMEZONE_HOUR, TIMEZONE_MINUTE,'
-      'TO, TRAILING, TRANSACTION, TRIGGER, TRIM'
-      'UNCOMMITTED, UNION, UNIQUE, UPDATE, UPPER,'
-      'USER, VALUE, VALUES, VARCHAR, VARIABLE'
-      'VARYING, VIEW, WAIT, WHEN, WHERE,'
-      'WHILE, WITH, WORK, WRITE, YEAR')
-    SQLDatabaseConfig.StoreEmptyStringsAsNULL = False
-    SQLDatabaseConfig.SystemTablePrefix = 'BOLD'
-    DataBase = IBEmployee
-    DatabaseEngine = dbeInterbaseSQLDialect3
+  object dbaEmployee: TBoldDatabaseAdapterFireDAC
+    Connection = FDEmployee
     Left = 208
     Top = 80
   end
