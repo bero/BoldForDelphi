@@ -101,13 +101,30 @@ type
     // content when it reads. The member handed out the proxy of a plain
     // string, which has neither: saving raised "Interface not supported" (#168)
     procedure TestMLStringValueIsBlobContentInEveryMode;
-    {$IFNDEF FPC}
-    // Delphi only: under Free Pascal the string of all languages does not
-    // survive its own way out and back (the #255 that TBAMLString writes
-    // between the parts is not the #255 it looks for when it reads), so the
-    // stored form of a multi-language string does not work there yet (#168)
     procedure TestMLStringBlobContentGoesFromOneStringToAnother;
-    {$ENDIF}
+    // The stored form of a multi-language string is UTF-8 with the unit
+    // separator (character 31) before each part, so it holds every text and
+    // reads the same on every machine (#168)
+    procedure TestMLStringOfAnyScriptGoesThroughItsBlobContent;
+    procedure TestMLStringWithCharacter255GoesThroughItsBlobContent;
+    procedure TestMLStringBlobContentIsUTF8;
+    // The form before that was an ANSI string with character 255 between the
+    // parts; a database that holds it must still be read
+    procedure TestMLStringReadsTheFormerBlobContent;
+    // A text that holds the separator itself cannot be stored, by either way
+    // the mapper writes: asBlob, or asString with FieldTypeForBlob = ftString.
+    // The string content of the same value, which fills the copy for undo
+    // and old values, must go on answering.
+    procedure TestMLStringWithTheSeparatorInATextRefusesItsBlobContent;
+    // With FieldTypeForBlob = ftString the mapper writes the bytes of the
+    // blob as an ANSI string and reads them back as one. Where the code page
+    // of the machine does not give every byte back, the save must refuse.
+    procedure TestMLStringStoredAsStringArrivesOrIsRefused;
+    // A former value written where the ANSI code page is UTF-8 has no byte
+    // 255. It must be read where that is the code page and refused elsewhere,
+    // never read as a string without languages.
+    procedure TestMLStringFormerBlobContentOfAUTF8CodePage;
+    procedure TestMLStringRefusesAStringThatIsNoStoredForm;
     procedure TestValueSetValueListFindByText;
     // The empty text is no value: representation 0 of a value is an empty
     // slot, and the search compared it too
@@ -1281,7 +1298,6 @@ begin
   end;
 end;
 
-{$IFNDEF FPC}
 procedure TTestBoldAttributes.TestMLStringBlobContentGoesFromOneStringToAnother;
 var
   SavedClass, SavedName, SavedNumber: string;
@@ -1317,8 +1333,10 @@ begin
     Assert.IsTrue(Supports(Value, IBoldBlobContent, OutBlob), 'the value on its way out has blob content');
     Assert.IsFalse(OutBlob.IsNull, 'the source is not null');
     // The mapper writes asString when the column of a blob is a string
-    Assert.IsTrue(OutBlob.asString = Source.StringRepresentation[brMLString],
-      'asString of the blob content is the string of all languages');
+    // The same bytes as asBlob, which is also what a free-standing blob
+    // value answers: the mapper cannot tell which of the two it holds
+    Assert.IsTrue(OutBlob.asString = string(OutBlob.asBlob),
+      'asString of the blob content is its blob read as an ANSI string');
     Assert.IsTrue(OutBlob.asString <> '', 'and it is not empty');
     Value := Target.AsIBoldValue[bdepPMIn];
     Assert.IsTrue(Supports(Value, IBoldBlobContent, InBlob), 'the value on its way in has blob content');
@@ -1336,7 +1354,305 @@ begin
     BoldMLLanguageNumberAttributeName := SavedNumber;
   end;
 end;
-{$ENDIF}
+
+type
+  // The languages English and Swedish for a test of TBAMLString, as in
+  // TestCloneOfMLStringKeepsTheStringOfEachLanguage: ClassA stands in for the
+  // language class, and the names are the same two on purpose, because the
+  // list of languages is built once for the process.
+  TTestLanguages = record
+    SavedClass, SavedName, SavedNumber: string;
+    procedure SetUp(System: TBoldSystem);
+    procedure TearDown;
+  end;
+
+procedure TTestLanguages.SetUp(System: TBoldSystem);
+var
+  Language: TClassA;
+begin
+  SavedClass := BoldMLLanguageClassName;
+  SavedName := BoldMLLanguageNameAttributeName;
+  SavedNumber := BoldMLLanguageNumberAttributeName;
+  BoldMLLanguageClassName := 'ClassA';
+  BoldMLLanguageNameAttributeName := 'aString';
+  BoldMLLanguageNumberAttributeName := 'aInteger';
+  Language := TClassA.Create(System);
+  Language.aString := 'English';
+  Language.aInteger := 0;
+  Language := TClassA.Create(System);
+  Language.aString := 'Swedish';
+  Language.aInteger := 1;
+end;
+
+procedure TTestLanguages.TearDown;
+begin
+  BoldMLLanguageClassName := SavedClass;
+  BoldMLLanguageNameAttributeName := SavedName;
+  BoldMLLanguageNumberAttributeName := SavedNumber;
+end;
+
+// What the mapper reads from the value when it saves: asBlob, or asString
+// when the column of a blob is a string. Refused is true when that raised
+// EBold.
+function BlobContentOf(MLString: TBAMLString; AsString: Boolean; out Refused: Boolean): TBoldAnsiString;
+var
+  Blob: IBoldBlobContent;
+begin
+  Result := '';
+  Refused := False;
+  if not Supports(MLString.AsIBoldValue[bdepPMOut], IBoldBlobContent, Blob) then
+    raise Exception.Create('the value has no blob content');
+  try
+    if AsString then
+      Result := TBoldAnsiString(Blob.asString)  // as the column gives it back: Field.AsAnsiString
+    else
+      Result := Blob.asBlob;
+  except
+    on E: EBold do
+      Refused := True;
+  end;
+  Blob := nil;
+end;
+
+// What the mapper does with the field when it reads
+procedure SetBlobContentOf(MLString: TBAMLString; const Stored: TBoldAnsiString);
+var
+  Blob: IBoldBlobContent;
+begin
+  if not Supports(MLString.AsIBoldValue[bdepPMIn], IBoldBlobContent, Blob) then
+    raise Exception.Create('the value has no blob content');
+  Blob.asBlob := Stored;
+  Blob := nil;
+end;
+
+// Stores English and Swedish through the blob content of one string into
+// another and compares what arrives
+procedure CheckThroughBlobContent(System: TBoldSystem; const English, Swedish: string; AsString: Boolean);
+var
+  Languages: TTestLanguages;
+  Source, Target: TBAMLString;
+  Refused: Boolean;
+  Stored: TBoldAnsiString;
+begin
+  Languages.SetUp(System);
+  Source := TBAMLString.Create;
+  Target := TBAMLString.Create;
+  try
+    Source.AsStringByLanguage['English'].AsString := English;
+    Source.AsStringByLanguage['Swedish'].AsString := Swedish;
+    Stored := BlobContentOf(Source, AsString, Refused);
+    Assert.IsFalse(Refused, 'the text is stored');
+    SetBlobContentOf(Target, Stored);
+    Assert.IsTrue(Target.AsStringByLanguage['English'].AsString = English, 'the English text arrived unchanged');
+    Assert.IsTrue(Target.AsStringByLanguage['Swedish'].AsString = Swedish, 'the Swedish text arrived unchanged');
+  finally
+    Target.Free;
+    Source.Free;
+    Languages.TearDown;
+  end;
+end;
+
+// Greek, Cyrillic, Hebrew, Arabic, Thai and Chinese in one text: no ANSI code
+// page but UTF-8 holds them all. Written as character codes so that the test
+// does not depend on how the compiler reads this file.
+function TextOfManyScripts: string;
+begin
+  Result := Char($0391) + Char($0416) + Char($05D0) + Char($0627) + Char($0E01) + Char($4E2D);
+end;
+
+procedure TTestBoldAttributes.TestMLStringOfAnyScriptGoesThroughItsBlobContent;
+begin
+  CheckThroughBlobContent(FDataModule.BoldSystemHandle1.System, TextOfManyScripts, 'Sl' + Char($E5) + 'tt', False);
+end;
+
+procedure TTestBoldAttributes.TestMLStringWithCharacter255GoesThroughItsBlobContent;
+begin
+  // Character 255 stood between the parts of the former form
+  CheckThroughBlobContent(FDataModule.BoldSystemHandle1.System, 'Cha' + Char(255) + 'teau', 'Slott', False);
+end;
+
+procedure TTestBoldAttributes.TestMLStringBlobContentIsUTF8;
+var
+  Languages: TTestLanguages;
+  MLString: TBAMLString;
+  Refused: Boolean;
+  Stored: TBoldAnsiString;
+  Expected: TBytes;
+  i: integer;
+begin
+  Languages.SetUp(FDataModule.BoldSystemHandle1.System);
+  MLString := TBAMLString.Create;
+  try
+    MLString.AsStringByLanguage['English'].AsString := Char($0391);  // Greek Alpha, CE 91 in UTF-8
+    Stored := BlobContentOf(MLString, False, Refused);
+    Assert.IsFalse(Refused, 'the text is stored');
+    // unit separator, English, unit separator, CE 91
+    Expected := TBytes.Create(31, Ord('E'), Ord('n'), Ord('g'), Ord('l'), Ord('i'), Ord('s'), Ord('h'), 31, $CE, $91);
+    Assert.AreEqual(Integer(Length(Expected)), Integer(Length(Stored)), 'the number of bytes');
+    for i := 0 to High(Expected) do
+      Assert.AreEqual(Integer(Expected[i]), Integer(Ord(Stored[i + 1])), 'byte ' + IntToStr(i));
+  finally
+    MLString.Free;
+    Languages.TearDown;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringReadsTheFormerBlobContent;
+var
+  Languages: TTestLanguages;
+  MLString: TBAMLString;
+  Former: TBoldAnsiString;
+  i: integer;
+begin
+  Languages.SetUp(FDataModule.BoldSystemHandle1.System);
+  MLString := TBAMLString.Create;
+  try
+    // name, character 255, text, character 255, for each language; put
+    // together from bytes, as a database holds it
+    Former := 'English#Castle#Swedish#Slott#';
+    for i := 1 to Length(Former) do
+      if Former[i] = '#' then
+        Former[i] := AnsiChar($FF);
+    SetBlobContentOf(MLString, Former);
+    Assert.AreEqual('Castle', MLString.AsStringByLanguage['English'].AsString, 'the English text of the former form');
+    Assert.AreEqual('Slott', MLString.AsStringByLanguage['Swedish'].AsString, 'the Swedish text of the former form');
+  finally
+    MLString.Free;
+    Languages.TearDown;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringWithTheSeparatorInATextRefusesItsBlobContent;
+var
+  Languages: TTestLanguages;
+  MLString: TBAMLString;
+  StringContent: IBoldStringContent;
+  Refused: Boolean;
+  Stored: string;
+begin
+  Languages.SetUp(FDataModule.BoldSystemHandle1.System);
+  MLString := TBAMLString.Create;
+  try
+    // The unit separator stands before each part of the stored form; a text
+    // that holds it would come back cut in two
+    MLString.AsStringByLanguage['English'].AsString := 'Cas' + Char(31) + 'tle';
+    MLString.AsStringByLanguage['Swedish'].AsString := 'Slott';
+    BlobContentOf(MLString, False, Refused);
+    Assert.IsTrue(Refused, 'asBlob refuses a text with the separator in it');
+    BlobContentOf(MLString, True, Refused);
+    Assert.IsTrue(Refused, 'asString of the blob content refuses it too');
+    Assert.IsTrue(Supports(MLString.AsIBoldValue[bdepContents], IBoldStringContent, StringContent),
+      'the value has string content');
+    Stored := StringContent.asString;
+    StringContent := nil;
+    Assert.IsTrue(Stored = MLString.StringRepresentation[brMLString],
+      'asString of the string content still answers, for undo and old values');
+  finally
+    MLString.Free;
+    Languages.TearDown;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringStoredAsStringArrivesOrIsRefused;
+
+  procedure Check(const English: string);
+  var
+    Languages: TTestLanguages;
+    Source, Target: TBAMLString;
+    Refused, BlobRefused: Boolean;
+    Stored, Blob: TBoldAnsiString;
+  begin
+    Languages.SetUp(FDataModule.BoldSystemHandle1.System);
+    Source := TBAMLString.Create;
+    Target := TBAMLString.Create;
+    try
+      Source.AsStringByLanguage['English'].AsString := English;
+      Source.AsStringByLanguage['Swedish'].AsString := 'Slott';
+      Blob := BlobContentOf(Source, False, BlobRefused);
+      Assert.IsFalse(BlobRefused, 'a blob column takes the text');
+      Stored := BlobContentOf(Source, True, Refused);
+      if TBoldAnsiString(string(Blob)) = Blob then
+      begin
+        Assert.IsFalse(Refused, 'the code page gives every byte back: the text is stored');
+        SetBlobContentOf(Target, Stored);
+        Assert.IsTrue(Target.AsStringByLanguage['English'].AsString = English, 'the English text arrived unchanged');
+        Assert.AreEqual('Slott', Target.AsStringByLanguage['Swedish'].AsString, 'the Swedish text arrived');
+      end
+      else
+        Assert.IsTrue(Refused, 'the code page does not give every byte back: the save is refused');
+    finally
+      Target.Free;
+      Source.Free;
+      Languages.TearDown;
+    end;
+  end;
+
+begin
+  Check('Castle');
+  Check('Sl' + Char($E5) + 'tt');
+  Check(TextOfManyScripts);
+end;
+
+procedure TTestBoldAttributes.TestMLStringFormerBlobContentOfAUTF8CodePage;
+var
+  Languages: TTestLanguages;
+  MLString: TBAMLString;
+  Former, Separator: TBoldAnsiString;
+  i: integer;
+  Raised: Boolean;
+begin
+  Languages.SetUp(FDataModule.BoldSystemHandle1.System);
+  MLString := TBAMLString.Create;
+  try
+    // English C3 BF Castle C3 BF: character 255 as UTF-8
+    Former := 'English#*Castle#*';
+    for i := 1 to Length(Former) do
+      if Former[i] = '#' then
+        Former[i] := AnsiChar($C3)
+      else if Former[i] = '*' then
+        Former[i] := AnsiChar($BF);
+    Separator := Copy(Former, 8, 2);
+    Raised := False;
+    try
+      SetBlobContentOf(MLString, Former);
+    except
+      on E: EBold do
+        Raised := True;
+    end;
+    if string(Separator) = string(Char($FF)) then
+    begin
+      Assert.IsFalse(Raised, 'the code page of this machine is UTF-8: the value is read');
+      Assert.AreEqual('Castle', MLString.AsStringByLanguage['English'].AsString, 'the English text');
+    end
+    else
+      Assert.IsTrue(Raised, 'a value without a separator is refused, not read as empty');
+  finally
+    MLString.Free;
+    Languages.TearDown;
+  end;
+end;
+
+procedure TTestBoldAttributes.TestMLStringRefusesAStringThatIsNoStoredForm;
+var
+  MLString: TBAMLString;
+  Raised: Boolean;
+begin
+  MLString := TBAMLString.Create;
+  try
+    Raised := False;
+    try
+      MLString.StringRepresentation[brMLString] := 'Castle';
+    except
+      on E: EBold do
+        Raised := True;
+    end;
+    Assert.IsTrue(Raised, 'a text without a separator is not the string of all languages');
+    // The empty string is: no language
+    MLString.StringRepresentation[brMLString] := '';
+  finally
+    MLString.Free;
+  end;
+end;
 
 procedure TTestBoldAttributes.TestCloneOfNullMLStringIsNull;
 var
