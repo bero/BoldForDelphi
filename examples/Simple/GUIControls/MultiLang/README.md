@@ -35,21 +35,19 @@ The three `MLTestAttributesD4/D5/D6.dpk` files are Delphi 4, 5 and 6 design-time
 packages requiring `Bold30D4`, `Bold31D5` and `Bold31D6`, none of which exists
 here. They are historical and are not needed to run the demo.
 
-## What does not work today
+## How a multi-language string is stored
 
-The program builds, **Open system** fills the database with its example data,
-and reading, writing and switching the language of a multi-language string
-work. Two things in Bold itself, not in this example, still stop it (seen with
-Delphi 13 on 2026-12-25):
+All texts of one attribute are one value in one column: the unit separator
+(character 31), the name of a language, the unit separator, the text, for each
+language, as UTF-8. So the database cannot search or sort by one language, the
+name of a language is repeated in every value (renaming a language makes the
+values with the old name unreadable), and the size of the column limits all
+languages together.
 
-- The two lists of value-set values, `HouseKind.allInstances` and
-  `PersonCategory.allInstances`, raise "String validation failed": two error
-  boxes right after **Open system**.
-- **Save to DB** raises "Interface not supported" and writes nothing. Closing
-  the window saves too, so it shows the same box and stays open; **Close
-  system** and then **No** is the way out.
-
-The rest of this page describes how the example is meant to work.
+For a new application a modelled translation is the better design: a class
+for the translated text with an association to the language class, as any
+other part of the model, and a derived attribute for the text in the current
+language. `TBAMLString` is kept working for the applications that have it.
 
 ## Telling Bold how languages are modelled
 

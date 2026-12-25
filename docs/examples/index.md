@@ -170,7 +170,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 
 ## User interface controls
 
-In `examples/Simple/GUIControls`. All are Delphi VCL programs. They build as they are (`.dproj`, FireDAC on SQLite); MultiLang builds but cannot save yet, see its README.
+In `examples/Simple/GUIControls`. All are Delphi VCL programs. They build as they are (`.dproj`, FireDAC on SQLite).
 
 | Example | Toolchain | What it shows |
 |---------|-----------|---------------|
