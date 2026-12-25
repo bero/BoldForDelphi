@@ -1088,8 +1088,6 @@ begin
 end;
 
 procedure TTestBoldAttributes.TestCloneOfMLStringKeepsTheStringOfEachLanguage;
-const
-  TwoLanguages = 'English'#255'Castle'#255'Swedish'#255'Slott'#255;
 var
   SavedClass, SavedName, SavedNumber: string;
   Language: TClassA;
@@ -1113,7 +1111,12 @@ begin
     Language.aInteger := 1;
     Source := TBAMLString.Create;
     try
-      Source.StringRepresentation[brMLString] := TwoLanguages;
+      // Each language is written by its name. The one string with all
+      // languages (brMLString) separates them with #255, and a literal with
+      // that character does not reach the unit unchanged under Free Pascal
+      // on Windows.
+      Source.AsStringByLanguage['English'].AsString := 'Castle';
+      Source.AsStringByLanguage['Swedish'].AsString := 'Slott';
       Assert.AreEqual('Castle', Source.AsStringByLanguage['English'].AsString,
         'precondition: the source holds the English string');
       Assert.AreEqual('Slott', Source.AsStringByLanguage['Swedish'].AsString,
