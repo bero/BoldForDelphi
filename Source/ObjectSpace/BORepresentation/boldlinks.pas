@@ -2572,6 +2572,7 @@ var
     IndexOfOtherEnd, IndexOfOwnEnd,
     EmbeddedIndexOfOtherEnd, EmbeddedIndexOfOwnEnd: Integer;
     LinkObjectLocator: TBoldObjectLocator;
+    OtherEndLocator: TBoldObjectLocator;
     BoldSystem: TBoldSystem;
   begin
     Result := False;
@@ -2613,13 +2614,20 @@ var
       if (AObject.BoldClassTypeInfo.BoldIsA(BoldLinkClassTypeInfo)) and (aObject.BoldExistenceState = besExisting) and
         (((AObject.BoldMembers[IndexOfOwnEnd]) as TBoldObjectReference).BoldObject = OwningList.OwningObject) then
       begin
-        if not Result then
+        // A link object without its other end is no link of this list: it is being deleted
+        // (TBoldObject.Delete clears the two ends one after the other, and clearing the second
+        // one can fetch this list) or it is not completed yet. The lists hold pairs. #176
+        OtherEndLocator := (AObject.BoldMembers[IndexOfOtherEnd] as TBoldObjectReference).Locator;
+        if Assigned(OtherEndLocator) then
         begin
-          SafeCopyOptimisticValues;
-          Result := true;
+          if not Result then
+          begin
+            SafeCopyOptimisticValues;
+            Result := true;
+          end;
+          NewListOfLinkObjects.Add(AObject.BoldObjectLocator.BoldObjectID);
+          NewListOfOtherEnd.Add(OtherEndLocator.BoldObjectID);
         end;
-        NewListOfLinkObjects.Add(AObject.BoldObjectLocator.BoldObjectID);
-        NewListOfOtherEnd.Add((AObject.BoldMembers[IndexOfOtherEnd] as TBoldObjectReference).Locator.BoldObjectID);
       end;
     end;
   end;

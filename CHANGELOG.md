@@ -632,6 +632,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- Deleting a link object that was read from the database raised an access
+  violation in `AdjustLists` (`BoldLinks`) when the association has an ordered
+  end and the role list at one of its ends was not loaded: the delete clears
+  the two ends one after the other, clearing the second one fetches that role
+  list, and the fetch then took the half-cleared link object for an unsaved
+  link of the list. A link object without its other end is no longer added to
+  a fetched list. The failing delete was rolled back. Found in the OCL
+  Workbench example, whose File, Clear all data failed after a restart (#176).
 - An object with a multi-language string (`TBAMLString`) could not be saved:
   `UpdateDatabase` raised "Interface not supported" in the blob mapper. The
   member handed the mapper the value of a plain string, which has no blob
