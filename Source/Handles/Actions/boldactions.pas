@@ -68,10 +68,11 @@ type
     FCloseCaption: string;
     FSaveOnClose: TBoldSaveAction;
     FSaveQuestion: string;
+    fReportedActive: Boolean;
     procedure _Receive(Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
     procedure SetOpenCaption(const Value: string);
     procedure SetCloseCaption(const Value: string);
-    procedure TriggerSwitchEvent;
+    procedure TriggerSwitchEvent(Sender: TObject);
   protected
     procedure _HandleSubscriberReceive(Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent); override;
     procedure SetBoldSystemHandle(const Value: TBoldSystemHandle); override;
@@ -171,6 +172,7 @@ end;
 
 destructor TBoldActivateSystemAction.Destroy;
 begin
+  BoldRemoveFromPostNotifyQueue(Self);
   FreeAndNil(fHandleIdentitySubscriber);
   inherited;
 end;
@@ -210,6 +212,7 @@ begin
     BoldSystemHandle.AddSmallSubscription(fHandleIdentitySubscriber,
                                           [beValueIdentityChanged, beDestroying],
                                           breValueIdentityChanged);
+  fReportedActive := Assigned(BoldSystemHandle) and BoldSystemHandle.Active;
   UpdateCaption;
 end;
 
@@ -237,12 +240,25 @@ begin
     fOnSystemClosed(Self);
 end;
 
-procedure TBoldActivateSystemAction.TriggerSwitchEvent;
+procedure TBoldActivateSystemAction.TriggerSwitchEvent(Sender: TObject);
+var
+  NowActive: Boolean;
 begin
-  if Assigned(BoldSystemHandle) and BoldSystemHandle.Active then
-    SystemActivated
-  else
+  NowActive := Assigned(BoldSystemHandle) and BoldSystemHandle.Active;
+  if NowActive then
+  begin
+    // Closed and opened again before this event got its turn: the system is
+    // another one, and the handlers hear of both switches.
+    if fReportedActive then
+      SystemClosed;
+    fReportedActive := True;
+    SystemActivated;
+  end
+  else if fReportedActive then
+  begin
+    fReportedActive := False;
     SystemClosed;
+  end;
 end;
 
 procedure TBoldActivateSystemAction.UpdateCaption;
@@ -274,7 +290,14 @@ begin
     breValueIdentityChanged:
     begin
       UpdateCaption;
-      TriggerSwitchEvent;
+      // The handles rooted in the system handle hear of the switch through
+      // this same notification, and some of them after this action. So
+      // OnSystemOpened and OnSystemClosed wait until it has reached them
+      // all: a handler can then read a list handle of the opened system.
+      // One event for the state the notification ends in: a second switch
+      // inside it replaces the waiting one.
+      BoldRemoveFromPostNotifyQueue(Self);
+      BoldAddEventToPostNotifyQueue(TriggerSwitchEvent, Self, Self);
     end;
   end;
 end;

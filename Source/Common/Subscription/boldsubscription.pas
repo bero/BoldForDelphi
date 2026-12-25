@@ -389,6 +389,9 @@ type
   end;
 
   procedure BoldAddEventToPostNotifyQueue(Event: TNotifyEvent; Sender: TObject; Receiver: TObject);
+  // Takes the events still waiting for Receiver out of the queue. A receiver that
+  // queues events calls it when it is destroyed.
+  procedure BoldRemoveFromPostNotifyQueue(Receiver: TObject);
 //  function BoldEventToString(aEvent: integer): string;
 
 implementation
@@ -530,6 +533,12 @@ end;
 procedure BoldAddEventToPostNotifyQueue(Event: TNotifyEvent; Sender: TObject; Receiver: TObject);
 begin
   TBoldPublisher.DelayTillAfterNotification(Event, Sender, Receiver);
+end;
+
+procedure BoldRemoveFromPostNotifyQueue(Receiver: TObject);
+begin
+  if Assigned(G_PostNotifyQueue) then
+    G_PostNotifyQueue.RemoveAllForReceiver(Receiver);
 end;
 
 class procedure TBoldPublisher.StartNotify;

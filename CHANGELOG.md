@@ -632,6 +632,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- `TBoldActivateSystemAction` fired `OnSystemOpened` and `OnSystemClosed` in the
+  middle of the notification that reports the switch, before the handles
+  subscribed ahead of it had heard of it. A list handle that a grid had read
+  while the system was closed then still answered with no list inside
+  `OnSystemOpened`: a handler that fills an empty database there got an access
+  violation, or saw an empty list and filled the database again at every
+  opening. The events now fire when the notification has reached all its
+  subscribers, still before `Active := True` returns unless the switch itself
+  happens inside another notification. `BoldRemoveFromPostNotifyQueue`
+  (`BoldSubscription`) is new: a receiver of queued events calls it when it is
+  destroyed (#135).
 - `IBoldDatabase.TableExists` answered from the table list of its first call
   for as long as the connection wrapper lived, so a table created or dropped
   since was reported wrongly. An application that checked for `BOLD_TYPE`,
