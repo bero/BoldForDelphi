@@ -13,7 +13,7 @@ uses
   BoldSystemRT,
   BoldSystem,
   BoldAttributes,
-  MSXML_TLB,
+  Bold_MSXML_TLB,
   BoldUMLModel,
   BoldManipulators;
 

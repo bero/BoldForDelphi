@@ -7,7 +7,7 @@ unit BoldXMLExporter;
 interface
 
 uses
-  MSXML_TLB,
+  Bold_MSXML_TLB,
   BoldManipulators,
   BoldSystem,
   BoldXMLExportInterfaces,

@@ -1,8 +1,8 @@
 object frmMain: TfrmMain
   Left = 252
   Top = 209
-  Width = 932
-  Height = 666
+  ClientHeight = 637
+  ClientWidth = 923
   Caption = 'OrgChart over XML - VCL'
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -11,6 +11,7 @@ object frmMain: TfrmMain
   Font.Name = 'Segoe UI'
   Font.Style = []
   OldCreateOrder = False
+  OnCloseQuery = FormCloseQuery
   PixelsPerInch = 96
   TextHeight = 15
   object Label1: TLabel
@@ -618,8 +619,24 @@ object frmMain: TfrmMain
     Top = 602
     Width = 75
     Height = 25
-    Action = BoldIBDatabaseAction1
+    Action = actCreateDB
     TabOrder = 15
+  end
+  object btnCompaniesAsHTML: TButton
+    Left = 424
+    Top = 602
+    Width = 92
+    Height = 25
+    Action = actCompaniesAsHTML
+    TabOrder = 19
+  end
+  object btnPersonsAsHTML: TButton
+    Left = 522
+    Top = 602
+    Width = 92
+    Height = 25
+    Action = actPersonsAsHTML
+    TabOrder = 20
   end
   object Button6: TButton
     Left = 280
@@ -770,12 +787,23 @@ object frmMain: TfrmMain
       Caption = 'Load from file'
       OnExecute = LoadLogFromFileExecute
     end
-    object BoldIBDatabaseAction1: TBoldIBDatabaseAction
+    object actCreateDB: TAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
-      BoldSystemHandle = dmMain.OrgChartSystem
-      Username = 'SYSDBA'
-      Password = 'masterkey'
+      OnExecute = actCreateDBExecute
+      OnUpdate = actCreateDBUpdate
+    end
+    object actCompaniesAsHTML: TAction
+      Category = 'XML'
+      Caption = 'Companies as HTML'
+      OnExecute = actCompaniesAsHTMLExecute
+      OnUpdate = actAsHTMLUpdate
+    end
+    object actPersonsAsHTML: TAction
+      Category = 'XML'
+      Caption = 'Persons as HTML'
+      OnExecute = actPersonsAsHTMLExecute
+      OnUpdate = actAsHTMLUpdate
     end
   end
   object blhCompanyOffices: TBoldListHandle

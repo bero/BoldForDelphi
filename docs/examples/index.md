@@ -209,7 +209,7 @@ In `examples/Compound`.
 | [ModelEvolution](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ModelEvolution) | Delphi, VCL | Evolving the database and upgrading objects to a new model | Builds (`.dproj`); FireDAC on SQLite |
 | [ProdStruct](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ProdStruct) | Delphi, VCL | A bill of materials, derivation in code, a tree view | Builds (`.dproj`); FireDAC on SQLite |
 | [XML](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML) | Delphi, VCL and an ISAPI library | A model served to a browser as XML and edited back | Yes: `XMLDispatcher` (`.dproj`, FireDAC on SQLite). The ISAPI library compiles; the browser half needs COM registration and a web server |
-| [XML2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML2) | Delphi, VCL and an ISAPI library | A generic XML exporter, OCL sent from the browser | `.dpr`, IBX, COM, ISAPI |
+| [XML2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/XML2) | Delphi, VCL and an ISAPI library | A generic XML exporter, shown as HTML through XSL | OrgChart builds (`.dproj`); FireDAC on SQLite. OrgChartISAPI not ported: COM (#149), ISAPI |
 
 ## PDF guides
 

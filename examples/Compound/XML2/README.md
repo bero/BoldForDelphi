@@ -17,29 +17,46 @@ Bold system to the internet. Both halves are worth understanding.
 
 ## The projects
 
-| Project | Kind | What it does |
+| Project | Kind | State |
 | --- | --- | --- |
-| `OrgChart.dpr` | VCL application, also a COM server | owns the model and the database, has an admin UI, and exposes a `TBoldXMLDispatcher` with three actions |
-| `OrgChartISAPI.dpr` | ISAPI library | HTTP in, XML request out over COM, HTML back |
+| `OrgChart.dproj` | VCL application | builds and runs as cloned: FireDAC on SQLite. Owns the model and the database, has the admin UI, and shows the XML export as a web page from two buttons |
+| `OrgChartISAPI.dpr` | ISAPI library | **not ported.** HTTP in, XML request out over COM, HTML back. It needs a web server that hosts ISAPI, and Bold's COM layer, which is on its way out (issue #149) |
 
-Neither has a `.dproj`. A built `OrgChart.exe` and a populated `ORGCHART.GDB`
-are checked into the folder. COM and ISAPI make the demo Windows only.
-`dmServer.pas`, `Webmodule.pas` and the exporter units use a unit `MSXML_TLB`,
-which is not in the repository; Bold's own import of the MSXML type library is
-`Bold_MSXML_TLB`, in `Source\Common\MSXML`.
+`OrgChart` used to be a COM server as well: `dmServer.pas` holds a
+`TBoldXMLDispatcher` with three actions, and `ServerCode.pas` registers the
+COM class the ISAPI library connects to. Those two units, `Webmodule.pas`,
+`OrgChart.htm` and `LastPage.htm` belong to the web half. They are kept in the
+folder as they were and are in no project that builds; the sections **The
+three dispatcher actions** and **The OCL comes from the browser** describe
+them.
 
 ## Running it
 
-1. Run `OrgChart.exe`. `ServerCode.pas` registers it as
-   `OrgChart.OrgChart`, class id `{AE605A6F-9C63-4CA4-90FC-B4D75614D4D7}`.
-2. The database is InterBase, `OrgChart.gdb`, through a
-   `TBoldDatabaseAdapterIB` (now under `Source\Deprecated\Persistance\IBX`).
-   **Create DB**, then **Open system**.
-3. Press **Generate Data** (`dmMain.GenerateData`) to seed companies, offices,
-   departments and people.
-4. For the browser half, deploy `OrgChartISAPI.dll` with `OrgChart.htm`,
-   `LastPage.htm` and the `XSL\` folder beside it, and request
-   `.../OrgChartISAPI.dll/home`.
+Open `OrgChart.dproj` (Win32 and Win64) and run it. Its unit search path
+points at Bold's source folders in this repository, so it builds as cloned.
+
+1. The database is a SQLite file, `OrgChart.db`, next to the program, reached
+   through FireDAC: `FDConnection1` and `BoldDatabaseAdapterFireDAC1` on the
+   data module. No database server is needed. The data module creates the file
+   and Bold's tables at the first start, through `UseDemoDatabase` in
+   `examples\Shared\DemoSQLite.pas`. **Create DB** asks and then empties the
+   database.
+2. Press **Open system**, then **Generate Data** (`dmMain.GenerateData`) to
+   seed a company, an office, departments and people.
+3. Press **Companies as HTML** or **Persons as HTML**. `OrgChartHTML.pas`
+   exports the list with `TBoldXMLExporter`, transforms it with
+   `XSL\Company.xslt` or `XSL\Person.xslt` (MSXML), writes the page to the
+   temporary folder and opens it in the browser. The links and forms on the
+   page were made for the web half and lead nowhere here.
+
+## What does not work today
+
+A company without a logo cannot be saved: **Update DB** raises "NOT NULL
+constraint failed: Company.Logo". `Logo` does not allow null in the model, and
+Bold's database adapters send the empty blob of a new company as NULL (seen
+with Delphi 13 on 2026-12-25; the cause is in Bold, not in this example, and
+not in SQLite). **Generate Data** therefore draws a logo for its company. For a
+company added by hand, load a logo with **Load from file** before saving.
 
 ## The model
 
@@ -74,6 +91,8 @@ names change. In the model that would have been one line of
 `Bold.DerivationOCL`.
 
 ## The three dispatcher actions
+
+This section is about the web half, which is not ported.
 
 `dmServer.dfm` registers the COM object `Dispatcher` under server class
 `OrgChart` with three actions:
@@ -120,7 +139,9 @@ five shipped stylesheets divide into two display pages (`Person.xslt`,
 
 `XMLExporter\` holds three units that are **not** part of `Source\`:
 `BoldXMLExporter`, `BoldXMLExportAdapters` and `BoldXMLExportInterfaces`. They
-are compiled into this project directly, from a CVS path dated 2003.
+are compiled into this project directly, from a CVS path dated 2003. They use
+Bold's import of the MSXML type library, `Bold_MSXML_TLB` in
+`Source\Common\MSXML`.
 
 `TBoldXMLExporter` walks an object or a list and emits an element per object and
 per attribute, decorated with namespaced attributes such as `XML.boldID` and
@@ -140,6 +161,8 @@ person's employer by matching one against the other inside the same document:
 ```
 
 ## The OCL comes from the browser
+
+This section is about the web half, which is not ported.
 
 `OrgChart.htm` has no server-side logic at all. Its JavaScript assembles an OCL
 expression from what you typed and puts it in a hidden field:
@@ -193,15 +216,15 @@ render a many-to-many attribute in a single cell.
 
 | File | What it holds |
 | --- | --- |
-| `OrgChart.dpr` | the server application: `dmMain`, `ServerDataModule`, `frmMain` |
-| `MainDataModule.pas` / `.dfm` | the model, the system handle, the IB database, the manipulator, `GenerateData` |
-| `dmServer.pas` / `.dfm` | the dispatcher, its three action handlers, the COM server handle, `XSLTransform` |
+| `OrgChart.dpr` / `.dproj` | the application: `dmMain`, `frmMain` |
+| `OrgChartHTML.pas` | a list of objects as a web page: exporter, style sheet, browser |
+| `MainDataModule.pas` / `.dfm` | the model, the system handle, the FireDAC connection, the manipulator, `GenerateData` |
+| `dmServer.pas` / `.dfm` | not ported, in no project: the dispatcher, its three action handlers, the COM server handle, `XSLTransform` |
 | `MainForm.pas` / `.dfm` | the administration UI |
-| `ServerCode.pas` | registers the COM server factory |
+| `ServerCode.pas` | not ported, in no project: registers the COM server factory |
 | `OrgChartISAPI.dpr`, `Webmodule.pas` / `.dfm` | the ISAPI extension |
 | `OrgChart.htm` | the search page, and the JavaScript that writes the OCL |
 | `LastPage.htm` | the confirmation page, served through a `TPageProducer` |
 | `XSL\*.xslt` | two display and three edit stylesheets |
 | `XMLExporter\*.pas` | the local exporter, not part of `Source\` |
 | `Model\OrgChart.mdl` | the original Rose model; the authoritative copy is in `MainDataModule.dfm` |
-| `ORGCHART.GDB`, `OrgChart.exe` | a populated database and a built executable, both checked in |

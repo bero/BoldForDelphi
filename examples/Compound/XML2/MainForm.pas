@@ -15,7 +15,7 @@ uses
   BoldCheckBox,
   BoldAFPPluggable,
   BoldImage,
-  BoldDBActions, BoldIBDatabaseAction;
+  BoldDBActions;
 
 type
   TfrmMain = class(TForm)
@@ -71,7 +71,17 @@ type
     BoldGrid3: TBoldGrid;
     blhSearchPerson: TBoldListHandle;
     BoldGrid4: TBoldGrid;
-    BoldIBDatabaseAction1: TBoldIBDatabaseAction;
+    actCreateDB: TAction;
+    actCompaniesAsHTML: TAction;
+    actPersonsAsHTML: TAction;
+    btnCompaniesAsHTML: TButton;
+    btnPersonsAsHTML: TButton;
+    procedure actCreateDBExecute(Sender: TObject);
+    procedure actCreateDBUpdate(Sender: TObject);
+    procedure actCompaniesAsHTMLExecute(Sender: TObject);
+    procedure actPersonsAsHTMLExecute(Sender: TObject);
+    procedure actAsHTMLUpdate(Sender: TObject);
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure AddAddressActionExecute(Sender: TObject);
     procedure AddAddressActionUpdate(Sender: TObject);
     procedure LoadLogFromFileExecute(Sender: TObject);
@@ -89,7 +99,9 @@ implementation
 
 uses
   MainDataModule,
-  OrgChartClasses;
+  OrgChartClasses,
+  OrgChartHTML,
+  DemoSQLite;
 
 {$R *.DFM}
 
@@ -119,6 +131,51 @@ end;
 procedure TfrmMain.Button6Click(Sender: TObject);
 begin
   dmMain.GenerateData;
+end;
+
+// Create DB: asks, then empty tables again.
+procedure TfrmMain.actCreateDBExecute(Sender: TObject);
+begin
+  RecreateDemoDatabase(dmMain.BoldPersistenceHandleDB1);
+end;
+
+procedure TfrmMain.actCreateDBUpdate(Sender: TObject);
+begin
+  actCreateDB.Enabled := not dmMain.OrgChartSystem.Active;
+end;
+
+// The two lists as the web page of the example showed them: exported to XML
+// by TBoldXMLExporter, turned into HTML by the style sheets in the XSL
+// folder, and opened in the browser.
+procedure TfrmMain.actCompaniesAsHTMLExecute(Sender: TObject);
+begin
+  ShowObjectsAsHTML(dmMain.BoldManipulator1, blhAllCompany.ObjectList, 'Company',
+    ['Person', 'Office', 'Address', 'Employment', 'Department', 'Description']);
+end;
+
+procedure TfrmMain.actPersonsAsHTMLExecute(Sender: TObject);
+begin
+  ShowObjectsAsHTML(dmMain.BoldManipulator1, blhAllPerson.ObjectList, 'Person',
+    ['Company', 'Office', 'Address', 'Employment', 'Department', 'Description']);
+end;
+
+procedure TfrmMain.actAsHTMLUpdate(Sender: TObject);
+begin
+  (Sender as TAction).Enabled := dmMain.OrgChartSystem.Active;
+end;
+
+// Closing a system that holds unsaved objects raises, so ask first
+procedure TfrmMain.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  CanClose := True;
+  if dmMain.OrgChartSystem.Active and dmMain.OrgChartSystem.System.BoldDirty then
+    case MessageDlg('There are unsaved objects. Save them before closing?',
+      mtConfirmation, [mbYes, mbNo, mbCancel], 0) of
+      mrYes: dmMain.OrgChartSystem.UpdateDatabase;
+      mrNo: dmMain.OrgChartSystem.System.Discard;
+    else
+      CanClose := False;
+    end;
 end;
 
 end.
