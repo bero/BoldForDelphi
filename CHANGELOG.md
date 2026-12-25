@@ -632,6 +632,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- Every write to a multi-language string (`TBAMLString`) raised "Invalid class
+  typecast", and so did opening a system that initializes one. The string of
+  each language is owned by the multi-language string, and
+  `TBoldMember.BoldSystem` had no answer for a member owned by another member.
+  It now answers the system of the owner, or nil when there is none (#167).
 - `TBoldActivateSystemAction` fired `OnSystemOpened` and `OnSystemClosed` in the
   middle of the notification that reports the switch, before the handles
   subscribed ahead of it had heard of it. A list handle that a grid had read

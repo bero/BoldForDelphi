@@ -3026,10 +3026,14 @@ begin
     Assert(OwningElement is TBoldObject);
     Result := TBoldObject(OwningElement).BoldSystem
   end
+  else if OwningElement is TBoldSystem then
+    Result := TBoldSystem(OwningElement)
+  // A member can be owned by another member: a multi-language string owns
+  // the string of each language
+  else if OwningElement is TBoldMember then
+    Result := TBoldMember(OwningElement).BoldSystem
   else
-  begin
-    result := OwningElement as TBoldSystem;
-  end;
+    Result := nil;
 end;
 
 function TBoldSystem.CanDeleteObject(anObject: TBoldObject): boolean;
