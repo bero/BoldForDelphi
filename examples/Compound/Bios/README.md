@@ -34,6 +34,14 @@ handles and controls live in `Source\ClientHandlesCom` and `Source\ClientGuiCom`
 which no package in `packages\` includes, so the IDE does not have them on its
 palette.
 
+## What does not work today
+
+`Server` builds and starts. `Client` and `ServerAndClient` do not compile (seen
+with Delphi 13 on 2026-12-25): `Source\ClientHandlesCom\Core\boldexpressionhandlecom.pas`
+uses the unit `BoldVariableDefinitionCom`, which is only in `Source\Deprecated`
+and not on the search path. Bold's COM layer is on its way out (issue #149), so
+the two client programs are left as they are.
+
 ## Running it
 
 1. Build and run **Server.exe**. `Server\ServerCode.pas` registers it through

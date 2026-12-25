@@ -156,7 +156,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 | [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | Delphi, VCL | A list handle rooted on another list handle | Yes (FireDAC, UniDAC or XML) |
 | [AssociationClass](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/AssociationClass) | Delphi, VCL | An association that carries data of its own | Builds (`.dproj`); FireDAC on SQLite |
 | [Constraints](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/Constraints) | Delphi, VCL | OCL constraints on classes and attributes | Builds (`.dproj`); FireDAC on SQLite |
-| [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | Builds (`.dproj`); FireDAC on SQLite |
+| [CustomAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/CustomAttributes) | Delphi, VCL | Attribute types of your own | `.dproj`, FireDAC on SQLite; does not compile yet, see its README |
 | [DataSetAndReporting](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DataSetAndReporting) | Delphi, VCL | `TBoldDataSet`: a Bold list as a `TDataSet` for reports | `.dpr`, IBX, QuickReport |
 | [DerivedAttributes](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedAttributes) | Delphi, VCL | Attributes computed from OCL and kept current | Builds (`.dproj`); FireDAC on SQLite |
 | [DerivedHandle](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/DerivedHandle) | Delphi, VCL | `TBoldDerivedHandle`: a value computed in Delphi code | Builds (`.dproj`); FireDAC on SQLite |
@@ -170,7 +170,7 @@ In `examples/Simple/ObjectSpace`. All are Delphi VCL programs.
 
 ## User interface controls
 
-In `examples/Simple/GUIControls`. All are Delphi VCL programs. They build as they are (`.dproj`, FireDAC on SQLite).
+In `examples/Simple/GUIControls`. All are Delphi VCL programs. They build as they are (`.dproj`, FireDAC on SQLite); MultiLang builds but cannot save yet, see its README.
 
 | Example | Toolchain | What it shows |
 |---------|-----------|---------------|
@@ -200,7 +200,7 @@ In `examples/Compound`.
 | [ASP](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ASP) | Delphi, VCL and an ISAPI library | An object space served over HTTP by an ISAPI extension | Yes, Windows |
 | [Conway](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Conway) | Delphi, VCL | Game of Life computed entirely by OCL derivations | Yes, no database |
 | [Building](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Building) | Delphi, VCL | Nearly every Bold-aware VCL feature in one form | Builds (`.dproj`); FireDAC on PostgreSQL or SQL Server |
-| [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | Delphi, VCL | The Building demo with the object space in a COM server | Builds (`.dproj`); FireDAC on SQLite; COM |
+| [Bios](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Bios) | Delphi, VCL | The Building demo with the object space in a COM server | `Server` builds (`.dproj`), the two clients do not; FireDAC on SQLite; COM |
 | [bios2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/bios2) | Delphi, VCL | Remote navigation compared with a COM service object | Builds (`.dproj`); FireDAC on SQLite; COM |
 | [ExternalPersistence](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence) | Delphi, VCL | Objects read from a database Bold does not own | `.dpr`, BDE and IBX |
 | [ExternalPersistence2](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/ExternalPersistence2) | Delphi, VCL | The same, with the mapping declared in the model | `.dpr`, IBX |

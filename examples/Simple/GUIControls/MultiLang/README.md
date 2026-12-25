@@ -35,6 +35,22 @@ The three `MLTestAttributesD4/D5/D6.dpk` files are Delphi 4, 5 and 6 design-time
 packages requiring `Bold30D4`, `Bold31D5` and `Bold31D6`, none of which exists
 here. They are historical and are not needed to run the demo.
 
+## What does not work today
+
+The program builds, **Open system** fills the database with its example data,
+and reading, writing and switching the language of a multi-language string
+work. Two things in Bold itself, not in this example, still stop it (seen with
+Delphi 13 on 2026-12-25):
+
+- The two lists of value-set values, `HouseKind.allInstances` and
+  `PersonCategory.allInstances`, raise "String validation failed": two error
+  boxes right after **Open system**.
+- **Save to DB** raises "Interface not supported" and writes nothing. Closing
+  the window saves too, so it shows the same box and stays open; **Close
+  system** and then **No** is the way out.
+
+The rest of this page describes how the example is meant to work.
+
 ## Telling Bold how languages are modelled
 
 `MainForm`'s initialization section is the configuration:

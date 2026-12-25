@@ -30,6 +30,17 @@ database.
 
 Press **Open system**.
 
+## What does not work today
+
+The program does not compile with today's Bold (seen with Delphi 13 on
+2026-12-25). `BACoordinate.pas` and `BACoordinatePMapper.pas` are written
+against the attribute and mapper interfaces of 2004; the first error is
+`BACoordinatePMapper.pas(42): E2037 Declaration of 'ValueToParam' differs from
+previous declaration`. The project file, the FireDAC connection and the other
+four attribute types are ported; the coordinate attribute has to be rewritten
+before the program runs. The rest of this page describes how it is meant to
+work.
+
 ## The five attribute types
 
 | Model type | Delphi class | Derived from | What it adds |
