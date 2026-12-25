@@ -410,6 +410,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows no system "Bad Image" message box.
 
 ### Changed
+- The Delphi GUI test runner (`UnitTestGUI.dproj`) is a 64-bit program by
+  default, as the console runner is: Win64 is a target platform of the
+  project and its default, and Win32 still builds. Until now the project
+  had Win32 only, so `UnitTest\build.ps1 -GUI` failed on the script's Win64
+  default (F2613, unit `Windows` not found). Both runners now find the same
+  tests; the 32-bit one lacks the test that needs an address above 2 GB (#84)
 - `TBoldDerivedHandle` no longer tests the `ATTRACS` define. Like the cursor,
   expression, filtered and sorted handles since 26.1.0, it always times its
   derivation through `BoldPerformanceStub`, whose methods do nothing. No unit

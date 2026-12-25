@@ -9,7 +9,8 @@
 #   -Platform  : Target platform (default: "Win64"). Linux64 needs an imported Linux SDK
 #                (SDK Manager), not a running PAServer, and writes the ELF UnitTest, without
 #                an extension, next to this script; see README.md, "Delphi on Linux64".
-#   -GUI       : Build UnitTestGUI.dproj instead of UnitTest.dproj
+#   -GUI       : Build UnitTestGUI.dproj instead of UnitTest.dproj (Win64 by default as
+#                well, or -Platform Win32; it has no Linux64 target)
 #   -DelphiVersion : Registry version of the Delphi to use (e.g. 23.0 = 12 Athens).
 #                Default: newest installed. The vendored UniDAC 10.4 does not compile with
 #                Delphi 13, so with that copy use -Config DebugUniDAC together with

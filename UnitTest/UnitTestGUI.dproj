@@ -1,13 +1,13 @@
 ﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{0E640DF1-D354-4131-A785-A780872C6C46}</ProjectGuid>
-        <ProjectVersion>20.3</ProjectVersion>
+        <ProjectVersion>20.5</ProjectVersion>
         <FrameworkType>VCL</FrameworkType>
         <Base>True</Base>
         <Config Condition="'$(Config)'==''">Debug</Config>
-        <Platform Condition="'$(Platform)'==''">Win32</Platform>
+        <Platform Condition="'$(Platform)'==''">Win64</Platform>
         <ProjectName Condition="'$(ProjectName)'==''">UnitTestGUI</ProjectName>
-        <TargetedPlatforms>1</TargetedPlatforms>
+        <TargetedPlatforms>3</TargetedPlatforms>
         <AppType>Application</AppType>
         <MainSource>UnitTestGUI.dpr</MainSource>
     </PropertyGroup>
@@ -35,9 +35,21 @@
         <Cfg_1>true</Cfg_1>
         <Base>true</Base>
     </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win64)'!=''">
+        <Cfg_1_Win64>true</Cfg_1_Win64>
+        <CfgParent>Cfg_1</CfgParent>
+        <Cfg_1>true</Cfg_1>
+        <Base>true</Base>
+    </PropertyGroup>
     <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_2)'!=''">
         <Cfg_2>true</Cfg_2>
         <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win64)'!=''">
+        <Cfg_2_Win64>true</Cfg_2_Win64>
+        <CfgParent>Cfg_2</CfgParent>
+        <Cfg_2>true</Cfg_2>
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
@@ -71,6 +83,11 @@
         <DCC_ConsoleTarget>true</DCC_ConsoleTarget>
         <UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
         <UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
+        <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
+        <BT_BuildType>Debug</BT_BuildType>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+        <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>
@@ -88,11 +105,17 @@
         <Manifest_File>(None)</Manifest_File>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
     </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
+        <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
+    </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">
         <DCC_LocalDebugSymbols>false</DCC_LocalDebugSymbols>
         <DCC_Define>RELEASE;$(DCC_Define)</DCC_Define>
         <DCC_SymbolReferenceInfo>0</DCC_SymbolReferenceInfo>
         <DCC_DebugInformation>0</DCC_DebugInformation>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">
+        <AppDPIAwarenessMode>PerMonitorV2</AppDPIAwarenessMode>
     </PropertyGroup>
     <ItemGroup>
         <DelphiCompile Include="$(MainSource)">
@@ -103,7 +126,9 @@
         <DCCReference Include="Code\Persistence\BoldTestCaseFireDAC.pas"/>
         <DCCReference Include="Code\Persistence\BoldTestCaseDB.pas"/>
         <DCCReference Include="Code\Persistence\BoldTestCaseDBFireDAC.pas"/>
-        <DCCReference Include="Code\Persistence\BoldTestCaseUniDAC.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldExceptionTrace.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldExceptionLog.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldTemplateExpander.pas"/>
         <DCCReference Include="Code\Common\Test.BoldUMLTypes.pas"/>
         <DCCReference Include="Code\ObjectSpace\jehoBCBoldTest.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.FetchInvalidAttribute.pas"/>
@@ -116,39 +141,142 @@
             <DesignClass>TDataModule</DesignClass>
         </DCCReference>
         <DCCReference Include="Code\ObjectSpace\maan_FetchRefetch.pas"/>
+        <DCCReference Include="Code\ObjectSpace\dmBoldTest.pas">
+            <Form>BoldTestDM</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
+        <DCCReference Include="Code\ObjectSpace\BoldTestDMFireDAC.pas">
+            <Form>BoldTestDMFireDAC</Form>
+            <DesignClass>TDataModule</DesignClass>
+        </DCCReference>
         <DCCReference Include="Code\ObjectSpace\Test.BoldUndoHandler.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclError.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclClasses.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclLightWeightNodes.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclEvaluation.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclExpressionCheck.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclPropEditor.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldOclObjectTimeStamp.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.BoldSystem.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.BoldSystemPersistent.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.BoldLinks.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldExternalObjectSpaceEventHandler.pas"/>
         <DCCReference Include="Code\FreestandingValueSpace\Test.BoldFreeStandingValueFactories.pas"/>
+        <DCCReference Include="Code\FreestandingValueSpace\Test.BoldFreeStandingValues.pas"/>
         <DCCReference Include="Code\Common\Test.BoldDefaultTaggedValues.pas"/>
         <DCCReference Include="Code\RTModel\Test.BoldMemberTypeDictionary.pas"/>
         <DCCReference Include="Code\RTModel\Test.BoldGeneratedCodeDictionary.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldPersistenceHandle.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldPersistenceHandleDB.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldPersistenceNotifier.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldDbParameter.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldUpdatePrecondition.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldPersistenceController.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldPersistenceOperationXMLStreaming.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDbValidator.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDbCopy.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDbCopyFireDAC.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldClientLibrary.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldFireDACInterfaces.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldAbstractSnooper.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldAbstractObjectUpgraderHandle.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldPMapperLists.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldSQLMappingInfo.pas"/>
+        <DCCReference Include="Code\PMapper\Test.BoldSqlParameterization.pas"/>
+        <DCCReference Include="Code\PMapper\Test.BoldSqlNodes.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldPMappersDefault.pas"/>
+        <DCCReference Include="Code\PMapper\Test.BoldPMappersDefaultMocks.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldPMTransactionGuards.pas"/>
+        <DCCReference Include="Code\PMapper\BoldDbEvolutorScenarios.pas"/>
         <DCCReference Include="Code\PMapper\Test.BoldDbEvolutor.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.BoldOldValueHandler.pas"/>
+        <DCCReference Include="Code\PMapper\Test.BoldAbstractObjectUpgrader.pas"/>
+        <DCCReference Include="Code\PMapper\Test.BoldSQLDatabaseConfig.pas"/>
+        <DCCReference Include="Code\Common\BoldTestFramework.pas"/>
         <DCCReference Include="Code\Common\Test.BoldUtils.pas"/>
         <DCCReference Include="Code\Common\Test.BoldComponentPlatforms.pas"/>
         <DCCReference Include="Code\Persistence\Test.PersistenceFireDAC.pas"/>
+        <DCCReference Include="Code\Persistence\BoldPersistenceScenarios.pas"/>
+        <DCCReference Include="Code\Persistence\Test.PersistenceScenariosFireDAC.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldBatchQueries.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDatabaseTableExists.pas"/>
+        <DCCReference Include="Code\Persistence\Benchmark.BoldFetch.pas"/>
+        <DCCReference Include="Code\Persistence\Benchmark.BoldIdListSql.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldSqlParameterizationBlocks.pas"/>
+        <DCCReference Include="Code\Persistence\Test.BoldDBInterfacesLogging.pas"/>
         <DCCReference Include="Code\Common\Test.BoldGUIDUtils.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldIsoDateTime.pas"/>
         <DCCReference Include="Code\ProductControl\Test.BoldMD5.pas"/>
         <DCCReference Include="Code\Propagator\Test.BoldThreadSafeQueue.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldThread.pas"/>
         <DCCReference Include="Code\Common\Test.BoldThreadSafeLog.pas"/>
         <DCCReference Include="Code\Common\Test.BoldLogInterfaces.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldLogHandler.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldDebugActions.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldGuard.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldQueue.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldRegEx.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldEnvironment.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldContainers.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldControlPack.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldExternalizedReferences.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldStubs.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldTestFramework.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldUMLTaggedValues.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldIndexCollection.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldEventQueue.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldTaggedValueList.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldSharedStrings.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldBase.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldNamedValueList.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldHashIndexes.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldDeriver.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldSubscription.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldSubscribableCollection.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldBase64.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldSorter.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldTaggedValueSupport.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldNameExpander.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldTypeNameDictionary.pas"/>
+        <DCCReference Include="Code\ValueSpace\Test.BoldGlobalId.pas"/>
+        <DCCReference Include="Code\ValueSpace\Test.BoldCondition.pas"/>
+        <DCCReference Include="Code\ValueSpace\Test.BoldDefaultXMLStreaming.pas"/>
+        <DCCReference Include="Code\ValueSpace\Test.BoldDefaultId.pas"/>
+        <DCCReference Include="Code\ValueSpace\Test.BoldId.pas"/>
+        <DCCReference Include="Code\ObjectSpace\jehoBoldTestDataModule.pas"/>
         <DCCReference Include="Code\ObjectSpace\Test.BoldAttributes.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldElements.pas"/>
         <DCCReference Include="Code\UMLModel\Test.BoldUMLModelValidator.pas"/>
+        <DCCReference Include="Code\UMLModel\Test.BoldModel.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldListHandle.pas">
             <Form>Mock tests using Delphi-Mocks framework</Form>
         </DCCReference>
+        <DCCReference Include="Code\Handles\Test.BoldActions.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldDataSet.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldGrid.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldGridCore.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldNavigatorCore.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldSortedHandle.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldFilteredHandle.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldDerivedHandle.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldOclVariables.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldOclRepository.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldSystemHandle.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldUnloaderHandle.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldCollections.pas"/>
+        <DCCReference Include="Code\ObjectSpace\Test.BoldSSExcept.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldDefs.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldURI.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldDirectoryTraverser.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldFileHandler.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldPlatform.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldXMLStreaming.pas"/>
+        <DCCReference Include="Code\Common\Test.BoldLogReceiverInterface.pas"/>
         <DCCReference Include="Code\Mocks\Test.BoldDBInterfacesMock.pas"/>
         <DCCReference Include="Code\Integration\BoldTestPersistence.pas"/>
+        <DCCReference Include="Code\Integration\BoldDatabaseOperationsTestCase.pas"/>
         <DCCReference Include="Code\Integration\Test.BoldPersistence.pas"/>
-        <DCCReference Include="Code\ObjectSpace\Test.BoldOclObjectTimeStamp.pas"/>
+        <DCCReference Include="Code\MoldModel\Test.BoldMeta.pas"/>
         <DCCReference Include="Code\Persistence\Test.BoldHTTPPersistenceControllerClient.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
@@ -842,6 +970,9 @@
                     <Platform Name="Win64x">
                         <Operation>1</Operation>
                     </Platform>
+                    <Platform Name="WinARM64EC">
+                        <Operation>1</Operation>
+                    </Platform>
                 </DeployClass>
                 <DeployClass Name="ProjectiOSDeviceDebug">
                     <Platform Name="iOSDevice32">
@@ -912,6 +1043,10 @@
                         <RemoteDir>Assets</RemoteDir>
                         <Operation>1</Operation>
                     </Platform>
+                    <Platform Name="WinARM64EC">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
                 </DeployClass>
                 <DeployClass Name="UWP_DelphiLogo44">
                     <Platform Name="Win32">
@@ -919,6 +1054,10 @@
                         <Operation>1</Operation>
                     </Platform>
                     <Platform Name="Win64">
+                        <RemoteDir>Assets</RemoteDir>
+                        <Operation>1</Operation>
+                    </Platform>
+                    <Platform Name="WinARM64EC">
                         <RemoteDir>Assets</RemoteDir>
                         <Operation>1</Operation>
                     </Platform>
@@ -1135,10 +1274,11 @@
                 <ProjectRoot Platform="Win32" Name="$(PROJECTNAME)"/>
                 <ProjectRoot Platform="Win64" Name="$(PROJECTNAME)"/>
                 <ProjectRoot Platform="Win64x" Name="$(PROJECTNAME)"/>
+                <ProjectRoot Platform="WinARM64EC" Name="$(PROJECTNAME)"/>
             </Deployment>
             <Platforms>
                 <Platform value="Win32">True</Platform>
-                <Platform value="Win64">False</Platform>
+                <Platform value="Win64">True</Platform>
             </Platforms>
         </BorlandProject>
         <ProjectFileVersion>12</ProjectFileVersion>

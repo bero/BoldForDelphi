@@ -69,14 +69,17 @@ it reads environment variables at startup.
 ## Building and Running
 
 **In the IDE:** open `UnitTest.groupproj` (contains the console runner
-`UnitTest.dproj` and the GUI runner `UnitTestGUI.dproj`) and build.
+`UnitTest.dproj` and the GUI runner `UnitTestGUI.dproj`) and build. Both are
+64-bit programs by default (platform Win64) and find the same tests; both
+build for Win32 as well.
 
 **Command line:**
 
 ```powershell
 .\build.ps1                  # console runner, Debug/Win64
 .\build.ps1 -Platform Win32  # the 32-bit runner
-.\build.ps1 -GUI             # GUI runner
+.\build.ps1 -GUI             # GUI runner, Debug/Win64
+.\build.ps1 -GUI -Platform Win32  # the 32-bit GUI runner
 .\UnitTest.exe               # run all tests
 ```
 
