@@ -637,11 +637,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   member handed the mapper the value of a plain string, which has no blob
   content. It now hands out `TBAMLString_Proxy`, which also has the blob
   stream content the mapper asks for when it reads, and whose `asString` is
-  the string of all languages (for a blob column stored as a string). The
-  stored form is unchanged: an ANSI string in the code page of the machine
-  with character 255 between the parts, so a text outside that code page is
-  still lost and a text that contains that character cannot be read back
+  the stored form of all languages (for a blob column stored as a string)
   (#168).
+- **Action needed:** the stored form of a multi-language string
+  (`TBAMLString`) is now UTF-8, with the unit separator (character 31) before
+  each language name and each text. An older Bold finds no language in a
+  value of the new form and shows every text empty, without an error: every
+  program on a database must be upgraded together. The former form was an
+  ANSI string in the code page of the machine with character 255 between the
+  parts: a text outside that code page was stored as question marks, a text
+  with character 255 in it could not be read back, and under Free Pascal on
+  Linux nothing was read back at all. The former form is still read, in the
+  code page of the reading machine, and written in the new form at the next
+  save. A non-ASCII text needs more bytes than before. A name or a text that
+  holds character 31 is refused at the save with an error, and so is a value
+  that is neither form at the read. With `FieldTypeForBlob = ftString` the
+  column holds the same UTF-8 bytes as an ANSI string (a non-ASCII text is
+  not readable in the column), and the save is refused where the code page of
+  the machine does not give those bytes back. The representation
+  `brMLString` has the new form too and still accepts the former one (#168).
 - The empty text found the first value of a value set. Since the merge of
   April 2021 `TBAValueSetValueList.FindByString` and `FindByText` compare every
   representation of a value, and they started at representation 0, an empty

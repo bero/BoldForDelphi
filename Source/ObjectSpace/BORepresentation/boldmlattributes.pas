@@ -17,6 +17,14 @@ uses
 
 const
   brMLString = 0;
+  // The representation brMLString, and the stored form of a multi-language
+  // string: the unit separator, the name of a language, the unit separator,
+  // the text, for each language. Stored as UTF-8; in a string column
+  // (FieldTypeForBlob = ftString) as the same bytes.
+  MLSeparator: Char = #31;
+  // Before 27.1 the form was name, character 255, text, character 255, as
+  // an ANSI string. It is still read.
+  MLFormerSeparator: Char = Char($FF);
 
 type
   {--- Forward declarations ---}
@@ -84,6 +92,8 @@ type
     procedure InternalSetDataValue(Representation:TBoldRepresentation; Value: String);
     function GetContentAsBlob: TBoldAnsiString;
     procedure SetContentAsBlob(const NewValue: TBoldAnsiString);
+    function GetStorableString: string;
+    function GetContentAsStoredString: string;
     function GetStringBylanguage(LanguageName: String): TBAString;
   protected
     procedure AssignContentValue(const Source: IBoldValue); override;
@@ -124,6 +134,13 @@ type
     procedure EndSupressEvents;
   protected
     function GetContentAsString: String; override;
+    // asString of the blob content is what the blob mapper writes when the
+    // column of a blob is a string. asString of the string content stays the
+    // inherited method: it fills the copy of the rollback area and must not
+    // refuse a text in the middle of an edit.
+    function GetStoredContentAsString: String;
+    function IBoldBlobContent.GetContentAsString = GetStoredContentAsString;
+    function IBoldBlobStreamContent.GetContentAsString = GetStoredContentAsString;
     property ProxedMLString: TBAMLString read GetProxedMLString;
   public
     class function MakeProxy(ProxedMember: TBoldMember; Mode: TBoldDomainElementProxyMode): TBoldMember_Proxy; override;
@@ -465,14 +482,79 @@ begin
     AsString := Source.AsString;
 end;
 
-function TBAMLString.GetContentAsBlob: TBoldAnsiString;
+function TBAMLString.GetStorableString: string;
+var
+  i, Separators: integer;
 begin
-  result := TBoldAnsiString(StringRepresentation[brMLString]);
+  Result := StringRepresentation[brMLString];
+  Separators := 0;
+  for i := 1 to Length(Result) do
+    if Result[i] = MLSeparator then
+      Inc(Separators);
+  // A separator in a name or a text would cut it in two when it is read
+  if Separators <> 2 * fMLStrings.Count then
+    raise EBold.CreateFmt(sMLStringHoldsSeparator, [ClassName]);
+end;
+
+function TBAMLString.GetContentAsBlob: TBoldAnsiString;
+var
+  Encoded: UTF8String;
+begin
+  // The bytes of the UTF-8 form, moved and not assigned: an assignment
+  // would convert them to the code page of the machine
+  Encoded := UTF8Encode(GetStorableString);
+  SetLength(Result, Length(Encoded));
+  if Length(Encoded) > 0 then
+    Move(Encoded[1], Result[1], Length(Encoded));
+end;
+
+function TBAMLString.GetContentAsStoredString: string;
+var
+  Stored: TBoldAnsiString;
+begin
+  // The bytes of asBlob as an ANSI string: what a free-standing blob value
+  // gives the mapper for a string column too, so that there is one form
+  Stored := GetContentAsBlob;
+  Result := string(Stored);
+  // The mapper reads a string column back as an ANSI string
+  if TBoldAnsiString(Result) <> Stored then
+    raise EBold.CreateFmt(sMLStringNotInCodePage, [ClassName]);
 end;
 
 procedure TBAMLString.SetContentAsBlob(const NewValue: TBoldAnsiString);
+var
+  Encoded: UTF8String;
+  Value: string;
+  i, PartStart: integer;
 begin
-  StringRepresentation[brMLString] := String(NewValue);
+  if NewValue = '' then
+    Value := ''
+  else if NewValue[1] = AnsiChar(MLSeparator) then
+  begin
+    // UTF-8, from a blob column or, as the same bytes, from a string column
+    SetLength(Encoded, Length(NewValue));
+    Move(NewValue[1], Encoded[1], Length(NewValue));
+    Value := UTF8ToString(Encoded);
+  end
+  else
+  begin
+    // The former form: name, byte 255, text, byte 255 for each language, in
+    // the code page of the machine. Cut at the bytes, so that it is read
+    // where that code page has no character 255 too.
+    Value := '';
+    PartStart := 1;
+    for i := 1 to Length(NewValue) do
+      if NewValue[i] = AnsiChar($FF) then
+      begin
+        Value := Value + MLSeparator + string(Copy(NewValue, PartStart, i - PartStart));
+        PartStart := i + 1;
+      end;
+    // No byte 255: written where the code page is UTF-8, or no stored form
+    // at all. As a string it is cut at character 255, or refused.
+    if Value = '' then
+      Value := string(NewValue);
+  end;
+  StringRepresentation[brMLString] := Value;
 end;
 
 
@@ -517,7 +599,7 @@ begin
     brMLString: begin
       Result := '';
       for i := 0 to fMLStrings.count - 1 do
-        result := result + fMLStrings[i] + #255 + TBAString(fMLStrings.Objects[i]).AsString + #255;
+        result := result + MLSeparator + fMLStrings[i] + MLSeparator + TBAString(fMLStrings.Objects[i]).AsString;
     end;
 
     brDefault: begin
@@ -554,10 +636,19 @@ begin
   end;
 end;
 
+// The position of the next separator from Start on, or one past the end
+function NextMLSeparator(const Value: string; Start: integer): integer;
+begin
+  Result := Start;
+  while (Result <= Length(Value)) and (Value[Result] <> MLSeparator) do
+    Inc(Result);
+end;
+
 procedure TBAMLString.InternalSetDataValue(Representation:TBoldRepresentation; Value: String);
 var
-  Lang, LangValue: String;
+  Lang, LangValue, Former: String;
   StringContent: IBoldStringContent;
+  i, PartStart, TextStart: integer;
 begin
   SetToNonNull;
   case Representation of
@@ -571,14 +662,37 @@ begin
         fMLStrings.Delete(0);
       end;
 
-      while Pos(#255, Value) <> 0 do
+      // The former form of this representation had character 255 after
+      // each part
+      if (Value <> '') and (Value[1] <> MLSeparator) then
       begin
-        Lang := copy(Value, 1, pos(#255, Value) - 1);
-        Delete(Value, 1, Pos(#255, Value));
-        LangValue := copy(Value, 1, pos(#255, Value) - 1);
-        Delete(Value, 1, Pos(#255, Value));
+        Former := Value;
+        Value := '';
+        PartStart := 1;
+        for i := 1 to Length(Former) do
+          if Former[i] = MLFormerSeparator then
+          begin
+            Value := Value + MLSeparator + Copy(Former, PartStart, i - PartStart);
+            PartStart := i + 1;
+          end;
+        // Without any separator it would be taken for a string without
+        // languages
+        if Value = '' then
+          raise EBold.CreateFmt(sMLStringNotStoredForm, [ClassName]);
+      end;
+      // separator, name, separator, text for each language
+      i := 1;
+      while i <= Length(Value) do
+      begin
+        TextStart := NextMLSeparator(Value, i + 1);
+        if TextStart > Length(Value) then
+          raise EBold.CreateFmt(sMLStringNotStoredForm, [ClassName]);
+        Lang := Copy(Value, i + 1, TextStart - i - 1);
+        PartStart := NextMLSeparator(Value, TextStart + 1);
+        LangValue := Copy(Value, TextStart + 1, PartStart - TextStart - 1);
         GetStringBylanguage(Lang).ProxyInterface(IBoldStringContent, bdepContents, StringContent);
         StringContent.asString := LangValue;
+        i := PartStart;
       end;
       Changed(beValueChanged, []);
     end;
@@ -728,7 +842,7 @@ begin
     if s.IsNull then
       SetContentToNull
     else
-      StringRepresentation[brMLString] := String(s.asBlob);
+      SetContentAsBlob(s.asBlob);
   end
   else
     raise EBold.CreateFmt(sUnknownTypeOfSource, [classname, 'AssignContentValue']); // do not localize
@@ -746,11 +860,15 @@ begin
   ProxedMLString.SetContentAsBlob(NewValue);
 end;
 
+function TBAMLString_Proxy.GetStoredContentAsString: String;
+begin
+  Result := ProxedMLString.GetContentAsStoredString;
+end;
+
 function TBAMLString_Proxy.GetContentAsString: String;
 begin
   // The inherited method answers the plain value of the string, which a
-  // multi-language string never fills. The blob mapper writes asString when
-  // the column of a blob is a string.
+  // multi-language string never fills
   Result := ProxedMLString.StringRepresentation[brMLString];
 end;
 

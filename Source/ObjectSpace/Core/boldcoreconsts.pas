@@ -191,6 +191,9 @@ const
   sNeedIntegerMemberX = 'For MultiLanguage to work, Class %s needs a member (integer) called "%s"';
   sMemberXMustBeInteger = 'For MultiLanguage to work, %s must be a TBAInteger, now it is a %s';
   sInvalidLanguageName = '%s: Invalid languagename %s';
+  sMLStringHoldsSeparator = '%s: a language name or a text holds character 31, which separates the parts of a stored multi-language string';
+  sMLStringNotInCodePage = '%s: the code page of this machine does not hold the UTF-8 bytes of a text, which cannot be stored in a string column';
+  sMLStringNotStoredForm = '%s: not the stored form of a multi-language string';
   sMLValueSetsRequireMLStrings = 'TBAMLValueSets can only use TBAMLStrings, not %s';
   sProxyClassDidntImplementInterface = 'ProxyClass for %s did not implement IBoldBlobContent';
 
