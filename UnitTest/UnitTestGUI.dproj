@@ -267,6 +267,7 @@
         <DCCReference Include="Code\Handles\Test.BoldNavigator.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigatorCore.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldProgressBar.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldRichEdit.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldSortedHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldFilteredHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldDerivedHandle.pas"/>
