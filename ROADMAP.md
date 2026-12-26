@@ -11,6 +11,7 @@ Make Bold a modern, well-documented and reliable model-driven framework and ORM 
 | Status | Meaning |
 |--------|---------|
 | Done | Completed |
+| Preview | Released and tested, but checked less than the VCL support, and still changing |
 | In Progress | Currently being worked on |
 | Planned | Scheduled for future release |
 | Considering | Under evaluation |
@@ -24,7 +25,6 @@ Make Bold a modern, well-documented and reliable model-driven framework and ORM 
 | Done | Delphi 11.3 Alexandria |
 | Done | Delphi 12.x Athens (one package for 12.1 Community Edition through 12.3) |
 | Done | Delphi 13 Florence |
-| Planned | Delphi 14+ |
 
 **Goal**: Support each new Delphi version within 30 days of release.
 
@@ -33,13 +33,15 @@ Make Bold a modern, well-documented and reliable model-driven framework and ORM 
 | Status | Item |
 |--------|------|
 | Done | Framework-neutral runtime: the object space, OCL, handles and persistence build without the VCL (#117) |
-| Done | Lazarus / Free Pascal: runtime packages `Bold`, `BoldLCL`, `BoldZeos` and design-time packages `dclBold`, `dclBoldZeos` (#117) |
+| Done | Delphi on Linux64: console programs and the test suite (#117) |
 | Done | Free Pascal test suite on Linux and Windows, run by GitHub Actions on every push (#117) |
-| Done | FireMonkey clients through `TBoldDataSet` and LiveBindings (#117) |
-| Done | Delphi on Linux64: FMX (through FmxLinux), console programs and the test suite (#117) |
-| In Progress | Standalone model editor with LCL and FMX clients, `Tools/ModelEditor` (#128) |
+| Preview | Lazarus / Free Pascal: runtime packages `Bold`, `BoldLCL`, `BoldZeos` and design-time packages `dclBold`, `dclBoldZeos` (#117) |
+| Preview | FireMonkey on Windows and Linux (through FmxLinux): clients through `TBoldDataSet` and LiveBindings (#117), a Bold grid (#140) and a Bold navigator (#146) |
+| Preview | BoldDraft, a standalone model editor with LCL and FMX clients, `Tools/ModelEditor` (#128) |
+| Planned | Bold grid for the LCL (#141) |
 | Planned | macOS (#127) |
-| Planned | Bold-aware user interface components for FMX and LCL |
+
+The items marked Preview are first released in 27.1.0.
 
 **VCL**: VCL applications stay supported. The framework-neutral core adds platforms; it does not remove the
 Bold-aware VCL controls or the VCL design-time support.
@@ -66,9 +68,9 @@ Bold-aware VCL controls or the VCL design-time support.
 |--------|---------|----------|
 | Done | FireDAC | SQL Server |
 | Done | FireDAC | PostgreSQL |
-| Done | FireDAC | Firebird |
+| In Progress | FireDAC | Firebird |
 | Done | FireDAC | SQLite |
-| Done | FireDAC | Oracle |
+| In Progress | FireDAC | Oracle |
 | Done | XML | File-based |
 | In Progress | FireDAC | MySQL |
 | In Progress | FireDAC | MariaDB |
@@ -88,8 +90,10 @@ Bold-aware VCL controls or the VCL design-time support.
 |--------|------|
 | Done | DUnitX test framework migration |
 | Done | Code coverage reporting with DelphiCodeCoverage |
+| Done | Tests of the Bold-aware VCL controls without a visible window (#162) |
 | Done | Adapter x engine test matrix (`UnitTest\run_matrix.ps1`: FireDAC and UniDAC on SQLite, SQL Server and PostgreSQL) |
 | Done | Memory checks: FastMM4 FullDebugMode for Delphi, heaptrc for Free Pascal |
+| Planned | A test project per database: Firebird, InterBase, Oracle, MariaDB and MySQL (#151 to #155) |
 | In Progress | Increase code coverage |
 | In Progress | Performance benchmarks (id-list SQL benchmarks exist) |
 | Done | GitHub Actions: the Free Pascal suite on every push and pull request, on Linux and Windows, SQLite and PostgreSQL |
@@ -105,7 +109,7 @@ Bold-aware VCL controls or the VCL design-time support.
 |--------|------|
 | Done | OCL parser and evaluator (117+ end-to-end evaluation tests) |
 | In Progress | Persistence layer: FireDAC and UniDAC adapters, batch queries, DbCopy and validator end-to-end tests |
-| In Progress | SQL generation from OCL (`collect(role)` added in 26.9.0) |
+| In Progress | OCL evaluated in the database (`EvaluateInPS`): more tests of the generated SQL |
 | Planned | Subscription system |
 
 ### Code Quality
@@ -115,8 +119,9 @@ Bold-aware VCL controls or the VCL design-time support.
 | Done | Remove deprecated database adapters (ADO, BDE, DBExpress) |
 | Done | Remove C++Builder-specific code |
 | In Progress | Fix warnings from Pascal Analyzer |
+| Planned | Move the COM/DCOM layer and the COM propagator to `Source/Deprecated`, then remove them (#149) |
 | Planned | Consolidate duplicate code |
-| Planned | Use generics |
+| Planned | Use generics (#12) |
 
 ## 5. Examples & Demos
 
@@ -128,11 +133,20 @@ Bold-aware VCL controls or the VCL design-time support.
 | Done | Five-step tutorial (`examples/Tutorial`) |
 | Done | Invoicing example with FMX, LCL and console clients |
 | Done | A README for every example |
-| In Progress | Building/Person demo (associations) |
+| Done | Building/Person demo (associations) |
+| Done | Most of the original examples ported from InterBase to SQLite (#135); each README names what does not work |
+| Planned | A client without a database, its object space served over HTTP (#185) |
 | Planned | REST API integration example |
 | Planned | Real-world application template |
 
 ## 6. Core Improvements
+
+### Diagnostics
+
+| Status | Item |
+|--------|------|
+| Done | Exception log, with call stacks under Free Pascal and under Delphi with a stack-trace library (#130) |
+| Planned | Log window for the LCL and FireMonkey (#134) |
 
 ### Performance
 
@@ -152,7 +166,6 @@ Bold-aware VCL controls or the VCL design-time support.
 | Done | Save prompt on close |
 | In Progress | Working SQL-script generator |
 | In Progress | Search/filter in model tree |
-| Planned | Model Editor v2 using DevExpress grid |
 
 ## 7. New Features (Under Consideration)
 
