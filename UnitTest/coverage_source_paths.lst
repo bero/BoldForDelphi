@@ -105,6 +105,7 @@
 ..\Source\Persistence\System
 ..\Source\Persistence\UDPPropagator
 ..\Source\Persistence\UniDAC
+..\Source\Persistence\UtilsGUI
 ..\Source\PMapper
 ..\Source\PMapper\Core
 ..\Source\PMapper\DBEvolutor

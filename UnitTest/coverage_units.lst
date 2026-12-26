@@ -224,6 +224,7 @@ BoldGenericListControlPackCom
 BoldGlobalId
 BoldGrid
 BoldGridCom
+BoldGridCore
 BoldGridPropertyEditors
 BoldGridPropertyEditorsCom
 BoldGridRTColEditor
@@ -349,6 +350,7 @@ BoldNameExpander
 BoldNamedValueList
 BoldNavigator
 BoldNavigatorCom
+BoldNavigatorCore
 BoldNavigatorDefs
 BoldNewObjectInterceptor
 BoldNodeControlPack
@@ -443,6 +445,7 @@ BoldPersistenceHandleUniDAC
 BoldPersistenceHandleUniDACReg
 BoldPersistenceNotifier
 BoldPersistenceNotifierReg
+BoldPersistenceProgressNotifier
 BoldPersistenceOperationXMLStreaming
 BoldPlaceableListSubscriber
 BoldPlaceableSubscriber
@@ -514,6 +517,7 @@ BoldSSExcept
 BoldSSLexU
 BoldSSYaccU
 BoldSamplesReg
+BoldSaveAndGeneratePlugin
 BoldSelectionListBox
 BoldSelectionListBoxReg
 BoldServer
