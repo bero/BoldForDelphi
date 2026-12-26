@@ -24,8 +24,9 @@ Before you start, [install](installation.md) the Bold package in Delphi.
 
 ## Step 2: Add a data module
 
-**File → New → Other → Delphi Files → Data Module**, and save it as `DataModule1.pas`. The Bold components that
-are not visual live here, so every form can share them.
+**File → New → Other → Delphi Files → Data Module**. Make sure its **Name** is `DataModule1`, and save the unit as
+`MainDataModule.pas`: the unit needs a name of its own, because a unit and a variable in it cannot both be called
+`DataModule1`. The Bold components that are not visual live here, so every form can share them.
 
 ## Step 3: Add the Bold components
 
@@ -48,7 +49,7 @@ Connect them in the Object Inspector:
 ## Step 4: Connect the database
 
 1. Drop a `TFDConnection` (FireDAC) on the data module. Set `DriverName` to `SQLite`, set `Params.Database` to a
-   file name such as `Building.db`, and set `LoginPrompt` to `False`. FireDAC creates the file when it first
+   file name such as `building.db`, and set `LoginPrompt` to `False`. FireDAC creates the file when it first
    connects.
 2. Drop a `TBoldDatabaseAdapterFireDAC` (page Bold Persistence) and set:
     - `Connection` → `FDConnection1`
@@ -107,7 +108,7 @@ association end.
 
 ## Step 7: Design the main form
 
-Add `DataModule1` to the main form's `uses` clause, then drop these components on the form.
+Add `MainDataModule` to the main form's `uses` clause, then drop these components on the form.
 
 **List handles** (page Bold Handles), one per list the form shows:
 
@@ -118,9 +119,12 @@ Add `DataModule1` to the main form's `uses` clause, then drop these components o
 
 **Controls** (page Bold Controls):
 
-- a `TBoldGrid` with `BoldHandle` = `blhAllPersons`
-- a `TBoldGrid` with `BoldHandle` = `blhAllBuildings`
+- a `TBoldGrid` with `BoldHandle` = `blhAllPersons` and `BoldAutoColumns` = `True`
+- a `TBoldGrid` with `BoldHandle` = `blhAllBuildings` and `BoldAutoColumns` = `True`
 - a `TBoldNavigator` with `BoldHandle` = `blhAllPersons`, to add and delete persons
+
+`BoldAutoColumns` gives the grid a column per attribute. Without it the grid has one column with an empty expression,
+and typing in that fails. To choose the columns yourself, see [`TBoldGrid`](../classes/TBoldGrid.md).
 
 **Actions**: drop a `TActionList`, and add with **New Standard Action** (category Bold Actions):
 
@@ -144,7 +148,9 @@ not exist yet.
 
 ## Working with objects in code
 
-The generated classes are ordinary Delphi classes that live in the object space.
+The generated classes are ordinary Delphi classes that live in the object space. The samples below run while the
+system is open (step 8). A form that uses them needs three units in its `uses` clause: `MainDataModule`,
+`BusinessClasses` for `TPerson` and `TBuilding`, and `BoldSystem` for `TBoldObjectList`.
 
 ### Create objects and links
 
