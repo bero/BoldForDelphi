@@ -638,6 +638,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- Opening the `VCLComponent` list of a driven property of
+  `TBoldPropertiesController` in the Object Inspector raised an access
+  violation: the property was registered with the editor of
+  `TBoldPropertyMapper`, whose class has the same name (#113)
 - A `TBoldComboBox` or `TBoldListBox` on a sorted list showed the text of
   another element in the row after two elements that changed places; choosing
   the row still gave the right element. A new row wrote its text before it was

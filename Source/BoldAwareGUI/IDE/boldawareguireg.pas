@@ -127,11 +127,14 @@ begin
   RegisterComponentEditor(TBoldAbstractDataSet, TBoldDataSetEditor);
   RegisterComponentEditor(TBoldPropertiesController,TBoldPropertiesControllerComponentEditor);
   RegisterPropertyEditor(TypeInfo(String), TBoldDrivenProperty, 'PropertyName', TPropertyNameProperty);
-  RegisterPropertyEditor(TypeInfo(TComponent), TBoldDrivenProperty, 'VCLComponent', TVCLComponentProperty);
+  // Two units have a TVCLComponentProperty, each for its own collection item: name the unit
+  RegisterPropertyEditor(TypeInfo(TComponent), TBoldDrivenProperty, 'VCLComponent',
+    BoldPropertiesControllerPropertyEditors.TVCLComponentProperty);
 
   RegisterComponentEditor(TBoldPropertyMapper,TBoldPropertyMapperComponentEditor);
   RegisterPropertyEditor(TypeInfo(String), TBoldPropertyMapping, 'VCLProperty', TVCLPropertyProperty);
-  RegisterPropertyEditor(TypeInfo(TComponent), TBoldPropertyMapping, 'VCLComponent', TVCLComponentProperty);
+  RegisterPropertyEditor(TypeInfo(TComponent), TBoldPropertyMapping, 'VCLComponent',
+    BoldPropertyMappingPropertyEditors.TVCLComponentProperty);
 end;
 
 procedure RegisterComponentsOnPalette;
