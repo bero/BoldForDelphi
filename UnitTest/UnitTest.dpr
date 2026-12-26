@@ -172,6 +172,7 @@ uses
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
   Test.BoldPageControl in 'Code\Handles\Test.BoldPageControl.pas',
   Test.BoldProgressBar in 'Code\Handles\Test.BoldProgressBar.pas',
+  Test.BoldPropertiesController in 'Code\Handles\Test.BoldPropertiesController.pas',
   Test.BoldRichEdit in 'Code\Handles\Test.BoldRichEdit.pas',
   Test.BoldSortedHandle in 'Code\Handles\Test.BoldSortedHandle.pas',
   Test.BoldFilteredHandle in 'Code\Handles\Test.BoldFilteredHandle.pas',
