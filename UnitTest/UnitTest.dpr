@@ -163,6 +163,7 @@ uses
   Test.BoldLabel in 'Code\Handles\Test.BoldLabel.pas',
   Test.BoldListBox in 'Code\Handles\Test.BoldListBox.pas',
   Test.BoldMemo in 'Code\Handles\Test.BoldMemo.pas',
+  Test.BoldTrackBar in 'Code\Handles\Test.BoldTrackBar.pas',
   Test.BoldTreeView in 'Code\Handles\Test.BoldTreeView.pas',
   Test.BoldNavigator in 'Code\Handles\Test.BoldNavigator.pas',
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
