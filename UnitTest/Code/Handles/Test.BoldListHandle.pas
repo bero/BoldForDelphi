@@ -63,6 +63,9 @@ type
     procedure TestMutableListWithAComparerIsTheListBeforeIt;
     procedure TestMutableListWithAFilterIsTheListBeforeIt;
     procedure TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
+    // The case of the old jehoTestMutableList: a navigator asked for the
+    // mutable list while the system of the handle was not active yet
+    procedure TestMutableListWithAComparerIsNilWhileTheRootHandleHasNoValue;
 
     // ObjectList and MutableObjectList are nil when the list holds values
     // that are not objects (#17)
@@ -79,6 +82,7 @@ implementation
 uses
   SysUtils,
   BoldSubscription,
+  BoldSystemHandle,
   BoldDefs;
 
 type
@@ -362,6 +366,31 @@ end;
 procedure TTestBoldListHandle.TestMutableListWithAComparerAndAFilterIsTheListBeforeThem;
 begin
   CheckMutableList(True, True);
+end;
+
+procedure TTestBoldListHandle.TestMutableListWithAComparerIsNilWhileTheRootHandleHasNoValue;
+var
+  SystemHandle: TBoldSystemHandle;
+  Comparer: TBoldComparer;
+  Handle: TBoldListHandle;
+begin
+  SystemHandle := TBoldSystemHandle.Create(nil);
+  Comparer := TBoldComparer.Create(nil);
+  Handle := TBoldListHandle.Create(nil);
+  try
+    // A system handle that knows its model and is not active: it has no value
+    SystemHandle.SystemTypeInfoHandle := FDataModule.BoldSystemHandle1.SystemTypeInfoHandle;
+    Assert.IsFalse(SystemHandle.Active, 'the system handle is not active');
+    Handle.RootHandle := SystemHandle;
+    Handle.BoldComparer := Comparer;
+    Handle.Expression := 'ClassA.allInstances';
+    Assert.IsNull(Handle.MutableList, 'no list to add to, and no error');
+    Assert.AreEqual(0, Handle.Count);
+  finally
+    Handle.Free;
+    Comparer.Free;
+    SystemHandle.Free;
+  end;
 end;
 
 procedure TTestBoldListHandle.TestObjectListsOfAListOfAttributesAreNil;
