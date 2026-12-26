@@ -161,6 +161,7 @@ uses
   Test.BoldEdit in 'Code\Handles\Test.BoldEdit.pas',
   Test.BoldGrid in 'Code\Handles\Test.BoldGrid.pas',
   Test.BoldGridCore in 'Code\Handles\Test.BoldGridCore.pas',
+  Test.BoldImage in 'Code\Handles\Test.BoldImage.pas',
   Test.BoldLabel in 'Code\Handles\Test.BoldLabel.pas',
   Test.BoldListBox in 'Code\Handles\Test.BoldListBox.pas',
   Test.BoldMemo in 'Code\Handles\Test.BoldMemo.pas',
