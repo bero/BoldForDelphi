@@ -54,8 +54,8 @@ type
     procedure TestAnEmptyAttributeHasNoViewer;
     procedure TestShowsTheBitmapOfTheAttribute;
     // ApplyPolicy bapExit, the default: a control without the focus writes at once
+    // (so ApplyPolicy bapChange cannot be told from it here, and has no test)
     procedure TestAFileThatIsLoadedIsWrittenToTheObject;
-    procedure TestWithApplyPolicyChangeAFileIsWrittenAtOnce;
     procedure TestWithApplyPolicyDemandEscapeTakesBackAFile;
     procedure TestAFileOfAnUnknownFormatIsRefused;
     procedure TestAReadOnlyControlLoadsNothing;
@@ -197,15 +197,6 @@ begin
   FImage.LoadFromFile(ABitmapFile(5, 4));
   Assert.IsFalse(FObject.M_aBlob.IsNull, 'written at once: the control does not have the focus');
   Assert.AreEqual(5, WidthOfTheBitmapInTheObject, 'the bitmap of the file');
-end;
-
-procedure TTestBoldImage.TestWithApplyPolicyChangeAFileIsWrittenAtOnce;
-begin
-  FImage.BoldProperties.ApplyPolicy := bapChange;
-  TBoldQueueable.DisplayAll;
-  FImage.LoadFromFile(ABitmapFile(5, 4));
-  Assert.IsFalse(FObject.M_aBlob.IsNull);
-  Assert.AreEqual(5, WidthOfTheBitmapInTheObject);
 end;
 
 procedure TTestBoldImage.TestWithApplyPolicyDemandEscapeTakesBackAFile;
