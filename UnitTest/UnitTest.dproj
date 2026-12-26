@@ -274,6 +274,7 @@
         <DCCReference Include="Code\Handles\Test.BoldXCVTreeView.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigator.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigatorCore.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldPageControl.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldProgressBar.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldRichEdit.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldSortedHandle.pas"/>
