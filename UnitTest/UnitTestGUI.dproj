@@ -257,6 +257,7 @@
         <DCCReference Include="Code\Handles\Test.BoldEdit.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldGrid.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldGridCore.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldLabel.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldListBox.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldTreeView.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigatorCore.pas"/>
