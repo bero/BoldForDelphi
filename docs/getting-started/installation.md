@@ -234,6 +234,12 @@ The project's search path lacks `Source\Common\Include`. See
 - Check that the package is installed and enabled in **Component → Install Packages...**.
 - Check that the packages it requires are loaded.
 
+### Delphi reports a missing procedure in dclBoldFMX when it starts
+
+The message ends in "could not be located in the dynamic link library ... `dclBoldFMX370.bpl`" (another number for
+another Delphi version). The optional package `dclBoldFMX` uses `dclBold` and was built against an older one. After
+every update of Bold, build both again: `dclBold` first, then `dclBoldFMX`.
+
 ### The package does not compile
 
 - Make sure you opened the package for your Delphi version.
