@@ -638,6 +638,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `sInitExpertFailed` and `sGettingStartedNotFound`.
 
 ### Fixed
+- A `TBoldComboBox` or `TBoldListBox` on a sorted list showed the text of
+  another element in the row after two elements that changed places; choosing
+  the row still gave the right element. A new row wrote its text before it was
+  in the list, to the row that had its index at that moment. Seen in the model
+  editor: the Class list of an association end showed one class twice and left
+  another out
 - Deleting a link object that was read from the database raised an access
   violation in `AdjustLists` (`BoldLinks`) when the association has an ordered
   end and the role list at one of its ends was not loaded: the delete clears

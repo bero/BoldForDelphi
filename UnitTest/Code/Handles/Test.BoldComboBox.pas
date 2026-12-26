@@ -46,6 +46,7 @@ type
     procedure TestChoosingAnItemSetsTheValue;
     procedure TestAnItemFollowsARenamedElement;
     procedure TestTheListFollowsAnAddedAndADeletedElement;
+    procedure TestTheItemsAfterAMovedElementKeepTheirText;
   end;
 {$ENDIF}
 
@@ -192,6 +193,18 @@ begin
   Assert.AreEqual('alpha', FCombo.Text);
 end;
 
+procedure TTestBoldComboBox.TestTheItemsAfterAMovedElementKeepTheirText;
+begin
+  TBoldQueueable.DisplayAll;
+  // Changes place with alpha; gamma and the child stay where they are
+  TSomeClass(FBeta).aString := 'a first one';
+  TBoldQueueable.DisplayAll;
+  Assert.AreEqual(4, FCombo.Items.Count);
+  Assert.AreEqual('a first one', FCombo.Items[0]);
+  Assert.AreEqual('alpha', FCombo.Items[1]);
+  Assert.AreEqual('gamma', FCombo.Items[2], 'the item after the two that changed places');
+  Assert.AreEqual('the child', FCombo.Items[3]);
+end;
 initialization
   BoldRegisterTest(TTestBoldComboBox);
 

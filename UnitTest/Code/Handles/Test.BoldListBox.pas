@@ -39,6 +39,7 @@ type
     procedure TestHasAnItemPerElementOfTheListHandle;
     procedure TestAnItemFollowsARenamedElement;
     procedure TestTheListFollowsAnAddedAndADeletedElement;
+    procedure TestTheItemsAfterAMovedElementKeepTheirText;
     procedure TestTheSelectedItemFollowsTheCurrentElementOfTheHandle;
     // A program sets ItemIndex
     procedure TestSettingTheItemIndexMovesTheHandle;
@@ -170,6 +171,18 @@ begin
   Assert.IsTrue(FListHandle.CurrentBoldObject = FGamma, 'the current object of the handle');
   TBoldQueueable.DisplayAll;
   Assert.AreEqual(2, FListBox.ItemIndex, 'and the list box stays there');
+end;
+
+procedure TTestBoldListBox.TestTheItemsAfterAMovedElementKeepTheirText;
+begin
+  TBoldQueueable.DisplayAll;
+  // Changes place with alpha; gamma stays where it is
+  TSomeClass(FBeta).aString := 'a first one';
+  TBoldQueueable.DisplayAll;
+  Assert.AreEqual(3, FListBox.Items.Count);
+  Assert.AreEqual('a first one', FListBox.Items[0]);
+  Assert.AreEqual('alpha', FListBox.Items[1]);
+  Assert.AreEqual('gamma', FListBox.Items[2], 'the item after the two that changed places');
 end;
 
 initialization

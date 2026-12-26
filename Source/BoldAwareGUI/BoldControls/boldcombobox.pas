@@ -290,7 +290,9 @@ var
   index: Integer;
 begin
   index := Follower.index;
-  if (index > -1) and (index < Items.Count) then
+  // A row that is being created is not in the list yet: its index is still the item of another row
+  if (index > -1) and (index < Items.Count) and
+    (index < ListFollower.SubFollowerCount) and (ListFollower.SubFollowers[index] = Follower) then
   begin
     Items[index] := TBoldStringFollowerController(Follower.Controller).GetCurrentAsString(Follower);
   end;

@@ -401,7 +401,9 @@ begin
 //  if Assigned(BoldHandle) then
 //    inherited ItemIndex := BoldHandle.CurrentIndex;
   index := Follower.index;
-  if (index > -1) and (index < Items.Count) then //FIXME: How come index sometimes is > Items.Count?
+  // A row that is being created is not in the list yet: its index is still the item of another row
+  if (index > -1) and (index < Items.Count) and //FIXME: How come index sometimes is > Items.Count?
+    (index < Self.Follower.SubFollowerCount) and (Self.Follower.SubFollowers[index] = Follower) then
     Items[index] := TBoldStringFollowerController(Follower.Controller).GetCurrentAsString(Follower);
 end;
 
