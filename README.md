@@ -150,9 +150,10 @@ Tests are in `UnitTest/`. Delphi runs them with DUnitX; Free Pascal runs the sam
 GitHub Actions runs the Free Pascal suite on Linux and Windows on every push. Code coverage is tracked on
 [Codecov.io](https://codecov.io/gh/bero/BoldForDelphi).
 
-**Current Statistics** (as of 2026-11-14):
-- **Tests**: 2405 total (2405 passing, 0 ignored, 0 failed)
-- **Code Coverage**: 62.3% (39,328 / 63,143 lines covered, measured 2026-11-14)
+**Current Statistics** (as of 2026-12-26):
+- **Tests**: 2772 total (2772 passing, 0 ignored, 0 failed)
+- **Code Coverage**: 59.0% (45,245 / 76,676 lines covered, measured 2026-12-26). It was 62.3% of 63,143 lines on
+  2026-11-14; more units are measured now, among them many of the VCL controls.
 
 [UnitTest/README.md](UnitTest/README.md) says how to set up, build and run the tests, on Delphi and Free Pascal,
 against several database engines and with code coverage.
