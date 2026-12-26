@@ -73,6 +73,7 @@ implementation
 uses
   SysUtils,
   Vcl.Controls,
+  Vcl.Graphics,
   BoldSystem,
   BoldQueue;
 
