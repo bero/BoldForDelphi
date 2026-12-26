@@ -143,6 +143,7 @@ uses
   Test.BoldListBox in 'Code\Handles\Test.BoldListBox.pas',
   Test.BoldMemo in 'Code\Handles\Test.BoldMemo.pas',
   Test.BoldTreeView in 'Code\Handles\Test.BoldTreeView.pas',
+  Test.BoldNavigator in 'Code\Handles\Test.BoldNavigator.pas',
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
   Test.BoldSortedHandle in 'Code\Handles\Test.BoldSortedHandle.pas',
   Test.BoldFilteredHandle in 'Code\Handles\Test.BoldFilteredHandle.pas',
