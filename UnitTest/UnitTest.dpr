@@ -155,6 +155,7 @@ uses
   Test.BoldListHandle in 'Code\Handles\Test.BoldListHandle.pas',
   Test.BoldActions in 'Code\Handles\Test.BoldActions.pas',
   Test.BoldDataSet in 'Code\Handles\Test.BoldDataSet.pas',
+  Test.BoldCaptionController in 'Code\Handles\Test.BoldCaptionController.pas',
   Test.BoldCheckBox in 'Code\Handles\Test.BoldCheckBox.pas',
   Test.BoldComboBox in 'Code\Handles\Test.BoldComboBox.pas',
   Test.BoldEdit in 'Code\Handles\Test.BoldEdit.pas',
