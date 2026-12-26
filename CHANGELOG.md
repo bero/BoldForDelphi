@@ -6,7 +6,97 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [Unreleased]
+## [27.1.0] - Unreleased
+
+The first release since 26.9.0. Version 26.9.1 was prepared but never released;
+its changes are part of this one.
+
+### Highlights
+- **VCL applications stay supported**, on Delphi 11.3, 12.3 and 13. Upgrading
+  takes a few steps; see [Upgrading from 26.9.0](#upgrading-from-2690). Bold is
+  now tested as 64-bit programs. Win32 still compiles, but is no longer tested.
+- **The core no longer needs the VCL.** Handles, the model and persistence run
+  in console programs and services, and on Linux with Delphi.
+- **Preview: Lazarus and Free Pascal**, on Windows and Linux: runtime and
+  design-time packages, a Zeos database adapter and an OCL editor.
+- **Preview: FireMonkey**, on Windows and Linux: a Bold grid and navigator, and
+  any LiveBindings control through `TBoldDataSet`.
+- **Preview: BoldDraft**, a model editor outside the Delphi IDE that edits
+  `.bld` models, checks them and generates the business classes.
+- **An exception log**, switched on by naming one unit in the program. With Free
+  Pascal it has call stacks; with Delphi it has them when a stack-trace library
+  such as Stacker is linked, and otherwise the address of the error.
+- **Code-derived attributes follow what they read**: AutoSubscription is on by
+  default.
+- **Many fixes** in saving, undo, database evolution and validation,
+  multi-language strings, the VCL controls and the 64-bit IDE.
+- **Every example has a README** that says what works, and most of the examples
+  that needed InterBase now run on SQLite.
+
+A preview ships with its tests, but its installation and walkthroughs are
+checked less than the VCL's.
+
+### Upgrading from 26.9.0
+Check each line; most VCL applications need only the first two. The entries
+below have the details.
+
+**Every VCL application**
+
+1. **Rebuild the design-time package** `dclBold`, or install the new one, in
+   place of the old one.
+2. **Link the VCL environment.** The Bold core no longer links the VCL by
+   itself. Bold's VCL controls still link it, and the IDE adds
+   `BoldEnvironmentVCL` to the uses clause when it saves a VCL form, frame or
+   data module that holds a non-visual Bold component. Add
+   `BoldEnvironmentVCL` to one uses clause yourself, for example the project
+   file's, when:
+    - the application has no Bold-aware control and its forms are not saved
+      again in the IDE, or
+    - it queues display work through its own `TBoldQueueable` descendants or
+      through `AddToPreDisplayQueue` and `AddToPostDisplayQueue`, and links none
+      of the units that import the VCL environment.
+
+    Without it, Bold's questions to the user (deleting tables when the database
+    is created, the database validator) raise an error that names
+    `BoldEnvironmentVCL`, and informational messages go to the log.
+
+**Only if the application uses it**
+
+- **Multi-language strings (`TBAMLString`): upgrade every program on the
+  database together.** They are stored in a new form. The new Bold reads the old
+  form, but an older Bold shows a text in the new form as empty, without an
+  error. Back up the database first.
+- **`TBoldPersistenceProgressNotifier`** is in the new unit
+  `BoldPersistenceProgressNotifier`. Add `Source\Persistence\UtilsGUI` to the
+  search path. The IDE adds the unit to the uses clause when the form is saved.
+- **Code derivations** (`_<Name>_DeriveAndSubscribe`) are now computed again when
+  any member they read changes, also without `DefaultSubscribe`. A project that
+  wants the former behaviour defines `NoAutoSubscription`.
+- **An empty text assigned to a value set or a Boolean** through `AssignValue`
+  or `AssignContentValue` raises an error. Before, it silently selected the
+  first value.
+- **A mapper called directly** (`PMCreate`, `PMUpdate`, `PMDelete`) needs an open
+  database transaction.
+- **An environment configuration of your own** that derives from
+  `TBoldEnvironmentConfiguration` overrides `CreateTimer`.
+- **Renamed or removed names:**
+
+    | Before | Now |
+    |--------|-----|
+    | `BoldInternalVCLConfiguration` | `BoldInternalFrameworkConfiguration` |
+    | `BoldLogSQLWide` | `BoldLogSQLWithParams`, which takes a `TStrings` |
+    | `TDOMDocument` and the other component wrappers in `Bold_MSXML_TLB` | the interfaces in the same unit, such as `IXMLDOMDocument` |
+    | the define `BOLD_UNICODE` | remove the test; it was set for every supported Delphi |
+
+**Console programs, services and FireMonkey**
+
+- **A console program** calls `BoldEffectiveEnvironment.ProcessMessages` in its
+  main-thread loop. Without it, `now` and `today` in OCL keep their values from
+  the start and the unloader does not run.
+- **A Windows service** opens and frees its Bold systems on the main thread, and
+  has that thread call `ProcessMessages`. It does not name `BoldEnvironmentVCL`,
+  which would show dialogs nobody can answer.
+- **A FireMonkey application** names `BoldEnvironmentFMX` in one uses clause.
 
 ### Added
 - A CI check that the Delphi GUI test runner (`UnitTestGUI.dpr`) compiles the
@@ -408,6 +498,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`BoldPlatform`) is the loader call behind it: it returns whether the library
   loaded and the loader's reason, and on Windows a file that is no valid image
   shows no system "Bad Image" message box.
+- `TBoldNavigatorFMX` (`Source/BoldAwareGUI/BoldControls/FMX/boldnavigatorfmx.pas`,
+  #146), a Bold navigator for FireMonkey: first, prior, next, last, insert,
+  delete, move up and move down on a list handle, as the VCL `TBoldNavigator`
+  has them. With `Grid` set to a `TBoldGridFMX` on the same handle, Insert goes
+  through the grid, so the new row stays in place. It is in `dclBoldFMX`, on
+  the Bold Controls page of FMX forms. What the buttons do is in
+  `TBoldNavigatorCore` (`boldnavigatorcore.pas`), which uses no GUI framework.
+- BoldDraftFMX has a dark style next to the light one, chosen in
+  File > Settings, with a header bar and a sidebar of icons (#147).
+- `TBoldDbDataValidator.CorruptObjectsAction` chooses the remedy for a corrupt
+  object: delete it (`caDelete`, the default, as before) or insert the missing
+  row (`caInsert`), which could not be reached before (#107).
+- Win64 packages for Delphi 12 and 13 in the DPM specification. DPM derives the
+  platforms a package supports from its build and design entries rather than from
+  `targetPlatforms`, so declaring Win64 there is what `dpm install
+  -platforms=Win64` needed (#87)
+- An OCL workbench demo, and a Database menu that lets the demos switch engine
+  with their preconditions checked first
+- A generated class reference converted from the Bold 4.0 help file
+- A README for every example, recording which ones no longer run as shipped
+- Conway gained a usable interface: load, save, draw and help
 
 ### Changed
 - The Delphi GUI test runner (`UnitTestGUI.dproj`) is a 64-bit program by
@@ -615,6 +726,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Without it the application runs on the freestanding environment, where Bold's
   questions to the user (deleting tables when the database is created, the
   database validator) raise that error and informational messages go to the log.
+- Most of the original Boldsoft examples that used InterBase (IBX) run on
+  FireDAC with SQLite, so they need no database server. Each README says what
+  works, and names the issue for what does not (#135)
+- Generated SQL Server scripts (evolution, database creation, the validator's
+  remedies) separate their statements with `GO`. A script that dropped two
+  columns declared the same variable twice in one batch, which SQL Server
+  rejects
+- The ASP example is ported off IBX to FireDAC with SQLite, so it builds with
+  nothing installed; its README now documents hosting the ISAPI extension under
+  IIS
+- The OCL Explorer is ported off DevExpress onto `TBoldGrid`, taking the
+  executable from 26.7 MB to 10.6 MB
+- The GUI uses Segoe UI 9 pt throughout
+- Releases ship the Win32 design BPLs only, with the reasoning recorded in the
+  release checklist (#87)
+- Bold is listed on the TMS Smart Setup community registry; installing with
+  Smart Setup and with DPM is documented (#87)
+- Documentation is consolidated: ROADMAP.md is the single roadmap, CHANGELOG.md
+  is included into the docs site rather than duplicated, and the landing page
+  explains what Bold is for
 
 ### Removed
 - The tutorial's `Step1User` and `Step2User` projects and the `Step_1` and
@@ -636,6 +767,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`doc\frames\getting_started_f.html`) is not part of Bold. With it
   go the constants `GETTINGSTARTEDPATH`, `GETTINGSTARTEDDOCNAME`,
   `sInitExpertFailed` and `sGettingStartedNotFound`.
+- `BoldLogSQLWide` (`BoldDBInterfaces`), which logged SQL from a
+  `TWideStrings`. `BoldLogSQLWithParams` does the same from a `TStrings` (#117)
+- The component wrappers of the MSXML import (`TDOMDocument`,
+  `TXMLHTTPRequest` and the others in `Bold_MSXML_TLB`), which linked the VCL.
+  The unit now has the interfaces and CoClasses only (#117)
 
 ### Fixed
 - Opening the `VCLComponent` list of a driven property of
@@ -940,8 +1076,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   back wrong, `AppendRecord`/`InsertRecord` creating two objects, the dataset
   reopening on its first record after the first scroll, and an empty list that
   could not be opened. Text fields are now `ftWideString` (were `ftString`),
-  and object-reference fields `ftLargeint` (were `ftInteger`). It is still in
-  no package (#117)
+  and object-reference fields `ftLargeint` (were `ftInteger`) (#117)
 - `TBoldDataSet` shows a changed attribute. A value changed on the Bold side,
   with no row added, removed or moved, stayed as it was in the dataset and in
   every control bound to it until something else refreshed it. The control
@@ -1090,23 +1225,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   so they bypass the nil handling that member navigation gets. `TBOS_ObjectTimeStamp`
   and `TBOS_BoldTime` now return null for a nil object. `boldTime` was also
   registered twice; the shadowed duplicate `TBOS_ObjectTime` is removed (#105)
-
----
-
-## [26.9.1] - 2026-09-16
-
-### Added
-- Win64 packages for Delphi 12 and 13 in the DPM specification. DPM derives the
-  platforms a package supports from its build and design entries rather than from
-  `targetPlatforms`, so declaring Win64 there is what `dpm install
-  -platforms=Win64` needed (#87)
-- An OCL workbench demo, and a Database menu that lets the demos switch engine
-  with their preconditions checked first
-- A generated class reference converted from the Bold 4.0 help file
-- A README for every example, recording which ones no longer run as shipped
-- Conway gained a usable interface: load, save, draw and help
-
-### Fixed
+- `PMCreate`, `PMUpdate` and `PMDelete` raise `EBold` when no database
+  transaction is open. Before, every statement was committed by itself, so a
+  failure half-way left part of a save in the database. A
+  `StartTransaction` after which the database reports no transaction raises
+  too (#106)
+- The database validator: its threads could start before they were constructed
+  and crash when they ended (#107), and an exception in one was lost while the
+  run reported success. The errors are now in `Errors` and in the log, the
+  validation goes on with the next class or table, and the message at the end
+  says that the run failed (#108)
+- Evolving an up-to-date database planned its indexes again, on SQLite because
+  no primary key was reported (#110; with UniDAC #116) and on PostgreSQL
+  because the table name was compared case-sensitively and a composite index
+  was read as one column (#111). The PostgreSQL query needs PostgreSQL 9.5 or
+  later
+- The UniDAC adapter leaked the `TUniTable` of every table it opened (#116)
+- String parameters of an SQL condition came back garbled from Bold's XML
+  streaming (#121)
+- `TBoldFilteredHandle`, and a `TBoldListHandle` with a filter, kept the last
+  filtered list after the filter was destroyed (#42)
+- SQL Server: a `FetchBlockSize` above 500 made a full block fetch use literal
+  SQL instead of parameters. The parameter limit now follows
+  `FetchBlockSize`, up to 2000 (#75)
+- `TBoldWebConnection` cut pointers and handles to 32 bits, so about half of
+  all 64-bit processes could not send a request
 - Bold's HTTP transport sends and receives its payload as bytes rather than
   characters, so non-ASCII content survives the round trip (#99)
 - An invalid `TBoldObjectList` cast in `cxGridBoldSupportUnit` that crashed any
@@ -1114,21 +1257,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Conway no longer crashes on a board containing blank lines
 - The ASP demo client's main form, which had been a byte-for-byte copy of the
   data module's form since the 2020 source release and could not open
-
-### Changed
-- The ASP example is ported off IBX to FireDAC with SQLite, so it builds with
-  nothing installed; its README now documents hosting the ISAPI extension under
-  IIS
-- The OCL Explorer is ported off DevExpress onto `TBoldGrid`, taking the
-  executable from 26.7 MB to 10.6 MB
-- The GUI uses Segoe UI 9 pt throughout
-- Releases ship the Win32 design BPLs only, with the reasoning recorded in the
-  release checklist (#87)
-- Bold is listed on the TMS Smart Setup community registry; installing with
-  Smart Setup and with DPM is documented (#87)
-- Documentation is consolidated: ROADMAP.md is the single roadmap, CHANGELOG.md
-  is included into the docs site rather than duplicated, and the landing page
-  explains what Bold is for
 
 ---
 

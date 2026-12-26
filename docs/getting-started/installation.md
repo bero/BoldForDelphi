@@ -180,25 +180,11 @@ release, install the new design-time package in place of the old one, check the 
 below name the changes that can need an edit in the application, newest first. The
 [changelog](https://github.com/bero/BoldForDelphi/blob/develop/CHANGELOG.md) marks each new one **Action needed**.
 
-### After release 26.9.1
+### From release 26.9.0
 
-- **Link the VCL environment.** The Bold core no longer links the VCL. Bold's VCL controls link the VCL environment
-  as before, and the IDE adds `BoldEnvironmentVCL` to the uses clause when it saves a VCL form, frame or data module
-  that holds a non-visual Bold component. Add `BoldEnvironmentVCL` to one uses clause yourself, for example the
-  project file's, when:
-
-    - the application has no Bold-aware control and its forms are not saved again in the IDE, or
-    - it queues display work through its own `TBoldQueueable` descendants or through `AddToPreDisplayQueue` and
-      `AddToPostDisplayQueue`, and links none of the units that import the VCL environment.
-
-    Without it, the application runs on the freestanding environment: Bold's questions to the user (deleting tables
-    when the database is created, the database validator) raise an error that names `BoldEnvironmentVCL`, and
-    informational messages go to the log.
-
-- **`TBoldPersistenceProgressNotifier`** moved to the new unit `BoldPersistenceProgressNotifier` in
-  `Source\Persistence\UtilsGUI`. Add that folder to the search path. The IDE adds the unit to the uses clause when the
-  form is saved; forms load unchanged, because the class name is the same.
-- **`BoldInternalVCLConfiguration`** is renamed `BoldInternalFrameworkConfiguration`.
+The changelog has the list: [Upgrading from 26.9.0](../changelog.md#upgrading-from-2690). Most VCL applications need
+only its first two steps: the new design-time package, and `BoldEnvironmentVCL` in one uses clause when the application
+has no Bold-aware control.
 
 ### Before release 25.12, or from Bold 4
 
