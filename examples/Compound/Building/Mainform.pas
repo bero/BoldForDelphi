@@ -135,6 +135,7 @@ type
     BoldNavigator2: TBoldNavigator;
     BoldNavigator3: TBoldNavigator;
     StatusBar1: TStatusBar;
+    stDatabaseState: TStaticText;
     MainMenu1: TMainMenu;
     Opensystem1: TMenuItem;
     CreateDB1: TMenuItem;
@@ -216,6 +217,8 @@ type
     procedure actChargeRentExecute(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure BoldActivateSystemAction1SystemOpened(Sender: TObject);
+    procedure BoldActivateSystemAction1Update(Sender: TObject);
+    procedure BoldCreateDatabaseAction1Execute(Sender: TObject);
     procedure lbUndoDblClick(Sender: TObject);
     procedure lbUndoDrawItem(Control: TWinControl; Index: Integer; Rect: TRect;
       State: TOwnerDrawState);
@@ -225,7 +228,11 @@ type
       Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
   private
     { Private declarations }
+    FDatabaseExists: Boolean;
     function CurrentBuildingHandle: TBoldListHandle;
+    function DatabaseEngineName: string;
+    function DatabaseName: string;
+    procedure RefreshDatabaseState;
     procedure UpdateUndo;
   public
     { Public declarations }
@@ -243,6 +250,10 @@ uses
   BoldGUI,
   PersonAutoFormUnit,
   datamod,
+  TypInfo,
+  FireDAC.Comp.Client,
+  BoldSQLDatabaseConfig,
+  BoldDatabaseAdapterFireDAC,
   BoldUndoInterfaces,
   BoldUMLModelEdit;
 
@@ -250,6 +261,13 @@ uses
 
 var
   Currentpopupcomponent: TComponent;
+
+resourcestring
+  sDatabaseThere = 'Database: %s, "%s"';
+  sNoDatabase = 'There is no %s database "%s" on the server yet. Press Create DB to make it.';
+  sDatabaseNotReached = 'Could not ask the %s server for the database "%s": %s';
+  sDatabaseExists = 'The %s database "%s" already exists.' + sLineBreak + sLineBreak +
+    'Create DB drops it and makes a new, empty one: every object in it is gone. Continue?';
 
 procedure Tallform.newBuildingClick(Sender: TObject);
 begin
@@ -333,6 +351,73 @@ procedure Tallform.FormCreate(Sender: TObject);
 begin
   Randomize;
   BoldCaptionController1.TrackControl := self;
+  RefreshDatabaseState;
+end;
+
+// The engine of the adapter that the persistence handle uses, by the name of
+// its DatabaseEngine value without the prefix: Postgres, SQLServer
+function Tallform.DatabaseEngineName: string;
+begin
+  Result := Copy(GetEnumName(TypeInfo(TBoldDataBaseEngine),
+    Ord(datamodule1.BoldPersistenceHandleDB1.DatabaseAdapter.DatabaseEngine)), 4, MaxInt);
+end;
+
+// The name in the connection of that adapter
+function Tallform.DatabaseName: string;
+begin
+  Result := (datamodule1.BoldPersistenceHandleDB1.DatabaseAdapter as TBoldDatabaseAdapterFireDAC).Connection.Params.Database;
+end;
+
+// Asks the server whether the database is there. Open system follows the
+// answer, and the line above the status bar says why it is disabled. The
+// question closes the connection and makes one of its own, so it is never
+// asked under an open system, and not at every update of the action either:
+// at start, and after Create DB.
+procedure Tallform.RefreshDatabaseState;
+begin
+  if datamodule1.BoldSystemHandle1.Active then
+    Exit;
+  try
+    FDatabaseExists := datamodule1.BoldPersistenceHandleDB1.DatabaseInterface.DatabaseExists;
+    if FDatabaseExists then
+      stDatabaseState.Caption := Format(sDatabaseThere, [DatabaseEngineName, DatabaseName])
+    else
+      stDatabaseState.Caption := Format(sNoDatabase, [DatabaseEngineName, DatabaseName]);
+  except
+    on E: Exception do
+    begin
+      FDatabaseExists := False;
+      stDatabaseState.Caption := Format(sDatabaseNotReached, [DatabaseEngineName, DatabaseName,
+        StringReplace(StringReplace(Trim(E.Message), #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll])]);
+    end;
+  end;
+end;
+
+// An OnUpdate handler takes the place of the action's own rule (a system
+// handle is enough), so that Open system waits for a database
+procedure Tallform.BoldActivateSystemAction1Update(Sender: TObject);
+begin
+  BoldActivateSystemAction1.Enabled := datamodule1.BoldSystemHandle1.Active or FDatabaseExists;
+end;
+
+// Create DB drops a database that is there (DropExisting), so it asks first.
+// The action is disabled under an open system, so this runs on a closed one.
+procedure Tallform.BoldCreateDatabaseAction1Execute(Sender: TObject);
+begin
+  try
+    if datamodule1.BoldPersistenceHandleDB1.DatabaseInterface.DatabaseExists and
+       (MessageDlg(Format(sDatabaseExists, [DatabaseEngineName, DatabaseName]), mtWarning, [mbYes, mbNo], 0, mbNo) <> mrYes) then
+      Exit;
+    Screen.Cursor := crHourGlass;
+    try
+      datamodule1.BoldPersistenceHandleDB1.CreateDataBase(BoldCreateDatabaseAction1.DropExisting);
+      datamodule1.BoldPersistenceHandleDB1.CreateDataBaseSchema(BoldCreateDatabaseAction1.IgnoreUnknownTables);
+    finally
+      Screen.Cursor := crDefault;
+    end;
+  finally
+    RefreshDatabaseState;
+  end;
 end;
 
 procedure Tallform.ShowInOwnWindow(Sender: TObject);

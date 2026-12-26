@@ -28,10 +28,15 @@ points at `BoldDatabaseAdapterPostgres`, whose `Connection` is
 
 ```
 Password=masterkey
-Database=Buildings
+Database=buildings
 User_Name=postgres
 DriverID=PG
 ```
+
+The database name is in lower case on purpose. Bold's FireDAC adapter creates the
+database under the lower-case name, and PostgreSQL takes the name in a connection
+as written, so a mixed-case name opens only in the session that created the
+database.
 
 A second FireDAC pair (`BoldDatabaseAdapterSQLServer` / `FDConnectionSQLServer`,
 `DriverID=MSSQL`, `Database=Buildings`) is present but not wired to the
@@ -41,6 +46,14 @@ Then, in the running application: **Create DB**, **Open system**, and start
 adding people and buildings from the popup menus or the navigators. New objects
 get random names and values from `CompleteCreate`, so you get something to look
 at immediately. **Update DB** writes, **Discard changes** throws away.
+
+The line above the status bar names the engine and the database. **Open system**
+is disabled while the server has no database of that name; the line says so, and
+**Create DB** makes it. The program asks
+the server at start and after every **Create DB**. When the database is there
+already, **Create DB** asks first, because it drops the database and makes a new,
+empty one. If the server cannot be asked at all (not running, no client library),
+the same line shows the error and **Open system** stays disabled.
 
 ## The model
 

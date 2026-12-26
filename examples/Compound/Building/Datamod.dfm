@@ -538,7 +538,7 @@ object DataModule1: TDataModule1
   object FDConnectionPostgres: TFDConnection
     Params.Strings = (
       'Password=masterkey'
-      'Database=Buildings'
+      'Database=buildings'
       'User_Name=postgres'
       'DriverID=PG')
     TxOptions.Isolation = xiRepeatableRead

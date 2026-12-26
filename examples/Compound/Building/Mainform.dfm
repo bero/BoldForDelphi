@@ -1,7 +1,7 @@
 object allform: Tallform
   Left = 65
   Top = 67
-  ClientHeight = 576
+  ClientHeight = 612
   ClientWidth = 601
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -676,9 +676,17 @@ object allform: Tallform
     UnlinkQuestion = 'Unlink "%1:s" from "%2:s"?'
     RemoveQuestion = 'Remove "%1:s" from the list?'
   end
+  object stDatabaseState: TStaticText
+    Left = 8
+    Top = 555
+    Width = 583
+    Height = 32
+    AutoSize = False
+    TabOrder = 13
+  end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 557
+    Top = 593
     Width = 601
     Height = 19
     Action = BoldFailureDetectionAction1
@@ -920,6 +928,7 @@ object allform: Tallform
     object BoldActivateSystemAction1: TBoldActivateSystemAction
       Category = 'Bold Actions'
       Caption = 'Open system'
+      OnUpdate = BoldActivateSystemAction1Update
       BoldSystemHandle = DataModule1.BoldSystemHandle1
       OnSystemOpened = BoldActivateSystemAction1SystemOpened
       OpenCaption = 'Open system'
@@ -936,6 +945,7 @@ object allform: Tallform
     object BoldCreateDatabaseAction1: TBoldCreateDatabaseAction
       Category = 'Bold Actions'
       Caption = 'Create DB'
+      OnExecute = BoldCreateDatabaseAction1Execute
       BoldSystemHandle = DataModule1.BoldSystemHandle1
       IgnoreUnknownTables = True
       DropExisting = True
