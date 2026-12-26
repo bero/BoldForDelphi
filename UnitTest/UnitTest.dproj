@@ -271,6 +271,7 @@
         <DCCReference Include="Code\Handles\Test.BoldMemo.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldTrackBar.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldTreeView.pas"/>
+        <DCCReference Include="Code\Handles\Test.BoldXCVTreeView.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigator.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldNavigatorCore.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldProgressBar.pas"/>

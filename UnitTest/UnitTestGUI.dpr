@@ -146,6 +146,7 @@ uses
   Test.BoldMemo in 'Code\Handles\Test.BoldMemo.pas',
   Test.BoldTrackBar in 'Code\Handles\Test.BoldTrackBar.pas',
   Test.BoldTreeView in 'Code\Handles\Test.BoldTreeView.pas',
+  Test.BoldXCVTreeView in 'Code\Handles\Test.BoldXCVTreeView.pas',
   Test.BoldNavigator in 'Code\Handles\Test.BoldNavigator.pas',
   Test.BoldNavigatorCore in 'Code\Handles\Test.BoldNavigatorCore.pas',
   Test.BoldProgressBar in 'Code\Handles\Test.BoldProgressBar.pas',
