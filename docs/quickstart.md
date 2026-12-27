@@ -6,8 +6,8 @@ Get a Bold program running in a few minutes, then choose how to continue.
 
 In Delphi, install the design-time package with a package manager:
 
-- [TMS Smart Setup](https://doc.tmssoftware.com/smartsetup/download): `tms install bero.boldfordelphi`
-- [DPM](https://github.com/DelphiPackageManager/DPM/releases), per project: `dpm install bero.BoldForDelphi <yourproject>.dproj`
+- [TMS Smart Setup](getting-started/installation.md#tms-smart-setup), for the whole IDE
+- [DPM](getting-started/installation.md#dpm), for one project at a time (not with Delphi Community Edition)
 
 The manual route, and the Lazarus packages, are in [Installation](getting-started/installation.md). Either way,
 clone the repository too, for the examples:

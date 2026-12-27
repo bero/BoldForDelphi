@@ -25,22 +25,25 @@ register it, so the manual steps below are not needed.
 
 ### TMS Smart Setup
 
-Smart Setup is free and also works with Delphi Community Edition.
+Smart Setup is free and also works with Delphi Community Edition (see [the note](#delphi-community-edition) if the
+build fails there).
 
 1. **Install Git** from [git-scm.com](https://git-scm.com/downloads/win) if you do not have it. Smart Setup uses it to
    get Bold's source.
 2. **Install Smart Setup:** download the installer from
    [doc.tmssoftware.com/smartsetup/download](https://doc.tmssoftware.com/smartsetup/download) and run it.
 3. **Close Delphi.**
-4. **Install Bold** in one of the three ways below; the first is the easiest. Bold is on TMS's *community* server, which is off until you enable
-   it.
+4. **Install Bold** in one of the three ways below; the first is the easiest. Bold is on TMS's *community* server,
+   which is off until you enable it. Ask for a release by its number: without one, Smart Setup installs the newest
+   commit of the `develop` branch, which is not a release.
 5. **Start the 32-bit Delphi IDE**, open or make a VCL form, and search the Tool Palette for `TBoldModel`.
 
 #### 1. TMS Smart Setup GUI (recommended)
 
-Start **TMS Smart Setup** from the Start menu, or `tmsgui.exe`. The first
-time, it asks which servers to enable: choose **community**. The **tms** server is for TMS's own products and asks for
-a TMS account; Bold does not need it. Type `bold` in the search box, select `bero.boldfordelphi` and click **Install**.
+Start **TMS Smart Setup** from the Start menu, or `tmsgui.exe`. The first time, it asks which servers to enable: choose
+**community**. The **tms** server is for TMS's own products and asks for a TMS account; Bold does not need it. Type
+`bold` in the search box, right-click `bero.boldfordelphi`, choose **Install version** and take the newest version
+number.
 
 #### 2. TMS Smart Setup Console
 
@@ -48,7 +51,7 @@ Start **TMS Smart Setup Console** from its icon, and run:
 
 ```shell
 tms server-enable community
-tms install bero.boldfordelphi
+tms install bero.boldfordelphi:27.1.0
 ```
 
 #### 3. PowerShell
@@ -57,7 +60,7 @@ The installer does not put `tms.exe` on the PATH, so name its folder:
 
 ```powershell
 & "$env:LOCALAPPDATA\TMS Setup\tms.exe" server-enable community
-& "$env:LOCALAPPDATA\TMS Setup\tms.exe" install bero.boldfordelphi
+& "$env:LOCALAPPDATA\TMS Setup\tms.exe" install bero.boldfordelphi:27.1.0
 ```
 
 #### What Smart Setup does
@@ -65,10 +68,21 @@ The installer does not put `tms.exe` on the PATH, so name its folder:
 Smart Setup keeps its settings and the products in a working folder. Use the same way, and in PowerShell the same
 folder, when you update Bold later.
 
-Smart Setup clones the latest release tag, builds `dclBold` for every installed Delphi version it supports (11, 12 and
+Smart Setup clones Bold from GitHub, builds `dclBold` for every installed Delphi version it supports (11, 12 and
 13, for the 32-bit IDE), registers the package in the IDE and puts Bold's compiled units on the library path (the
-sources go on the browsing path). `tms update` moves to a newer release, and
-`tms install bero.boldfordelphi:27.1.0` stays on that one.
+sources go on the browsing path). To move to a newer release, install that version in the same way.
+
+#### Delphi Community Edition
+
+Smart Setup 4.0 stops with `Rad Studio CE detected` and then `One or more errors occurred` when the registry has no
+`PlatformSDKs` key for Delphi. Make the empty key once in PowerShell, with Delphi closed, and install again. `37.0` is
+Delphi 13.
+
+```powershell
+New-Item -Path "HKCU:\Software\Embarcadero\BDS\37.0\PlatformSDKs"
+```
+
+If PowerShell says that the key exists already, the cause is another one.
 
 ### DPM
 

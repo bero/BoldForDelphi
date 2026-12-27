@@ -111,10 +111,10 @@ when it moves to a newer Bold.
 
 Install the Delphi design-time package with a package manager:
 
-- [TMS Smart Setup](https://doc.tmssoftware.com/smartsetup/download): `tms install bero.boldfordelphi`
-- [DPM](https://github.com/DelphiPackageManager/DPM/releases): `dpm install bero.BoldForDelphi <project>.dproj`
+- [TMS Smart Setup](docs/getting-started/installation.md#tms-smart-setup), for the whole IDE
+- [DPM](docs/getting-started/installation.md#dpm), for one project at a time (not with Delphi Community Edition)
 
-[Installation](docs/getting-started/installation.md) covers these, the manual route and the Lazarus packages. Then:
+[Installation](docs/getting-started/installation.md) has the steps for both, the manual route and the Lazarus packages. Then:
 
 1. **[Quick Start](docs/quickstart.md)**: run a ready-made example in a few minutes.
 2. **[Tutorial](examples/Tutorial/README.md)**: build an invoicing application in five steps, from an empty project
