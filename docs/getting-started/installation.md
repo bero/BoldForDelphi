@@ -41,20 +41,35 @@ register it, so the manual steps below are not needed.
 
 ### DPM
 
-1. Get DPM (free) from
-   [github.com/DelphiPackageManager/DPM/releases](https://github.com/DelphiPackageManager/DPM/releases). The
-   installer adds `dpm.exe` to the PATH and an IDE plugin.
-2. DPM installs per project. In the IDE, right-click the project in the Projects pane, choose
-   **Manage DPM Packages** and install `bero.BoldForDelphi`. From the command line:
+DPM adds Bold to one project at a time, not to the whole IDE. These steps try it on a new, empty project with
+Delphi 13. For a project of your own, start at step 3 and use its path.
 
-    ```shell
-    dpm install bero.BoldForDelphi C:\path\to\YourProject.dproj -compiler=13.0 -platforms=Win32
+1. **Install DPM** (free) from
+   [github.com/DelphiPackageManager/DPM/releases](https://github.com/DelphiPackageManager/DPM/releases). The
+   installer adds `dpm.exe` to the PATH and a plugin to the IDE.
+2. **Make an empty project.** In Delphi, choose **File → New → Windows VCL Application**. Choose
+   **File → Save All**, keep the name `Unit1.pas`, and save the project as `C:\Temp\DpmTest\DpmTest.dproj`. The
+   project needs nothing from Bold.
+3. **Close Delphi**, because DPM changes the project file.
+4. **Add Bold to the project.** Open a new PowerShell window and run this line. The quotes are needed: without them
+   PowerShell splits `13.0` at the dot, and DPM stops with `Unknown option : .0`.
+
+    ```powershell
+    dpm install bero.BoldForDelphi "C:\Temp\DpmTest\DpmTest.dproj" "-compiler=13.0" "-platforms=Win32"
     ```
 
-    DPM builds the design package into its package cache once, loads it in the IDE while the project is open, and
-    adds Bold's compiled units to that project's search path (`$(DPMSearch)`). Nothing is registered IDE-wide. The
-    packages are Win32 for Delphi 11, and Win32 and Win64 for Delphi 12 and 13. They are published on the public
-    feed at [delphi.dev](https://delphi.dev), so no source configuration is needed.
+    For another Delphi, write `11.0` or `12.0` in place of `13.0`. The first time, DPM builds Bold's design-time
+    package, which takes a while.
+5. **Open the project again** in the 32-bit Delphi IDE. The Bold components are on the palette while it is open.
+6. **Check that it compiles.** Put a `TBoldModel`, a `TBoldSystemTypeInfoHandle` and a `TBoldSystemHandle` on the
+   form, save, and press F9. An empty form opens. You can now delete the project.
+
+Instead of steps 3 to 5 you can stay in the IDE: right-click the project in the Projects pane, choose
+**Manage DPM Packages** and install `bero.BoldForDelphi`.
+
+The packages are Win32 for Delphi 11, and Win32 and Win64 for Delphi 12 and 13. They come from the public feed at
+[delphi.dev](https://delphi.dev), so no source needs to be configured. DPM puts Bold's compiled units on the project's
+search path (`$(DPMSearch)`).
 
 ## Delphi: manual installation
 
