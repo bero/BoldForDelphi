@@ -213,6 +213,7 @@ program.
 | Database | Library | Where to get it |
 |----------|---------|-----------------|
 | SQLite | none on Windows: FireDAC links SQLite in | — |
+| SQL Server | no DLL to copy: an ODBC driver installed in Windows, on each computer that runs the program | [Microsoft ODBC Driver for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server), version 17 or 18. Version 18 encrypts the connection by default; for a test server without a trusted certificate, set `ODBCAdvanced` to `TrustServerCertificate=yes` |
 | PostgreSQL | `libpq.dll` and the DLLs next to it | the `bin` folder of a PostgreSQL installation |
 | Firebird | `fbclient.dll` | the Firebird installation folder |
 | MariaDB | `libmariadb.dll` | [MariaDB Connector/C](https://mariadb.com/downloads/connectors/) (MariaDB Server does not include it) |
