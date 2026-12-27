@@ -110,7 +110,8 @@ templates:
       # designide is added automatically by DPM for design entries.
       - project: ./packages/$packageFolder$/dclBold.dproj
         platforms: [Win32, Win64]
-        libPrefix: dcl
+        # No libPrefix: DPM puts it in front of the project's name, which has "dcl"
+        # already. With it the IDE looked for dcldclBold370.bpl and loaded nothing.
         libSuffix: $libSuffix$
 
 # Notes for whoever picks this up:

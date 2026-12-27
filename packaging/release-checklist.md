@@ -38,7 +38,8 @@ Never zero-pad the month (Boss/semver rejects leading zeros).
 - [ ] DPM: from the repo root `dpm pack packaging\BoldForDelphi.dspec.yaml -basepath=. -o=<folder>`
       gives three `.dpkg` (delphi11.0 Win32; delphi12.0 and delphi13.0 Win32+Win64 - the platform
       bitmask in the file name reads `...0001` and `...0011`); attach them to the GitHub release and/or
-      `dpm push` to https://delphi.dev (account needed). Verify one with `dpm install` into a scratch project
+      `dpm push` to https://delphi.dev (account needed). Verify one with `dpm install` into a scratch project,
+      open that project in the IDE and see that `TBoldModel` is on the palette (compiling alone does not show it)
 - [ ] GetIt (when live): resubmit to Embarcadero for `Y.M.0` releases only
 
 ## Announce

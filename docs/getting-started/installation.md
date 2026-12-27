@@ -49,7 +49,8 @@ Delphi 13. For a project of your own, start at step 3 and use its path.
    installer adds `dpm.exe` to the PATH and a plugin to the IDE.
 2. **Make an empty project.** In Delphi, choose **File → New → Windows VCL Application**. Choose
    **File → Save All**, keep the name `Unit1.pas`, and save the project as `C:\Temp\DpmTest\DpmTest.dproj`. The
-   project needs nothing from Bold.
+   project needs nothing from Bold. With another folder or name, use yours in step 4: the `.dproj` file, not the
+   `.dpr`.
 3. **Close Delphi**, because DPM changes the project file.
 4. **Add Bold to the project.** Open a new PowerShell window and run this line. The quotes are needed: without them
    PowerShell splits `13.0` at the dot, and DPM stops with `Unknown option : .0`.
@@ -61,6 +62,7 @@ Delphi 13. For a project of your own, start at step 3 and use its path.
     For another Delphi, write `11.0` or `12.0` in place of `13.0`. The first time, DPM builds Bold's design-time
     package, which takes a while.
 5. **Open the project again** in the 32-bit Delphi IDE. The Bold components are on the palette while it is open.
+   This needs Bold 27.1.0 or later: with 26.9.0 the project compiles, but the components do not appear.
 6. **Check that it compiles.** Put a `TBoldModel`, a `TBoldSystemTypeInfoHandle` and a `TBoldSystemHandle` on the
    form, save, and press F9. An empty form opens. You can now delete the project.
 
