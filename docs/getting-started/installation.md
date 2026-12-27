@@ -41,6 +41,11 @@ register it, so the manual steps below are not needed.
 
 ### DPM
 
+!!! note "Not for Delphi Community Edition"
+    DPM builds Bold with Delphi's command-line compiler, which Community Edition does not have ("This version of the
+    product does not support command line compiling"). Use the [manual installation](#delphi-manual-installation),
+    which builds the package in the IDE.
+
 DPM adds Bold to one project at a time, not to the whole IDE. These steps try it on a new, empty project with
 Delphi 13. For a project of your own, start at step 3 and use its path.
 
