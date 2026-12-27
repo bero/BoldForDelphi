@@ -37,7 +37,7 @@ register it, so the manual steps below are not needed.
     Smart Setup clones the latest release tag, builds `dclBold` for every installed Delphi version it supports
     (11, 12 and 13, for the 32-bit IDE), registers the package in the IDE and puts Bold's compiled units on the
     library path (the sources go on the browsing path). `tms update` moves to newer releases;
-    `tms install bero.boldfordelphi:26.9.1` pins a version.
+    `tms install bero.boldfordelphi:27.1.0` pins a version.
 
 ### DPM
 

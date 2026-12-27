@@ -254,7 +254,7 @@ the [Roadmap](ROADMAP.md).
 
 ## Versioning
 
-Releases are tagged `Year.Month.build`, unpadded and without a prefix (for example `26.9.1`). The tag is the release
+Releases are tagged `Year.Month.build`, unpadded and without a prefix (for example `27.1.0`). The tag is the release
 identity: TMS Smart Setup and DPM install from it. Each release is described in the [Changelog](CHANGELOG.md);
 [`packaging/release-checklist.md`](packaging/release-checklist.md) is the release procedure.
 
