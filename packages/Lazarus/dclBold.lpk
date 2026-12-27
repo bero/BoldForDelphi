@@ -17,7 +17,7 @@
     </CompilerOptions>
     <Description Value="Bold for Delphi, design time for Lazarus: puts Bold's non-visual components (handles, model, persistence handles, TBoldDataSet) on the component palette, with the OCL editor as property editor of the expressions."/>
     <License Value="MIT"/>
-    <Version Major="26" Minor="9" Release="1"/>
+    <Version Major="27" Minor="1"/>
     <Files>
       <Item>
         <Filename Value="../../Source/Common/IDELazarus/boldlazarusreg.pas"/>

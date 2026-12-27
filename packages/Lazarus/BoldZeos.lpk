@@ -17,7 +17,7 @@
     </CompilerOptions>
     <Description Value="Bold for Delphi, the database adapter for Zeos (ZeosLib 8.0): TBoldDatabaseAdapterZeos, which Bold uses for SQL databases under Free Pascal."/>
     <License Value="MIT"/>
-    <Version Major="26" Minor="9" Release="1"/>
+    <Version Major="27" Minor="1"/>
     <Files>
       <Item>
         <Filename Value="../../Source/Persistence/Zeos/bolddatabaseadapterzeos.pas"/>

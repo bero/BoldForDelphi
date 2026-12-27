@@ -17,7 +17,7 @@
     </CompilerOptions>
     <Description Value="Bold for Delphi, the LCL side of the runtime: BoldEnvironmentLCL, which drains Bold's display queue from the LCL's idle handling and shows LCL dialogs, BoldExceptionLogLCL, which logs the exceptions of the LCL's message loop with their call stacks, and Bold's OCL editor as an LCL dialog."/>
     <License Value="MIT"/>
-    <Version Major="26" Minor="9" Release="1"/>
+    <Version Major="27" Minor="1"/>
     <Files>
       <Item>
         <Filename Value="../../Source/Common/EnvironmentLCL/boldenvironmentlcl.pas"/>

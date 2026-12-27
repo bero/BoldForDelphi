@@ -17,7 +17,7 @@
     </CompilerOptions>
     <Description Value="Bold for Delphi, runtime: the framework-neutral units that build with Free Pascal (object space, OCL, handles, persistence, TBoldDataSet). No LCL unit and no database library."/>
     <License Value="MIT"/>
-    <Version Major="26" Minor="9" Release="1"/>
+    <Version Major="27" Minor="1"/>
     <Files>
       <Item>
         <Filename Value="../../Source/BoldAwareGUI/BoldControls/bolddataset.pas"/>

@@ -17,7 +17,7 @@
     </CompilerOptions>
     <Description Value="Bold for Delphi, design time for Lazarus: puts TBoldDatabaseAdapterZeos on the component palette."/>
     <License Value="MIT"/>
-    <Version Major="26" Minor="9" Release="1"/>
+    <Version Major="27" Minor="1"/>
     <Files>
       <Item>
         <Filename Value="../../Source/Persistence/Zeos/IDELazarus/boldzeoslazarusreg.pas"/>

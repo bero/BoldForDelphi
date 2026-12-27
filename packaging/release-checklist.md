@@ -9,6 +9,7 @@ Never zero-pad the month (Boss/semver rejects leading zeros).
       Move finished items in ROADMAP.md to Done
 - [ ] Version info of `dclBold.dproj` and `dclBoldFMX.dproj` in `packages/Delphi11.3`, `Delphi12.3` and `Delphi13`:
       every configuration, `FileVersion`, `ProductVersion` and the `VerInfo_` numbers
+- [ ] Version of the five `packages/Lazarus/*.lpk`
 - [ ] Build the 3 design packages for **Win32** (auto-named since LIBSUFFIX AUTO):
       `dclBold280.bpl` (11.3), `dclBold290.bpl` (12.x), `dclBold370.bpl` (13) -> `packages/Bin`
 - [ ] Win64 is not part of the release build: 12.3 and 13 can build it (-> `packages/Bin64`),
