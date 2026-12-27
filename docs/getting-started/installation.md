@@ -183,7 +183,7 @@ through `TBoldDataSet` and the LCL's data-aware controls. Models are edited with
 
 1. **Install Lazarus.** On Windows, the installer from
    [lazarus-ide.org](https://www.lazarus-ide.org/index.php?page=downloads) includes Free Pascal and the Lazarus
-   source, which the rebuild in step 5 compiles. With winget:
+   source, which the rebuild in step 6 compiles. With winget:
 
     ```shell
     winget install --id Lazarus.Lazarus --exact
@@ -202,7 +202,12 @@ through `TBoldDataSet` and the LCL's data-aware controls. Models are edited with
    `packages\Lazarus\dclBold.lpk`. Lazarus finds the two runtime packages it requires, `Bold.lpk` and
    `BoldLCL.lpk`, in the same folder.
 
-5. **Install it.** In the package window, choose **Use → Install**. Lazarus asks three questions:
+5. **Linux only: choose the widget type.** The rebuild in the next step links Lazarus with a GUI library, GTK 2 unless
+   you choose another, and stops with `Error while linking` when its development files are missing. Either install them
+   (`libgtk2.0-dev` on Debian and Ubuntu), or use Qt 5: install `libqt5pas-dev`, choose
+   **Tools → Configure "Build Lazarus"**, set the LCL widget type to `qt5` and save the settings.
+
+6. **Install it.** In the package window, choose **Use → Install**. Lazarus asks three questions:
 
     1. **Automatically installed packages**: installing `dclBold` installs `Bold` and `BoldLCL` too. Choose **OK**.
     2. **Suspicious include path**: "The package Bold adds the path `..\..\Source\Common\Include` to the include
@@ -211,7 +216,7 @@ through `TBoldDataSet` and the LCL's data-aware controls. Models are edited with
        this about every package that passes an include path on.
     3. **Rebuild Lazarus?**: choose **Yes**. Lazarus compiles itself with the three packages and restarts.
 
-6. **Check the palette.** It has three new pages: **Bold Handles** (`TBoldModel`, `TBoldSystemHandle`, the list and
+7. **Check the palette.** It has three new pages: **Bold Handles** (`TBoldModel`, `TBoldSystemHandle`, the list and
    expression handles and the others), **Bold Persistence** (`TBoldPersistenceHandleDB`,
    `TBoldPersistenceHandleFileXML`) and **Bold Misc** (`TBoldDataSet` among others). The "..." button of an
    `Expression` property in the Object Inspector opens the OCL editor.
