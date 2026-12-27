@@ -25,26 +25,57 @@ register it, so the manual steps below are not needed.
 
 ### TMS Smart Setup
 
-1. Get Smart Setup (free) from
-   [doc.tmssoftware.com/smartsetup/download](https://doc.tmssoftware.com/smartsetup/download): unzip the portable
-   `tmssmartsetup.zip` or run the installer. Both give you `tms.exe` and the GUI `tmsgui.exe`.
-2. Run:
+Smart Setup is free and also works with Delphi Community Edition.
 
-    ```shell
-    tms install bero.boldfordelphi
-    ```
+1. **Install Git** from [git-scm.com](https://git-scm.com/downloads/win) if you do not have it. Smart Setup uses it to
+   get Bold's source.
+2. **Install Smart Setup:** download the installer from
+   [doc.tmssoftware.com/smartsetup/download](https://doc.tmssoftware.com/smartsetup/download) and run it.
+3. **Close Delphi.**
+4. **Install Bold** in one of the three ways below; the first is the easiest. Bold is on TMS's *community* server, which is off until you enable
+   it.
+5. **Start the 32-bit Delphi IDE**, open or make a VCL form, and search the Tool Palette for `TBoldModel`.
 
-    Smart Setup clones the latest release tag, builds `dclBold` for every installed Delphi version it supports
-    (11, 12 and 13, for the 32-bit IDE), registers the package in the IDE and puts Bold's compiled units on the
-    library path (the sources go on the browsing path). `tms update` moves to newer releases;
-    `tms install bero.boldfordelphi:27.1.0` pins a version.
+#### 1. TMS Smart Setup GUI (recommended)
+
+Start **TMS Smart Setup** from the Start menu, or `tmsgui.exe`. The first
+time, it asks which servers to enable: choose **community**. The **tms** server is for TMS's own products and asks for
+a TMS account; Bold does not need it. Type `bold` in the search box, select `bero.boldfordelphi` and click **Install**.
+
+#### 2. TMS Smart Setup Console
+
+Start **TMS Smart Setup Console** from its icon, and run:
+
+```shell
+tms server-enable community
+tms install bero.boldfordelphi
+```
+
+#### 3. PowerShell
+
+The installer does not put `tms.exe` on the PATH, so name its folder:
+
+```powershell
+& "$env:LOCALAPPDATA\TMS Setup\tms.exe" server-enable community
+& "$env:LOCALAPPDATA\TMS Setup\tms.exe" install bero.boldfordelphi
+```
+
+#### What Smart Setup does
+
+Smart Setup keeps its settings and the products in a working folder. Use the same way, and in PowerShell the same
+folder, when you update Bold later.
+
+Smart Setup clones the latest release tag, builds `dclBold` for every installed Delphi version it supports (11, 12 and
+13, for the 32-bit IDE), registers the package in the IDE and puts Bold's compiled units on the library path (the
+sources go on the browsing path). `tms update` moves to a newer release, and
+`tms install bero.boldfordelphi:27.1.0` stays on that one.
 
 ### DPM
 
 !!! note "Not for Delphi Community Edition"
     DPM builds Bold with Delphi's command-line compiler, which Community Edition does not have ("This version of the
-    product does not support command line compiling"). Use the [manual installation](#delphi-manual-installation),
-    which builds the package in the IDE.
+    product does not support command line compiling"). Use [TMS Smart Setup](#tms-smart-setup) or the
+    [manual installation](#delphi-manual-installation).
 
 DPM adds Bold to one project at a time, not to the whole IDE. These steps try it on a new, empty project with
 Delphi 13. For a project of your own, start at step 3 and use its path.
