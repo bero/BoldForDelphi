@@ -83,7 +83,16 @@ library; see [Troubleshooting](#database-client-libraries) below.
     | `OwnedBuildings` | Building | `0..*` |
     | `Owners` | Person | `0..*` |
 
-    A person then has `OwnedBuildings` and a building has `Owners`.
+    A person then has `OwnedBuildings` and a building has `Owners`. Leave **Embed** as it is, and do not make a class
+    for the association: Bold adds one, `Ownership`, when it checks the model.
+
+    !!! warning "Set both multiplicities before you check the model"
+        **Tools → Consistency Check** and **Save and Generate All** first *boldify* the model: Bold fills in what is
+        missing, such as an empty multiplicity (`0..1`) and the class of a many-to-many association. It does so only
+        once, so an association that you add or change afterwards is not completed. Before you change associations
+        later, open the **Tools** menu, and if it says **UnBoldify model**, choose that first. If you already see an
+        error about the association, follow [these steps](#errors-about-an-association-in-the-model-editor).
+
 5. Choose **File → Save and Generate All**. Bold validates the model, saves it to a `.bld` file (the first time it
    asks for the file name), and generates the business classes next to the data module: `BusinessClasses.pas` with
    `BusinessClasses_Interface.inc`, and `BusinessClasses.inc` for the bodies of any methods you add to the model.
@@ -203,6 +212,22 @@ DataModule1.BoldSystemHandle1.System.Discard;   // or throw away the unsaved cha
 
 The database has no schema yet. Run `TBoldCreateDatabaseAction` once, or call
 `BoldPersistenceHandleDB1.CreateDataBaseSchema`.
+
+### Errors about an association in the model editor
+
+The consistency check shows one of these:
+
+- `SingleLink between OwnedBuildings - Owners both ends have Embed=True ...`
+- `Multi to multi association "Ownership" must have association class`
+
+The model was boldified before both ends had the multiplicity `0..*` (see the warning in
+[Step 5](#step-5-create-the-model)). Do not change **Embed** and do not add the class yourself:
+
+1. Choose **Tools → UnBoldify model**. If the menu says **Boldify model**, skip this step.
+2. Select each end of the association and set its **Multiplicity** to `0..*`, also if you did so before: UnBoldify
+   can empty it.
+3. Choose **Tools → Consistency Check**. The errors are gone, and the model has a class with the name of the
+   association.
 
 ### Database client libraries
 
