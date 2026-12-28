@@ -25,6 +25,7 @@ type
   TBoldOTAFileHandler = class(TBoldFileHandler)
   private
     fModuleCreator: TBoldModuleCreator;
+    fFullFileName: string; // with the folder that FileName leaves out
     fOTAEditReader: IOTAEditReader;
     fOTAEditWriter: IOTAEditWriter;
     FOTAModule: IOTAModule;
@@ -89,6 +90,7 @@ begin
   if OTADEBUG then
     BoldLog.LogFmt(sLogCreatingOTAFileHandler, [FileName]);
   inherited Create(ExtractFileName(FileName), ModuleType, ShowFileInGuiIfPossible, OnInitializeFileContents);
+  fFullFileName := FileName;
   fModuleCreator := nil;
 end;
 
@@ -219,10 +221,18 @@ begin
 end;
 
 procedure TBoldOTAFileHandler.DoFlushFile;
+var
+  Size: Integer;
 begin
   if CheckWriteable(OTAModule.FileName) then
   begin
-    OTAEditWriter.DeleteTo(GetEditorSize - 2);
+    // Must come before the size is read: the IDE aborts a read with the reader
+    // that loaded the file, once other files were handled after it
+    fOTAEditReader := nil;
+    // The last line break stays; a new file has none
+    Size := GetEditorSize;
+    if Size > 2 then
+      OTAEditWriter.DeleteTo(Size - 2);
     OTAEditWriter.Insert(PAnsiChar(AnsiString(StringList.Text)));
     OTAModule.Save(False, True);
   end
@@ -237,7 +247,11 @@ function TBoldOTAFileHandler.GetModuleCreator: TBoldModuleCreator;
 begin
   if not assigned(fModuleCreator) then
   begin
-    fModuleCreator := TBoldModuleCreator.Create(FileName, ModuleType, fShowInEditor);
+    // The IDE needs the folder: it adds a unit named without one to the
+    // project twice, and raises the second time (#190)
+    if ExtractFilePath(fFullFileName) = '' then
+      fFullFileName := GetProjectPath(GetOTAProject) + fFullFileName;
+    fModuleCreator := TBoldModuleCreator.Create(fFullFileName, ModuleType, fShowInEditor);
 {    if not FileInProject(Filename) then
       ShowMessage('File not in Project... ' + Filename);}
   end;

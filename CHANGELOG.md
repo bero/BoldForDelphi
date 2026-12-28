@@ -774,6 +774,18 @@ below have the details.
   The unit now has the interfaces and CoClasses only (#117)
 
 ### Fixed
+- Generating the business classes of a new project failed in Delphi 13 with
+  "The project already contains a form or module named BusinessClasses", and
+  left the project with an entry for a file that was not on disk. Bold named
+  the new unit to the IDE without its folder. It now gives the full path, no
+  Save As dialog asks where to save a new file, and the file is on disk as soon
+  as the project lists it. In a project that already has such an entry, the
+  missing file is created. When a file in the IDE is not saved, Bold asks to
+  save all files before it generates; on Cancel it writes nothing (#190)
+- Opening the model editor marked the form or data module of the model as
+  modified, although nothing in it had changed: the data types the editor adds
+  are not stored. After a save, the next real change was then not reported to
+  the IDE (#190)
 - Opening the `VCLComponent` list of a driven property of
   `TBoldPropertiesController` in the Object Inspector raised an access
   violation: the property was registered with the editor of

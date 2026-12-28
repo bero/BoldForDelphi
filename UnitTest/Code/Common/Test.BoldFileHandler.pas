@@ -33,6 +33,9 @@ type
     procedure TestReadsUTF8WithBOMAndWritesOneBOM;
     procedure TestReadsUTF8WithoutBOM;
     procedure TestReadsOtherBytesInTheANSICodePage;
+    procedure TestCreateMissingFileWritesAUnitForPas;
+    procedure TestCreateMissingFileWritesNoLinesForInc;
+    procedure TestCreateMissingFileKeepsAnExistingFile;
   end;
 
 implementation
@@ -207,6 +210,30 @@ begin
   Degrees := TBytes.Create(Ord('2'), Ord('5'), $B0, 13, 10);
   Assert.AreEqual(TEncoding.ANSI.GetString(Kaer, 0, 3) + '|', LinesRead('Kaer.inc', Kaer), 'kär');
   Assert.AreEqual(TEncoding.ANSI.GetString(Degrees, 0, 3) + '|', LinesRead('Degrees.inc', Degrees), '25 degrees');
+end;
+
+{ A project that lists a file which is not on disk (#190) }
+
+procedure TTestBoldFileHandler.TestCreateMissingFileWritesAUnitForPas;
+begin
+  BoldCreateMissingFile(FileNamed('BusinessClasses.pas'));
+  Assert.AreEqual(Hex(JoinBytes(UTF8BOM,
+    UTF8('unit BusinessClasses;'#13#10#13#10'interface'#13#10#13#10'implementation'#13#10#13#10'end.'#13#10))),
+    Hex(ReadBytes(FileNamed('BusinessClasses.pas'))), 'an empty unit named as the file');
+end;
+
+procedure TTestBoldFileHandler.TestCreateMissingFileWritesNoLinesForInc;
+begin
+  BoldCreateMissingFile(FileNamed('BusinessClasses_Interface.inc'));
+  Assert.AreEqual(Hex(UTF8BOM), Hex(ReadBytes(FileNamed('BusinessClasses_Interface.inc'))),
+    'no lines, so the generator adds its header');
+end;
+
+procedure TTestBoldFileHandler.TestCreateMissingFileKeepsAnExistingFile;
+begin
+  WriteBytes(FileNamed('Methods.pas'), UTF8('by hand'));
+  BoldCreateMissingFile(FileNamed('Methods.pas'));
+  Assert.AreEqual(Hex(UTF8('by hand')), Hex(ReadBytes(FileNamed('Methods.pas'))), 'the bytes of the file');
 end;
 
 initialization

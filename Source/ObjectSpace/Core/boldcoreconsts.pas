@@ -583,6 +583,9 @@ const
 
 //BoldOTASupport
   sUnableToGetModule = 'Unable to get module for %s';
+  sUnableToSaveModule = 'Unable to save %s';
+  sSaveAllBeforeGenerating = 'Some files are not saved. Save all files before generating?';
+  sSaveProjectFirst = 'Save the project and its files first (File > Save All), so that Bold knows where the generated files belong';
 
 // BoldLogForm
   sClearAndContinue = 'Error: "%s". Clear log and continue?';

@@ -173,6 +173,9 @@ var
 begin
   BoldGuard := TBoldGuard.Create(Validator);
   BoldModel := Context.GetCurrentModelHandle;
+  {$IFNDEF NO_OTA}
+  EnsureProjectIsSaved(BoldModel);
+  {$ENDIF}
 
   Validator := TBoldUMLModelValidator.Create(Context.GetCurrentModelHandle, nil, BoldDefaultValidatorSourceLanguage);
   Validator.validate(BoldModel.TypeNameDictionary);

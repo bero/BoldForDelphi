@@ -9,6 +9,8 @@
 interface
 
 uses
+  BoldModel,
+  BoldSubscription,
   BoldTestFramework;
 
 type
@@ -25,13 +27,32 @@ type
     procedure TestChangedBoldifySurvivesStreaming;
   end;
 
+  { The model tells the designer about its changes, so that the IDE knows that
+    the form or data module needs to be saved }
+  {$IFNDEF FPC}
+  [Category('UMLModel')]
+  {$ENDIF}
+  TTestBoldModelChanges = class(TBoldTestCase)
+  private
+    fChanges: Integer;
+    fModel: TBoldModel;
+    fSubscriber: TBoldPassthroughSubscriber;
+    procedure ModelChanged(Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
+  protected
+    procedure SetUp; override;
+    procedure TearDown; override;
+  published
+    procedure TestEnsureTypesIsNoChange;
+    procedure TestChangeAfterEnsureTypesIsReported;
+  end;
+
 implementation
 
 uses
   Classes,
   SysUtils,
-  BoldMeta,
-  BoldModel;
+  BoldAbstractModel,
+  BoldMeta;
 
 const
   cModelProperty = 'Model = (';
@@ -173,7 +194,48 @@ begin
   end;
 end;
 
+{ TTestBoldModelChanges }
+
+procedure TTestBoldModelChanges.SetUp;
+begin
+  inherited;
+  fChanges := 0;
+  fModel := TBoldModel.Create(nil);
+  fModel.EnsuredUMLModel;
+  fSubscriber := TBoldPassthroughSubscriber.Create(ModelChanged);
+  fModel.AddSubscription(fSubscriber, beModelChanged);
+end;
+
+procedure TTestBoldModelChanges.TearDown;
+begin
+  FreeAndNil(fSubscriber);
+  FreeAndNil(fModel);
+  inherited;
+end;
+
+procedure TTestBoldModelChanges.ModelChanged(Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
+begin
+  Inc(fChanges);
+end;
+
+// The model editor calls EnsureTypes each time it opens
+procedure TTestBoldModelChanges.TestEnsureTypesIsNoChange;
+begin
+  fModel.EnsureTypes;
+  Assert.IsTrue(fModel.DataTypes.Count > 0, 'No data types');
+  Assert.AreEqual(0, fChanges);
+end;
+
+procedure TTestBoldModelChanges.TestChangeAfterEnsureTypesIsReported;
+begin
+  fModel.EnsureTypes;
+  fChanges := 0;
+  fModel.EnsuredUMLModel.Name := 'Changed';
+  Assert.AreEqual(1, fChanges);
+end;
+
 initialization
   BoldRegisterTest(TTestBoldModelStreaming);
+  BoldRegisterTest(TTestBoldModelChanges);
 
 end.

@@ -215,6 +215,9 @@ begin
   BoldModel := Context.GetCurrentModelHandle;
   if not Assigned(BoldModel) then
     raise EBold.Create('No model component found');
+  {$IFNDEF NO_OTA}
+  EnsureProjectIsSaved(BoldModel);
+  {$ENDIF}
 
   // 1. Validate model first
   BoldLog.StartLog('Save and Generate All');

@@ -93,7 +93,8 @@ library; see [Troubleshooting](#database-client-libraries) below.
         later, open the **Tools** menu, and if it says **UnBoldify model**, choose that first. If you already see an
         error about the association, follow [these steps](#errors-about-an-association-in-the-model-editor).
 
-5. Choose **File → Save and Generate All**. Bold validates the model, saves it to a `.bld` file (the first time it
+5. Choose **File → Save and Generate All** in the model editor. If a file in Delphi is not saved, Bold asks to save
+   all files first; choose **Yes**. Bold validates the model, saves it to a `.bld` file (the first time it
    asks for the file name), and generates the business classes next to the data module: `BusinessClasses.pas` with
    `BusinessClasses_Interface.inc`, and `BusinessClasses.inc` for the bodies of any methods you add to the model.
    When the model has a persistence handle, it then asks whether to check the database for schema changes.

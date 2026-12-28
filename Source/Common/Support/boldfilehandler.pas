@@ -90,6 +90,9 @@ procedure BoldCloseAllFilehandlers;
 procedure BoldRemoveUnchangedFilesFromEditor;
 function BoldFileHandlerList: TBoldObjectArray;
 function BoldFileHandlerForFile(path, FileName: String; ModuleType: TBoldModuleType; ShowInEditor: Boolean; OnInitializeFileContents: TBoldInitializeFileContents): TBoldFileHandler;
+{ Creates AFileName when it does not exist: a .pas file as an empty unit,
+  which the IDE can open, any other file without lines }
+procedure BoldCreateMissingFile(const AFileName: string);
 
 var
   BOLD_INDENTSIZE: integer = 2;
@@ -415,6 +418,30 @@ begin
       Stream.WriteBuffer(Bytes[0], Length(Bytes));
   finally
     Stream.Free;
+  end;
+end;
+
+procedure BoldCreateMissingFile(const AFileName: string);
+var
+  Lines: TStringList;
+begin
+  if FileExists(AFileName) then
+    Exit;
+  Lines := TStringList.Create;
+  try
+    if SameText(ExtractFileExt(AFileName), '.pas') then
+    begin
+      Lines.Add('unit ' + ChangeFileExt(ExtractFileName(AFileName), '') + ';');
+      Lines.Add('');
+      Lines.Add('interface');
+      Lines.Add('');
+      Lines.Add('implementation');
+      Lines.Add('');
+      Lines.Add('end.');
+    end;
+    WriteUTF8File(AFileName, Lines);
+  finally
+    Lines.Free;
   end;
 end;
 

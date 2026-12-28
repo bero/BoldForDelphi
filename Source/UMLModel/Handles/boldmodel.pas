@@ -35,6 +35,7 @@ type
     fDataTypes: TUMLDataTypeList;
     fModelChangedSubscriber: TBoldPassthroughSubscriber;
     fEditableModel: boolean;
+    fEnsuringTypes: Boolean;
     fValidateNesting: integer;
     procedure SetBoldify(const Value: TBoldUMLBoldify);
     procedure EnsureUMLModel;
@@ -203,27 +204,34 @@ begin
     fDataTypes := TUMLDataTypeList.CreateWithTypeInfo(EnsuredUMLModel.BoldSystem.BoldSystemTypeInfo.ClassTypeInfoByClass[TUMLDataType])
   else
     fDataTypes.Clear;
-  EnsuredUMLModel.BoldSystem.StartTransaction();
+  // The types come from the dictionary and are not stored with the model, so the
+  // form or data module need not be saved for them
+  fEnsuringTypes := True;
   try
-    UMLDataTypes := EnsuredUMLModel.BoldSystem.ClassByObjectClass[TUMLDataType] as TUMLDataTypeList;
-    with TypeNameDictionary do
-    begin
-      for Index := 0 to Count - 1 do
+    EnsuredUMLModel.BoldSystem.StartTransaction();
+    try
+      UMLDataTypes := EnsuredUMLModel.BoldSystem.ClassByObjectClass[TUMLDataType] as TUMLDataTypeList;
+      with TypeNameDictionary do
       begin
-        if Mapping[index].ModelName = DEFAULTNAME then
-        else if Assigned(BoldMemberTypeList.DescriptorByDelphiName[Mapping[Index].ExpandedDelphiName]) then
+        for Index := 0 to Count - 1 do
         begin
-          if BoldMemberTypeList.DescriptorByDelphiName[Mapping[index].ExpandedDelphiName].AbstractionLevel = alConcrete then
+          if Mapping[index].ModelName = DEFAULTNAME then
+          else if Assigned(BoldMemberTypeList.DescriptorByDelphiName[Mapping[Index].ExpandedDelphiName]) then
+          begin
+            if BoldMemberTypeList.DescriptorByDelphiName[Mapping[index].ExpandedDelphiName].AbstractionLevel = alConcrete then
+              EnsureDataType(Mapping[index].ModelName);
+          end
+          else
             EnsureDataType(Mapping[index].ModelName);
-        end
-        else
-          EnsureDataType(Mapping[index].ModelName);
+        end;
+        EnsuredUMLModel.BoldSystem.CommitTransaction();
       end;
-      EnsuredUMLModel.BoldSystem.CommitTransaction();
+    except
+      EnsuredUMLModel.BoldSystem.RollbackTransaction();
+      raise;
     end;
-  except
-    EnsuredUMLModel.BoldSystem.RollbackTransaction();
-    raise;
+  finally
+    fEnsuringTypes := False;
   end;
 end;
 
@@ -420,7 +428,7 @@ end;
 
 procedure TBoldModel.UMLModelChangedRecieve(Originator: TObject; OriginalEvent: TBoldEvent; RequestedEvent: TBoldRequestedEvent);
 begin
-  if IsValidating then
+  if IsValidating or fEnsuringTypes then
     exit;
   UnSubscribeToUMLModel;
   SendEvent(self, beModelChanged);

@@ -55,6 +55,10 @@ type
 
 
 function BoldFilePathForComponent(component: TComponent): string;
+{ Asks to save all files when one is not saved, and aborts when the user does
+  not want to. Without a saved project and a saved form or data module that
+  holds the component, generated files would end up in the IDE's default folder }
+procedure EnsureProjectIsSaved(component: TComponent);
 function GetOTAProject: IOTAProject;
 function FindFileModuleInProject(const fileName: String; Project: IOTAProject): IOTAModule;
 function GetProjectPath(Project: IOTAProject): String;
@@ -69,11 +73,14 @@ var
 implementation
 
 uses
+  Controls,
+  Dialogs,
   SysUtils,
   IniFiles,
   Registry,
 
   BoldCoreConsts,
+  BoldFileHandler,
   BoldLogHandler,
   BoldUtils;
 
@@ -155,9 +162,25 @@ begin
   end;
 end;
 
+{ The file with this name as the project lists it, with its folder; it need not
+  be on disk. Empty when the project lists none. }
+function ListedProjectFile(const FileName: string; Project: IOTAProject): string;
+var
+  i: integer;
+begin
+  for i := 0 to Project.GetModuleCount - 1 do
+  begin
+    Result := Project.GetModule(i).GetFileName;
+    if SameFileName(ExtractFileName(Result), FileName) then
+      Exit;
+  end;
+  Result := '';
+end;
+
 function EnsuredModule(FileName: string; ModuleCreator: TBoldModuleCreator; AllowLoadFromDisk: Boolean; var WasOpen: Boolean): IOTAModule;
 var
   Project: IOTAProject;
+  ListedFile, NewFile: string;
 begin
   result := nil;
   if OTADEBUG then
@@ -166,6 +189,11 @@ begin
 
   WasOpen := assigned(Result);
   
+  // Read here, since CreateModule releases the creator
+  NewFile := '';
+  if not ModuleCreator.GetUnnamed then
+    NewFile := ModuleCreator.GetImplFileName;
+
   if not Assigned(Result) then
   begin
     Project := GetOTAProject;
@@ -173,7 +201,10 @@ begin
     begin
       if OTADEBUG then
         BoldLog.LogFmt('Looking in Project for %s', [FileName]);
-      result := FindFileModuleInProject(FileName, Project);
+      // The IDE raises when it opens a listed file that is not on disk
+      ListedFile := ListedProjectFile(FileName, Project);
+      if FileExists(ListedFile) then
+        result := FindFileModuleInProject(FileName, Project);
 
       if not assigned(result) then
       begin
@@ -189,6 +220,19 @@ begin
         result := OpenExistingFileInDelphi(FileName, GetProjectOtherPaths(Project));
       end;
     end;
+
+    // The project need not know the folder of the data module. Creating the
+    // file would replace the one that is there, with its method bodies
+    if not Assigned(Result) and FileExists(NewFile) then
+      result := OpenExistingFileInDelphi(FileName, ExtractFilePath(NewFile));
+
+    // Only now, so that a file that was moved is found where it is. Bold left
+    // entries without a file behind before #190 was fixed
+    if not Assigned(Result) and (ListedFile <> '') then
+    begin
+      BoldCreateMissingFile(ListedFile);
+      result := FindFileModuleInProject(FileName, Project);
+    end;
   end;
 
   if not assigned(result) then
@@ -203,51 +247,114 @@ begin
     if OTADEBUG then
       BoldLog.LogFmt('Creating New module for %s', [FileName]);
     result := OTAModuleServices.CreateModule(ModuleCreator);
+    if (NewFile <> '') and assigned(result) then
+    begin
+      // The project lists the file from now on, so it must be on disk
+      if not result.Save(False, True) then
+        raise EBoldDesignTime.CreateFmt(sUnableToSaveModule, [NewFile]);
+      // With the new entry, or the next generation asks to save the project. The
+      // owner need not be the active project
+      if result.OwnerCount > 0 then
+        result.Owners[0].Save(False, True);
+    end;
   end;
 
   if not assigned(result) then
     raise EBoldDesignTime.CreateFmt(sUnableToGetModule, [filename]);
 end;
 
-function BoldFilePathForComponent(component: TComponent): string;
+{ The file of the form or data module that holds the component; empty when no
+  open module does }
+function ModuleFileForComponent(component: TComponent): string;
 var
   i, j: integer;
   Module: IOTAModule;
-  FileCount: integer;
   FormEditor: IOTAFormEditor;
-  editor: IOTAEditor;
+  Editor: IOTAEditor;
   RootComponent: IOTAComponent;
-  Rootname: string;
-  Owner: TComponent;
+  RootName: string;
 begin
-  owner := Component.Owner;
-  result := '';
-  if assigned(OTAMOduleServices) then
-    for i := 0 to OTAModuleServices.ModuleCount - 1 do
+  Result := '';
+  for i := 0 to OTAModuleServices.ModuleCount - 1 do
+  begin
+    Module := OTAModuleServices.Modules[i];
+    for j := 0 to Module.GetModuleFileCount - 1 do
     begin
-      Module := OTAModuleServices.Modules[i];
-      fileCount:= Module.GetModuleFileCount;
-      for j := 0 to FileCount - 1 do
+      Editor := Module.GetModuleFileEditor(j);
+      if Editor.QueryInterface(IOTAFormEditor, FormEditor) = S_OK then
       begin
-        Editor := Module.GetModuleFileEditor(j);
-        if Editor.QueryInterface(IOTAFormEditor, FormEditor) = S_OK then
-        begin
-          RootComponent := FormEditor.GetRootComponent;
-
-
-
-          if assigned(FormEditor.FindComponent(Component.Name)) and
+        RootComponent := FormEditor.GetRootComponent;
+        if assigned(FormEditor.FindComponent(Component.Name)) and
           RootComponent.GetPropValueByName('Name', RootName) and
-            (RootName = Owner.Name) then
-          begin
-            Result := IncludeTrailingPathDelimiter(Trim(ExtractFilePath(Module.FileName)));
-            Exit;
-          end;
+          (RootName = Component.Owner.Name) then
+        begin
+          Result := Module.FileName;
+          Exit;
         end;
       end;
-    end
+    end;
+  end;
+end;
+
+function BoldFilePathForComponent(component: TComponent): string;
+begin
+  if assigned(OTAModuleServices) then
+  begin
+    Result := ModuleFileForComponent(component);
+    if Result <> '' then
+      Result := IncludeTrailingPathDelimiter(Trim(ExtractFilePath(Result)));
+  end
   else
-    result := ExtractFilePath(ParamStr(0));
+    Result := ExtractFilePath(ParamStr(0));
+end;
+
+{ A project or module that was never saved has a file name too, in the IDE's
+  default folder }
+function HasUnsavedFile(component: TComponent): Boolean;
+var
+  Project: IOTAProject;
+  ModuleFile: string;
+begin
+  Project := GetOTAProject;
+  ModuleFile := ModuleFileForComponent(component);
+  Result := (assigned(Project) and not FileExists(Project.GetFileName)) or
+    ((ModuleFile <> '') and not FileExists(ModuleFile));
+end;
+
+function HasModifiedFile: Boolean;
+var
+  i, j: integer;
+  Module: IOTAModule;
+  Editor: IOTAEditor;
+begin
+  Result := True;
+  for i := 0 to OTAModuleServices.ModuleCount - 1 do
+  begin
+    Module := OTAModuleServices.Modules[i];
+    for j := 0 to Module.GetModuleFileCount - 1 do
+    begin
+      Editor := Module.GetModuleFileEditor(j);
+      if assigned(Editor) and Editor.GetModified then
+        Exit;
+    end;
+  end;
+  Result := False;
+end;
+
+procedure EnsureProjectIsSaved(component: TComponent);
+begin
+  if not assigned(OTAModuleServices) then
+    Exit;
+  if HasUnsavedFile(component) or HasModifiedFile then
+  begin
+    if MessageDlg(sSaveAllBeforeGenerating, mtConfirmation, [mbYes, mbCancel], 0) <> mrYes then
+      Abort;
+    // False when the user cancels a Save As dialog
+    if not OTAModuleServices.SaveAll then
+      Abort;
+    if HasUnsavedFile(component) then
+      raise EBoldDesignTime.Create(sSaveProjectFirst);
+  end;
 end;
 
 function GetOTAProject: IOTAProject;
@@ -349,7 +456,8 @@ end;
 
 function TBoldModuleCreator.GetUnnamed: Boolean;
 begin
-  Result := true;
+  // The IDE asks where to save an unnamed module
+  Result := ExtractFilePath(fFileName) = '';
 end;
 
 function TBoldModuleCreator.GetAncestorName: string;
