@@ -70,7 +70,8 @@ folder, when you update Bold later.
 
 Smart Setup clones Bold from GitHub, builds `dclBold` for every installed Delphi version it supports (11, 12 and
 13, for the 32-bit IDE), registers the package in the IDE and puts Bold's compiled units on the library path (the
-sources go on the browsing path). To move to a newer release, install that version in the same way.
+sources go on the browsing path). These units are for 32-bit applications only; for a 64-bit application, see
+[Step 3](#step-3-let-your-projects-find-bolds-source). To move to a newer release, install that version in the same way.
 
 #### Delphi Community Edition
 
@@ -160,12 +161,14 @@ A Bold application compiles Bold's units from source, so the project's search pa
 `bold.inc`. The easiest way is to copy the search path of an example project, such as
 `examples\Tutorial\Step1_NewProject\Step1.dproj`, and adjust its relative paths to where your project is.
 
-After an installation with a package manager you do not need all these folders:
+After an installation with a package manager you usually do not need all these folders:
 
 - **Smart Setup** puts Bold's compiled units on the library path, but not `bold.inc`, which the code that Bold
   generates from your model includes. Add one folder to the project's search path: `Source\Common\Include` in
   Smart Setup's copy of Bold. That copy is `Products\bero.boldfordelphi\src` in the working folder, so for example
   `C:\Users\<you>\AppData\Local\TMS Setup\Products\bero.boldfordelphi\src\Source\Common\Include`.
+  This is enough for a 32-bit application. A 64-bit application needs all of Bold's source folders, as above, from
+  the same copy.
 - **DPM** puts Bold's compiled units, with `bold.inc`, on the project's search path. You add nothing.
 
 To avoid repeating this in every project, add the folders once to Delphi's own library path instead:

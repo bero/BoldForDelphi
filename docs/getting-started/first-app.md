@@ -20,7 +20,7 @@ Before you start, [install](installation.md) the Bold package in Delphi.
 1. **File → New → Windows VCL Application** and save the project, for example as `Building.dproj`.
 2. Put Bold's source folders on the project's search path, as
    [Installation, Step 3](installation.md#step-3-let-your-projects-find-bolds-source) describes. If you
-   installed Bold with Smart Setup, add only the folder `Source\Common\Include`; without it, the code generated in
+   installed Bold with Smart Setup and build for Windows 32-bit, add only the folder `Source\Common\Include`; without it, the code generated in
    a later step does not compile (`File not found: 'bold.inc'`). If you used
    DPM, skip this.
 
