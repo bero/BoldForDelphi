@@ -77,16 +77,21 @@ templates:
         dest: Source
         exclude:
           - ./Source/Deprecated/**
+      # copyToLib: an application that compiles against the .dcu files in lib\<platform>
+      # also needs the forms and resources they link, and bold.inc for its generated code.
       - src: ./Source/**/*.inc
         dest: Source
+        copyToLib: true
         exclude:
           - ./Source/Deprecated/**
       - src: ./Source/**/*.dfm
         dest: Source
+        copyToLib: true
         exclude:
           - ./Source/Deprecated/**
       - src: ./Source/**/*.res
         dest: Source
+        copyToLib: true
         exclude:
           - ./Source/Deprecated/**
       - src: ./Source/**/*.dcr

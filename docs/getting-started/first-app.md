@@ -21,8 +21,8 @@ Before you start, [install](installation.md) the Bold package in Delphi.
 2. Put Bold's source folders on the project's search path, as
    [Installation, Step 3](installation.md#step-3-let-your-projects-find-bolds-source) describes. If you
    installed Bold with Smart Setup, add only the folder `Source\Common\Include`; without it, the code generated in
-   a later step does not compile (`File not found: 'bold.inc'`). With DPM, add
-   it only if you get that error.
+   a later step does not compile (`File not found: 'bold.inc'`). If you used
+   DPM, skip this.
 
 ## Step 2: Add a data module
 

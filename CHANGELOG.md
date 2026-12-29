@@ -790,6 +790,9 @@ below have the details.
   as the project lists it. In a project that already has such an entry, the
   missing file is created. When a file in the IDE is not saved, Bold asks to
   save all files before it generates; on Cancel it writes nothing (#190)
+- With the DPM package, an application that uses Bold did not compile ("File not
+  found: 'BoldQueryUserDlg.dfm'"): the forms, the resources and `bold.inc` were
+  not in the folder that DPM puts on the project's search path (#150)
 - The model editor stored an empty name for a class, an attribute, an operation
   and the other elements, and only a validation of the model reported it. It now
   says that the element needs a name and keeps the old one, in the tree, the

@@ -112,7 +112,7 @@ Delphi 13. For a project of your own, start at step 3 and use its path.
     For another Delphi, write `11.0` or `12.0` in place of `13.0`. The first time, DPM builds Bold's design-time
     package, which takes a while.
 5. **Open the project again** in the 32-bit Delphi IDE. The Bold components are on the palette while it is open.
-   This needs Bold 27.1.0 or later: with 26.9.0 the project compiles, but the components do not appear.
+   This needs Bold 27.1.0 or later: with 26.9.0 the components do not appear.
 6. **Check that it compiles.** Put a `TBoldModel`, a `TBoldSystemTypeInfoHandle` and a `TBoldSystemHandle` on the
    form, save, and press F9. An empty form opens. You can now delete the project.
 
@@ -166,8 +166,7 @@ After an installation with a package manager you do not need all these folders:
   generates from your model includes. Add one folder to the project's search path: `Source\Common\Include` in
   Smart Setup's copy of Bold. That copy is `Products\bero.boldfordelphi\src` in the working folder, so for example
   `C:\Users\<you>\AppData\Local\TMS Setup\Products\bero.boldfordelphi\src\Source\Common\Include`.
-- **DPM** puts Bold's compiled units on the project's search path. If the compiler does not find `bold.inc`, add the
-  `Source\Common\Include` folder of a copy of Bold's source of the same version.
+- **DPM** puts Bold's compiled units, with `bold.inc`, on the project's search path. You add nothing.
 
 To avoid repeating this in every project, add the folders once to Delphi's own library path instead:
 **Tools → Options → Language → Delphi → Library → Library path**. Choose the platform at the top first, because each
