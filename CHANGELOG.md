@@ -519,6 +519,11 @@ below have the details.
 - A generated class reference converted from the Bold 4.0 help file
 - A README for every example, recording which ones no longer run as shipped
 - Conway gained a usable interface: load, save, draw and help
+- **BoldModelEditor** (`Tools/ModelEditorVCL`, #150): the VCL model editor of
+  the Delphi IDE as a Windows program of its own. It debugs the model editor,
+  its plugins and the database evolutor without a second Delphi IDE; its README
+  has the steps. It is for work on Bold itself. To edit the model of an
+  application outside the IDE, use BoldDraft.
 
 ### Changed
 - The Delphi GUI test runner (`UnitTestGUI.dproj`) is a 64-bit program by
