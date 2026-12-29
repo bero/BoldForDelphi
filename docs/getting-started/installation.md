@@ -158,8 +158,21 @@ Bold's units.
 A Bold application compiles Bold's units from source, so the project's search path must name Bold's source folders
 (**Project → Options → Building → Delphi Compiler → Search path**), including `Source\Common\Include` for
 `bold.inc`. The easiest way is to copy the search path of an example project, such as
-`examples\Tutorial\Step1_NewProject\Step1.dproj`, and adjust its relative paths to where your project is. A package
-manager does this for you: Smart Setup through the library path, DPM through the project's search path.
+`examples\Tutorial\Step1_NewProject\Step1.dproj`, and adjust its relative paths to where your project is.
+
+After an installation with a package manager you do not need all these folders:
+
+- **Smart Setup** puts Bold's compiled units on the library path, but not `bold.inc`, which the code that Bold
+  generates from your model includes. Add one folder to the project's search path: `Source\Common\Include` in
+  Smart Setup's copy of Bold. That copy is `Products\bero.boldfordelphi\src` in the working folder, so for example
+  `C:\Users\<you>\AppData\Local\TMS Setup\Products\bero.boldfordelphi\src\Source\Common\Include`.
+- **DPM** puts Bold's compiled units on the project's search path. If the compiler does not find `bold.inc`, add the
+  `Source\Common\Include` folder of a copy of Bold's source of the same version.
+
+To avoid repeating this in every project, add the folders once to Delphi's own library path instead:
+**Tools → Options → Language → Delphi → Library → Library path**. Choose the platform at the top first, because each
+platform has its own list. The setting applies to all projects on that computer, but it is not saved in the project,
+so another developer or a build server needs it too.
 
 ### A Delphi version that is not listed
 
@@ -284,8 +297,8 @@ has no Bold-aware control.
 
 ### "bold.inc not found"
 
-The project's search path lacks `Source\Common\Include`. See
-[Step 3](#step-3-let-your-projects-find-bolds-source).
+The project's search path lacks `Source\Common\Include`. This also happens after an installation with Smart Setup,
+which does not add that folder. See [Step 3](#step-3-let-your-projects-find-bolds-source).
 
 ### The components are not on the palette
 
