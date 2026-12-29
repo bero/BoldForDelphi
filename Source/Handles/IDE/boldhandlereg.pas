@@ -18,6 +18,7 @@ uses
   Controls,
   DesignIntf,
   DesignEditors,
+  BoldEnvironmentVCL,
   BoldElements,
   BoldSubscription,
   BoldDefs,
@@ -58,7 +59,10 @@ type
   // the VCL environment by linking BoldEnvironmentVCL. Bold's VCL controls import
   // it themselves; for a form, frame or data module whose Bold components are all
   // non-visual (handles, the model, persistence, adapters) this adds the unit to
-  // the uses clause when the IDE saves it, the way FireDAC adds its VCL wait unit.
+  // the uses clause, the way FireDAC adds its VCL wait unit. The IDE asks when it
+  // saves the form and also when another tab hides the designer, so a form that
+  // does not need the unit must not ask for it: it would be marked as changed
+  // without an edit.
   // Only VCL designers get it; an FMX or framework-neutral designer gets nothing.
   TBoldVCLEnvironmentSelectionEditor = class(TSelectionEditor)
   public
@@ -68,7 +72,8 @@ type
 procedure TBoldVCLEnvironmentSelectionEditor.RequiresUnits(Proc: TGetStrProc);
 begin
   if Assigned(Designer) and Assigned(Designer.ActiveClassGroup) and
-    Designer.ActiveClassGroup.InheritsFrom(TControl) then
+    Designer.ActiveClassGroup.InheritsFrom(TControl) and
+    not BoldVCLControlLinksEnvironment(Designer.Root) then
     Proc('BoldEnvironmentVCL');
 end;
 

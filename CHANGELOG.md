@@ -46,8 +46,9 @@ below have the details.
    place of the old one.
 2. **Link the VCL environment.** The Bold core no longer links the VCL by
    itself. Bold's VCL controls still link it, and the IDE adds
-   `BoldEnvironmentVCL` to the uses clause when it saves a VCL form, frame or
-   data module that holds a non-visual Bold component. Add
+   `BoldEnvironmentVCL` to the uses clause of a VCL form, frame or data module
+   that holds a non-visual Bold component and no Bold control, when it is saved
+   or its designer is left for another tab. Add
    `BoldEnvironmentVCL` to one uses clause yourself, for example the project
    file's, when:
     - the application has no Bold-aware control and its forms are not saved
@@ -719,8 +720,9 @@ below have the details.
   `BoldEnvironmentVCL`, so handles, the model and persistence no longer pull the
   VCL into an application, and a console, service or FMX program built on them
   links no VCL unit (#117). In the IDE, saving a VCL form, frame or data module
-  that holds a non-visual Bold component adds `BoldEnvironmentVCL` to its uses
-  clause; Bold's VCL controls import it as before. The IDE treats a data module
+  that holds a non-visual Bold component and no Bold control, or leaving its
+  designer for another tab, adds `BoldEnvironmentVCL` to its uses clause; Bold's
+  VCL controls import it as before. The IDE treats a data module
   without a class group as VCL, so a data module that a console, service or FMX
   program shares declares `{%CLASSGROUP 'System.Classes.TPersistent'}` in its
   implementation section, as the Invoicing example's `dmInvoicing` now does.

@@ -38,6 +38,9 @@ type
     procedure TestFollowsTheHandleToAnotherObject;
     procedure TestIsEmptyWhenTheHandleHasNoValue;
     procedure TestFollowsAChangeOfTheExpression;
+    procedure TestBoldControlLinksTheEnvironment;
+    procedure TestDescendantOfABoldControlLinksTheEnvironment;
+    procedure TestFormWithoutBoldControlDoesNotLinkTheEnvironment;
   end;
 {$ENDIF}
 
@@ -47,10 +50,17 @@ implementation
 
 uses
   SysUtils,
+  Vcl.ExtCtrls,
+  BoldEnvironmentVCL,
   BoldSystem,
   BoldQueue,
   dmBoldTest,
   BoldTestModel;
+
+type
+  // As in an application: a control of its own, in a unit that is not Bold's
+  TMyLabel = class(TBoldLabel)
+  end;
 
 const
   cFirst = 'first';
@@ -132,6 +142,49 @@ begin
   FLabel.BoldProperties.Expression := 'aString.length';
   TBoldQueueable.DisplayAll;
   Assert.AreEqual('5', string(FLabel.Caption), 'the length of ''first''');
+end;
+
+procedure TTestBoldLabel.TestBoldControlLinksTheEnvironment;
+var
+  Form: TForm;
+begin
+  Form := TForm.CreateNew(nil);
+  try
+    TPanel.Create(Form);
+    TBoldLabel.Create(Form);
+    Assert.IsTrue(BoldVCLControlLinksEnvironment(Form));
+  finally
+    Form.Free;
+  end;
+end;
+
+procedure TTestBoldLabel.TestDescendantOfABoldControlLinksTheEnvironment;
+var
+  Form: TForm;
+begin
+  Form := TForm.CreateNew(nil);
+  try
+    TMyLabel.Create(Form);
+    Assert.IsTrue(BoldVCLControlLinksEnvironment(Form));
+  finally
+    Form.Free;
+  end;
+end;
+
+// Then the IDE has to add the unit, or Bold's questions are not shown
+procedure TTestBoldLabel.TestFormWithoutBoldControlDoesNotLinkTheEnvironment;
+var
+  Form: TForm;
+begin
+  Form := TForm.CreateNew(nil);
+  try
+    TPanel.Create(Form);
+    TBoldReferenceHandle.Create(Form);
+    Assert.IsFalse(BoldVCLControlLinksEnvironment(Form), 'a handle is not a control');
+    Assert.IsFalse(BoldVCLControlLinksEnvironment(nil), 'no form');
+  finally
+    Form.Free;
+  end;
 end;
 
 initialization

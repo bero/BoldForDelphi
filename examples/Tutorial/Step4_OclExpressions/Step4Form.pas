@@ -150,8 +150,7 @@ type
     bnInvoices: TBoldNavigator;
     lblOutstanding: TBoldLabel;    // OCL: 'invoices->select(not isPaid)->collect(totalAmount)->sum'
 
-    { ITEMS PANEL - Items for selected Invoice }
-    pnlItems: TPanel;
+    { ITEMS - Items for selected Invoice, on pnlRight as well }
     lblItems: TLabel;
     grdItems: TBoldGrid;
     bnItems: TBoldNavigator;

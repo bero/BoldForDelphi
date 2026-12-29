@@ -5,12 +5,19 @@ unit BoldEnvironmentVCL;
 
 interface
 
+uses
+  Classes;
+
+{ True when Root holds one of Bold's VCL controls, or a descendant of one. Their
+  units link this unit, so the IDE need not add it to the uses clause of such a
+  form (BoldHandleReg). }
+function BoldVCLControlLinksEnvironment(Root: TComponent): Boolean;
+
 implementation
 
 uses
   SysUtils,
   UITypes,
-  Classes,
   Windows,
   Messages,
   AppEvnts,
@@ -24,6 +31,28 @@ uses
   BoldQueue,
   BoldQueryUserDlg,
   BoldEnvironment;
+
+function BoldVCLControlLinksEnvironment(Root: TComponent): Boolean;
+var
+  i: Integer;
+  AClass: TClass;
+begin
+  Result := False;
+  if not Assigned(Root) then
+    Exit;
+  for i := 0 to Root.ComponentCount - 1 do
+    if Root.Components[i] is TControl then
+    begin
+      AClass := Root.Components[i].ClassType;
+      while AClass <> TControl do
+      begin
+        // The units of Bold's controls: BoldGrid, cxBoldEditors
+        if AClass.UnitName.StartsWith('Bold', True) or AClass.UnitName.StartsWith('cxBold', True) then
+          Exit(True);
+        AClass := AClass.ClassParent;
+      end;
+    end;
+end;
 
 type
   { forward declarations }
