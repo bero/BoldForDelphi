@@ -793,6 +793,9 @@ below have the details.
   also goes for `TBoldEvolveDBAction`. When the database cannot be opened, the
   message says in which folder a database file without a folder is looked for,
   followed by that error (#190)
+- **Save and Generate All** did not show its last message, "completed
+  successfully", after a check for schema changes: the message box belonged to
+  the window of the check, which was closing, and disappeared with it (#190)
 - Opening the `VCLComponent` list of a driven property of
   `TBoldPropertiesController` in the Object Inspector raised an access
   violation: the property was registered with the editor of

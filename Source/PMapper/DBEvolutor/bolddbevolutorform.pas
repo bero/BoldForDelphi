@@ -39,7 +39,6 @@ type
     btnSaveScript: TButton;
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
-    procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnSaveScriptClick(Sender: TObject);
   private
     { Private declarations }
@@ -208,11 +207,6 @@ begin
   FreeAndNil(fMappingInfoScript);
 end;
 
-procedure TfrmBoldDbEvolutor.FormClose(Sender: TObject; var Action: TCloseAction);
-begin
-  Action := caFree;
-end;
-
 function TfrmBoldDbEvolutor.GetLogEnabled: Boolean;
 begin
   Result := fLogEnabled;
@@ -319,17 +313,12 @@ begin
 
     BoldLog.EndLog;
     if EvolutorForm.SQLScript.Count = 0 then
-    begin
-      ShowMessage(sNoUpdateNeeded);
-      EvolutorForm.Close;
-      EvolutorForm := nil;
-    end
+      BoldEffectiveEnvironment.InformUser(sNoUpdateNeeded)
     else
     begin
       ShowMessage(Format(sInspectChanges, [BOLDCRLF, BOLDCRLF]));
       EvolutorForm.Hide;
       ModalResult := EvolutorForm.ShowModal;
-      EvolutorForm := nil;
       if ModalResult = mrOK then
       begin
         try
@@ -356,8 +345,9 @@ begin
       end;
     end;
   finally
-    if assigned(EvolutorForm) then
-      EvolutorForm.Close;
+    // Not Close with caFree, which frees the form later: the caller's next message
+    // box would have this form as its owner, and disappear with it
+    EvolutorForm.Free;
   end;
 end;
 

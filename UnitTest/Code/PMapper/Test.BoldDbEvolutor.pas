@@ -20,8 +20,10 @@ type
   private
     FScenarios: TBoldDbEvolutorScenarios;
     {$IF defined(MSWINDOWS) and not defined(FPC)}
-    // Evolves an empty database as the user does, and returns what was shown
+    // Evolves as the user does, and returns what was shown
+    function EvolveDB(AAnswer: Boolean): string;
     function EvolveEmptyDatabase(AAnswer: Boolean): string;
+    function EvolutorWindows: Integer;
     {$IFEND}
   protected
     procedure SetUp; override;
@@ -56,6 +58,10 @@ type
     procedure TestEvolveDBOffersToCreateTheTablesYes;
     [Category('DB')]
     procedure TestEvolveDBOffersToCreateTheTablesNo;
+    [Category('DB')]
+    procedure TestEvolveDBLeavesNoWindowWithoutTables;
+    [Category('DB')]
+    procedure TestEvolveDBLeavesNoWindowWithoutChanges;
     {$IFEND}
     {$IFNDEF FPC}
     [Category('DB')]
@@ -83,6 +89,7 @@ uses
   FireDAC.Comp.Client,
   {$ENDIF}
   {$IF defined(MSWINDOWS) and not defined(FPC)}
+  Vcl.Forms,
   BoldEnvironment,
   BoldAbstractPersistenceHandleDB,
   BoldDbEvolutorForm,
@@ -112,11 +119,26 @@ begin
 end;
 
 function TTestBoldDbEvolutor.EvolveEmptyDatabase(AAnswer: Boolean): string;
+begin
+  FScenarios.DropModelTables;
+  Result := EvolveDB(AAnswer);
+end;
+
+function TTestBoldDbEvolutor.EvolutorWindows: Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  for i := 0 to Screen.FormCount - 1 do
+    if Screen.Forms[i] is TfrmBoldDbEvolutor then
+      Inc(Result);
+end;
+
+function TTestBoldDbEvolutor.EvolveDB(AAnswer: Boolean): string;
 var
   Environment: TAnsweringEnvironment;
   SavedEnvironment: TBoldEnvironmentConfiguration;
 begin
-  FScenarios.DropModelTables;
   SystemHandle.System.Discard;
   SystemHandle.Active := False;
 
@@ -153,6 +175,20 @@ begin
   Assert.IsTrue(StartsText('ASK The database has no tables for this model yet', Shown), 'Shown: ' + Shown);
   Assert.IsFalse(ContainsText(Shown, 'INFORM'), 'Nothing more is shown: ' + Shown);
   Assert.AreEqual(FScenarios.ModelTableCount, FScenarios.MissingModelTables, 'No table was created');
+end;
+
+// A window that is only about to close becomes the owner of the caller's next
+// message box, and takes that along: the user never sees it.
+procedure TTestBoldDbEvolutor.TestEvolveDBLeavesNoWindowWithoutTables;
+begin
+  EvolveEmptyDatabase(False);
+  Assert.AreEqual(0, EvolutorWindows, 'Evolutor windows left');
+end;
+
+procedure TTestBoldDbEvolutor.TestEvolveDBLeavesNoWindowWithoutChanges;
+begin
+  Assert.AreEqual('INFORM No update needed!;', EvolveDB(False));
+  Assert.AreEqual(0, EvolutorWindows, 'Evolutor windows left');
 end;
 {$IFEND}
 
