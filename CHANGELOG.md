@@ -786,6 +786,11 @@ below have the details.
   modified, although nothing in it had changed: the data types the editor adds
   are not stored. After a save, the next real change was then not reported to
   the IDE (#190)
+- Checking a database for schema changes before its tables exist, as a new
+  user does at the first **Save and Generate All**, showed only the database's
+  own error, such as "no such table" or "unable to open database file". The
+  message now says that the tables must be created first, or in which folder a
+  database file without a folder is looked for, followed by that error (#190)
 - Opening the `VCLComponent` list of a driven property of
   `TBoldPropertiesController` in the Object Inspector raised an access
   violation: the property was registered with the editor of

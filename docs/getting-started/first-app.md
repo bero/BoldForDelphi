@@ -49,8 +49,9 @@ Connect them in the Object Inspector:
 ## Step 4: Connect the database
 
 1. Drop a `TFDConnection` (FireDAC) on the data module. Set `DriverName` to `SQLite`, set `Params.Database` to a
-   file name such as `building.db`, and set `LoginPrompt` to `False`. FireDAC creates the file when it first
-   connects.
+   file name with its full path, such as `C:\Projects\Building\building.db`, and set `LoginPrompt` to `False`.
+   FireDAC creates the file when it first connects, but not its folder. Without a path, Delphi looks for the file in
+   its own program folder, where it may not create one.
 2. Drop a `TBoldDatabaseAdapterFireDAC` (page Bold Persistence) and set:
     - `Connection` → `FDConnection1`
     - `DatabaseEngine` → `dbeGenericANSISQL92`, the SQL dialect Bold generates for SQLite
@@ -97,7 +98,9 @@ library; see [Troubleshooting](#database-client-libraries) below.
    all files first; choose **Yes**. Bold validates the model, saves it to a `.bld` file (the first time it
    asks for the file name), and generates the business classes next to the data module: `BusinessClasses.pas` with
    `BusinessClasses_Interface.inc`, and `BusinessClasses.inc` for the bodies of any methods you add to the model.
-   When the model has a persistence handle, it then asks whether to check the database for schema changes.
+   When the model has a persistence handle, it then asks whether to check the database for schema changes. Answer
+   **No** until the database has its tables, which [Step 8](#step-8-run-it) creates. After that, answer **Yes** when
+   you have changed the model.
    **Tools → Generate Code** generates the classes without saving a `.bld` file.
 
 The unit is called `BusinessClasses` unless you set the model's **Unit name** (select the model, the top node of
@@ -209,10 +212,15 @@ DataModule1.BoldSystemHandle1.System.Discard;   // or throw away the unsaved cha
 
 ## Troubleshooting
 
-### Errors about missing tables when the system opens
+### "The database has no Bold tables yet", or errors about missing tables when the system opens
 
 The database has no schema yet. Run `TBoldCreateDatabaseAction` once, or call
 `BoldPersistenceHandleDB1.CreateDataBaseSchema`.
+
+### "unable to open database file"
+
+SQLite cannot open or create the file. Set `Params.Database` to a full path in a folder that exists and where you may
+create files; see [Step 4](#step-4-connect-the-database).
 
 ### Errors about an association in the model editor
 

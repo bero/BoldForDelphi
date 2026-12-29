@@ -40,6 +40,9 @@ type
     function HasOldInstances(const OldExpressionName: String): Boolean;
     function CanHaveOldInstances(const OldExpressionName: String): Boolean;
     procedure LoadExistingInstances;
+    procedure OpenDatabase;
+    procedure ReadOldMapping;
+    function DatabaseHasModelTables: Boolean;
     function OldRootTableName: String;
     function HasStorageMapping(const ExpressionName, TableName: String; Mapping: TBoldSQLMappingInfo): Boolean;
     procedure MoveDataBetweenMappings(NewMemberMapping, OldMemberMapping: TBoldMemberMappingInfo);
@@ -381,6 +384,51 @@ begin
     end;
 end;
 
+procedure TBoldDataBaseEvolutor.OpenDatabase;
+begin
+  try
+    PMapper.OpenDatabase(false, false);
+  except
+    // These two already say what to do
+    on EBoldDatabaseLoginError do
+      raise;
+    on EBoldDatabaseClientLibraryError do
+      raise;
+    on E: EBoldDatabaseError do
+      raise EBold.CreateFmt(sEvolveCannotOpenDatabase, [GetCurrentDir, E.Message]);
+  end;
+end;
+
+procedure TBoldDataBaseEvolutor.ReadOldMapping;
+begin
+  try
+    fOldMapping.ReadDataFromDB(PersistenceHandle.DataBaseInterface, true, true);
+  except
+    on E: Exception do
+      if DatabaseHasModelTables then
+        raise
+      else
+        raise EBold.CreateFmt(sEvolveNoBoldTables, [E.Message]);
+  end;
+end;
+
+// Whether the database has any table of the model, Bold's own included. True as
+// well when it cannot tell: the advice to create the tables is wrong for a
+// database that has data.
+function TBoldDataBaseEvolutor.DatabaseHasModelTables: Boolean;
+var
+  i: Integer;
+begin
+  result := false;
+  try
+    for i := 0 to NewPSDescription.SQLTablesList.Count - 1 do
+      if PersistenceHandle.DataBaseInterface.TableExists(NewPSDescription.SQLTablesList[i].SQLName) then
+        Exit(true);
+  except
+    result := true;
+  end;
+end;
+
 procedure TBoldDataBaseEvolutor.CalculateScript;
 begin
   if PersistenceHandle.Active then
@@ -389,9 +437,9 @@ begin
   BoldLog.LogHeader := sInitializingScript;
   BoldLog.ProgressMax := 10;
   try
-    PMapper.OpenDatabase(false, false);
+    OpenDatabase;
     BoldLog.ProgressStep;
-    fOldMapping.ReadDataFromDB(PersistenceHandle.DataBaseInterface, true, true);
+    ReadOldMapping;
     BoldLog.ProgressStep;
     fUnHandledMemberMappings.Clear;
     fUnhandledMemberMappings.FillFromList(OldMapping.MemberMappings);

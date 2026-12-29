@@ -27,10 +27,14 @@ type
     FAdapter: TBoldAbstractDatabaseAdapter;
     function Database: IBoldDatabase;
     procedure ExecSQL(const ASQL: string);
+    procedure DropModelTables;
     function IndexedColumnsOf(const aTableName, aIndexName: string): string;
   public
     constructor Create(ASystemHandle: TBoldSystemHandle; AAdapter: TBoldAbstractDatabaseAdapter);
     procedure EvolveOfUpToDateDatabasePlansNoIndexes;
+    procedure EvolveWithoutBoldTablesSaysSo;
+    procedure EvolveWithSomeBoldTablesKeepsTheDatabaseError;
+    function EvolveError: string;
     procedure IndexDescriptionListsCompositeColumnsInIndexOrder;
     procedure IndexDescriptionsFlagThePrimaryKeyUnderItsModelName;
     procedure IndexDescriptionsListAnIndexedPrimaryKeyOnce;
@@ -80,6 +84,64 @@ begin
   finally
     Database.ReleaseExecQuery(Query);
   end;
+end;
+
+procedure TBoldDbEvolutorScenarios.DropModelTables;
+var
+  Tables: TBoldSQLDescriptionList;
+  i: Integer;
+begin
+  Tables := (FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB).PersistenceControllerDefault.
+    PersistenceMapper.PSSystemDescription.SQLTablesList;
+  for i := 0 to Tables.Count - 1 do
+    if Database.TableExists(Tables[i].SQLName) then
+      ExecSQL('DROP TABLE ' + Tables[i].SQLName);
+end;
+
+// The message of the exception that an evolve raises, '' when it raises none.
+function TBoldDbEvolutorScenarios.EvolveError: string;
+var
+  Evolutor: TBoldDataBaseEvolutor;
+begin
+  // CalculateScript refuses a persistence handle that a running system uses.
+  if FSystemHandle.Active then
+    FSystemHandle.System.Discard;
+  FSystemHandle.Active := False;
+
+  Result := '';
+  Evolutor := TBoldDataBaseEvolutor.Create(FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB);
+  try
+    try
+      Evolutor.CalculateScript;
+    except
+      on E: Exception do
+        Result := E.Message;
+    end;
+  finally
+    Evolutor.Free;
+  end;
+end;
+
+// The first generation of a new application: the database is empty.
+procedure TBoldDbEvolutorScenarios.EvolveWithoutBoldTablesSaysSo;
+var
+  Error: string;
+begin
+  DropModelTables;
+  Error := EvolveError;
+  Assert.IsTrue(ContainsText(Error, 'has no Bold tables yet'), 'The message says what is wrong: ' + Error);
+end;
+
+// A database with objects in it must not be called empty: whoever creates the
+// schema again on that advice loses the objects.
+procedure TBoldDbEvolutorScenarios.EvolveWithSomeBoldTablesKeepsTheDatabaseError;
+var
+  Error: string;
+begin
+  ExecSQL('DROP TABLE BOLD_MEMBERMAPPING');
+  Error := EvolveError;
+  Assert.IsTrue(Error <> '', 'An evolve without the member mapping fails');
+  Assert.IsFalse(ContainsText(Error, 'has no Bold tables yet'), 'The other tables exist: ' + Error);
 end;
 
 // The evolutor asks for the indexes of a table by its upper-cased name.

@@ -738,6 +738,10 @@ const
 // BoldDBEvolutor
   sPersistenceHandleActive = '%s.CalculateScript: PersistenceHandle %s is active. Unable to execute';
   sInitializingScript = 'Initializing Script';
+  sEvolveCannotOpenDatabase = 'The database could not be opened. If it does not exist yet, create it first. ' +
+    'A database file named without a folder is looked for in the current folder, %s' + sLineBreak + sLineBreak + '%s';
+  sEvolveNoBoldTables = 'The database has no Bold tables yet. Create them first, with TBoldCreateDatabaseAction or ' +
+    'CreateDataBaseSchema of the persistence handle.' + sLineBreak + sLineBreak + '%s';
   sUnableToFindDBID = '%s.TranslateClassExpressionName: Unable to find source dbid for %s';
   sMemberChangedMapper = 'Member %s.%s changed mapper (%s->%s). Column[s] (%s) in table %s will be dropped and (%s) will be created in table %s, data loss!';
   sClassBecameAbstract = 'Class %s is concrete in old model, but %s is Abstract in new model';

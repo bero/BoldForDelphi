@@ -26,6 +26,12 @@ type
     procedure TestEvolveOfUpToDateDatabasePlansNoIndexes;
     [Test]
     [Category('DB')]
+    procedure TestEvolveWithoutBoldTablesSaysSo;
+    [Test]
+    [Category('DB')]
+    procedure TestEvolveWithSomeBoldTablesKeepsTheDatabaseError;
+    [Test]
+    [Category('DB')]
     procedure TestIndexDescriptionListsCompositeColumnsInIndexOrder;
     [Test]
     [Category('DB')]
@@ -58,6 +64,16 @@ end;
 procedure TTestBoldDbEvolutorUniDAC.TestEvolveOfUpToDateDatabasePlansNoIndexes;
 begin
   FScenarios.EvolveOfUpToDateDatabasePlansNoIndexes;
+end;
+
+procedure TTestBoldDbEvolutorUniDAC.TestEvolveWithoutBoldTablesSaysSo;
+begin
+  FScenarios.EvolveWithoutBoldTablesSaysSo;
+end;
+
+procedure TTestBoldDbEvolutorUniDAC.TestEvolveWithSomeBoldTablesKeepsTheDatabaseError;
+begin
+  FScenarios.EvolveWithSomeBoldTablesKeepsTheDatabaseError;
 end;
 
 procedure TTestBoldDbEvolutorUniDAC.TestIndexDescriptionListsCompositeColumnsInIndexOrder;
