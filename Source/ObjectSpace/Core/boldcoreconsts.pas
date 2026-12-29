@@ -1274,6 +1274,16 @@ const
   sUnableToLocateBitmapResource = 'Unable to locate bitmap resource %s';
   sCouldNotFindOperation = 'Error: Could not find operation!';
   sCannotDeleteRootClass = '%s is the root class of the model and cannot be deleted. You can rename it.';
+  sElementNeedsAName = '%s needs a name';
+  sKindModel = 'A model';
+  sKindPackage = 'A package';
+  sKindClass = 'A class';
+  sKindDataType = 'A data type';
+  sKindAttribute = 'An attribute';
+  sKindQualifier = 'A qualifier';
+  sKindOperation = 'An operation';
+  sKindParameter = 'A parameter';
+  sKindModelElement = 'A model element';
   sAssociationNotComplete = 'This association is not complete... the other end is not connected';
   sRemoveEverythingFromModel = 'This will remove everything from your model, are you sure?';
   sClearModel = 'This will clear your model, are you sure?';

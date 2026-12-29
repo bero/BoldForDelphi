@@ -76,6 +76,7 @@ type
     bcrAutoCreated: TBoldAsCheckBoxStateRenderer;
     bcbRemoveOnUnboldify: TBoldCheckBox;
     bsrRedOnAutocreated: TBoldAsStringRenderer;
+    bsrName: TBoldAsStringRenderer;
     Flatten: TMenuItem;
     Boldifymodel1: TMenuItem;
     Loggform1: TMenuItem;
@@ -504,6 +505,7 @@ type
     function bcrAutoCreatedGetAsCheckBoxState(aFollower: TBoldFollower): TCheckBoxState;
     procedure bcrAutoCreatedSetAsCheckBoxState(aFollower: TBoldFollower; newValue: TCheckBoxState);
     procedure bsrRedOnAutocreatedSetColor(aFollower: TBoldFollower; var AColor: TColor);
+    procedure bsrNameSetAsString(aFollower: TBoldFollower; const NewValue: string);
     procedure Boldifymodel1Click(Sender: TObject);
     procedure FlattenClick(Sender: TObject);
     procedure Loggform1Click(Sender: TObject);
@@ -2747,6 +2749,54 @@ begin
       fModelChangedSubscriber.CancelAllSubscriptions
     else
       SubscribeToModelChanges;
+  end;
+end;
+
+// What the message calls an element that needs a name, '' for one that does not
+function KindThatNeedsAName(Element: TBoldObject): string;
+begin
+  // Boldify names an association and its ends when they have no name
+  if (Element is TUMLAssociation) or (Element is TUMLAssociationEnd) then
+    Result := ''
+  else if Element is TUMLModel then
+    Result := sKindModel
+  else if Element is TUMLPackage then
+    Result := sKindPackage
+  else if Element is TUMLClass then
+    Result := sKindClass
+  else if Element is TUMLDataType then
+    Result := sKindDataType
+  else if Element is TUMLAttribute then
+  begin
+    if TUMLAttribute(Element).IsQualifier then
+      Result := sKindQualifier
+    else
+      Result := sKindAttribute;
+  end
+  else if Element is TUMLOperation then
+    Result := sKindOperation
+  else if Element is TUMLParameter then
+    Result := sKindParameter
+  else
+    Result := sKindModelElement;
+end;
+
+procedure TBoldModelEditFrm.bsrNameSetAsString(aFollower: TBoldFollower; const NewValue: string);
+var
+  Kind: string;
+begin
+  Kind := '';
+  if (Trim(NewValue) = '') and (aFollower.Value is TBoldMember) then
+    Kind := KindThatNeedsAName(TBoldMember(aFollower.Value).OwningObject);
+
+  if Kind = '' then
+    bsrName.DefaultSetAsString(aFollower, NewValue)
+  else
+  begin
+    // Shows the old name again. First, as the message can take the focus from
+    // the control, which then applies its value once more
+    aFollower.MarkValueOutOfDate;
+    BoldEffectiveEnvironment.InformUser(sElementNeedsAName, [Kind]);
   end;
 end;
 

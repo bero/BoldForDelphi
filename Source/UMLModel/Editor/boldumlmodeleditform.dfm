@@ -165,6 +165,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           end>
         IconController.Expression = '6'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'Classes'
@@ -231,6 +232,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           end>
         IconController.Expression = '4'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'UMLAssociation'
@@ -254,6 +256,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         ListController.Parts = <>
         IconController.Expression = '2'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'UMLAssociationEnd'
@@ -278,6 +281,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           end>
         IconController.Expression = '8'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'UMLParameter'
@@ -285,6 +289,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         ListController.Parts = <>
         IconController.Expression = '12'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'UMLPackage'
@@ -318,6 +323,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           end>
         IconController.Expression = '6'
         TextController.Expression = 'name '
+        TextController.Renderer = bsrName
       end
       item
         Name = 'UMLDataType'
@@ -325,6 +331,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         ListController.Parts = <>
         IconController.Expression = '4'
         TextController.Expression = 'name'
+        TextController.Renderer = bsrName
       end
       item
         Name = 'LogicalView'
@@ -584,6 +591,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           HelpContext = 33
           BoldHandle = behModel
           BoldProperties.Expression = 'name'
+          BoldProperties.Renderer = bsrName
           ReadOnly = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
@@ -1040,6 +1048,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -1206,6 +1215,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -1486,6 +1496,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           HelpContext = 62
           BoldHandle = behClass
           BoldProperties.Expression = 'name'
+          BoldProperties.Renderer = bsrName
           ReadOnly = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
@@ -1982,6 +1993,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -2192,6 +2204,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -2292,6 +2305,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -2585,6 +2599,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         HelpContext = 77
         BoldHandle = behAttribute
         BoldProperties.Expression = 'name'
+        BoldProperties.Renderer = bsrName
         ReadOnly = False
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
@@ -3205,6 +3220,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           HelpContext = 83
           BoldHandle = behOperation
           BoldProperties.Expression = 'name'
+          BoldProperties.Renderer = bsrName
           ReadOnly = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
@@ -3441,6 +3457,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -3780,6 +3797,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -4499,6 +4517,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -4704,6 +4723,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         HelpContext = 41
         BoldHandle = behParameter
         BoldProperties.Expression = 'name'
+        BoldProperties.Renderer = bsrName
         ReadOnly = False
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
@@ -4951,6 +4971,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
           HelpContext = 33
           BoldHandle = brhPackage
           BoldProperties.Expression = 'name'
+          BoldProperties.Renderer = bsrName
           ReadOnly = False
           Font.Charset = DEFAULT_CHARSET
           Font.Color = clWindowText
@@ -5040,6 +5061,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -5206,6 +5228,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
               end
               item
                 BoldProperties.Expression = 'name'
+                BoldProperties.Renderer = bsrName
                 Font.Charset = DEFAULT_CHARSET
                 Font.Color = clWindowText
                 Font.Height = -12
@@ -5362,6 +5385,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         HelpContext = 77
         BoldHandle = brhDataType
         BoldProperties.Expression = 'name'
+        BoldProperties.Renderer = bsrName
         ReadOnly = True
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
@@ -5526,6 +5550,7 @@ object BoldModelEditFrm: TBoldModelEditFrm
         HelpContext = 77
         BoldHandle = behAttribute
         BoldProperties.Expression = 'name'
+        BoldProperties.Renderer = bsrName
         ReadOnly = False
         Font.Charset = DEFAULT_CHARSET
         Font.Color = clWindowText
@@ -7693,6 +7718,11 @@ object BoldModelEditFrm: TBoldModelEditFrm
     OnSetAsCheckBoxState = bcrAutoCreatedSetAsCheckBoxState
     Left = 108
     Top = 128
+  end
+  object bsrName: TBoldAsStringRenderer
+    OnSetAsString = bsrNameSetAsString
+    Left = 96
+    Top = 529
   end
   object bsrRedOnAutocreated: TBoldAsStringRenderer
     OnSetColor = bsrRedOnAutocreatedSetColor

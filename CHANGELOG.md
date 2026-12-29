@@ -790,6 +790,11 @@ below have the details.
   as the project lists it. In a project that already has such an entry, the
   missing file is created. When a file in the IDE is not saved, Bold asks to
   save all files before it generates; on Cancel it writes nothing (#190)
+- The model editor stored an empty name for a class, an attribute, an operation
+  and the other elements, and only a validation of the model reported it. It now
+  says that the element needs a name and keeps the old one, in the tree, the
+  name fields and the grids. An association and its ends can still be without a
+  name, as Bold then makes one from the classes (#150)
 - The model editor offered to delete the root class of the model, and then did
   nothing. Its menu no longer offers it, and the **Delete** key says that the
   root class cannot be deleted, but can be renamed (#150)
