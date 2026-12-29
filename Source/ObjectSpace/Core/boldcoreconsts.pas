@@ -1273,6 +1273,7 @@ const
   sAlreadyExecutingPlugin = 'Already executing a plugin';
   sUnableToLocateBitmapResource = 'Unable to locate bitmap resource %s';
   sCouldNotFindOperation = 'Error: Could not find operation!';
+  sCannotDeleteRootClass = '%s is the root class of the model and cannot be deleted. You can rename it.';
   sAssociationNotComplete = 'This association is not complete... the other end is not connected';
   sRemoveEverythingFromModel = 'This will remove everything from your model, are you sure?';
   sClearModel = 'This will clear your model, are you sure?';

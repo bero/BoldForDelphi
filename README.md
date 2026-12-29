@@ -151,7 +151,7 @@ GitHub Actions runs the Free Pascal suite on Linux and Windows on every push. Co
 [Codecov.io](https://codecov.io/gh/bero/BoldForDelphi).
 
 **Current Statistics** (as of 2026-12-26):
-- **Tests**: 2789 total (2789 passing, 0 ignored, 0 failed)
+- **Tests**: 2793 total (2793 passing, 0 ignored, 0 failed)
 - **Code Coverage**: 59.0% (45,245 / 76,676 lines covered, measured 2026-12-26). It was 62.3% of 63,143 lines on
   2026-11-14; more units are measured now, among them many of the VCL controls.
 

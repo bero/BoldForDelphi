@@ -131,6 +131,7 @@ uses
   Test.BoldElements in 'Code\ObjectSpace\Test.BoldElements.pas',
   Test.BoldUMLModelValidator in 'Code\UMLModel\Test.BoldUMLModelValidator.pas',
   Test.BoldModel in 'Code\UMLModel\Test.BoldModel.pas',
+  Test.BoldUMLModelEditForm in 'Code\UMLModel\Test.BoldUMLModelEditForm.pas',
   Test.BoldListHandle in 'Code\Handles\Test.BoldListHandle.pas',
   Test.BoldActions in 'Code\Handles\Test.BoldActions.pas',
   Test.BoldDataSet in 'Code\Handles\Test.BoldDataSet.pas',

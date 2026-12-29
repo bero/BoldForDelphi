@@ -611,6 +611,8 @@ type
     function GetUMLObjectToCopyOrMove: TUMLModelElement;
     procedure SetUMLObjectToCopyOrMove(const Value: TUMLModelElement);
     function GetCurrentModelIsBoldified: Boolean;
+    // Boldify needs the root class and would create it again
+    function CurrentElementIsRootClass: Boolean;
     procedure EnsureUnFlattenedAndUnBoldified;
     procedure SetModelNeedsValidation(const Value: Boolean);
     procedure SetIgnoreModelChanges(const Value: Boolean);
@@ -714,6 +716,8 @@ implementation
 
 uses
   BoldCoreConsts,
+  BoldEnvironment,
+  BoldEnvironmentVCL, // shows InformUser
   UITypes,
   BoldDefaultTaggedValues,
   BoldUMLAttributes,
@@ -839,7 +843,7 @@ begin
   else if CurrentElement is TUMLClass then
   begin
     DeleteXxx1.Caption := 'Delete Class ' + CurrentElement.Name;
-    DeleteXxx1.Visible := True;
+    DeleteXxx1.Visible := not CurrentElementIsRootClass;
     N10.Visible := True;
     NewClass1.Visible := true;
     InsertSuperclass1.Visible := True;
@@ -919,13 +923,12 @@ end;
 procedure TBoldModelEditFrm.DeleteXxx1Click(Sender: TObject);
 begin
   if not BoldTreeView1.IsEditing then
-    if CurrentElement is TUMLClass then
+    if CurrentElementIsRootClass then
+      BoldEffectiveEnvironment.InformUser(sCannotDeleteRootClass, [CurrentElement.Name])
+    else if CurrentElement is TUMLClass then
     begin
-      if not (CurrentModelIsBoldified and (TBoldUMLBoldify.GetRootClass(CurrentModel) = CurrentElement)) then
-      begin
-        TBoldUMLSupport.RelinkSpecializations(TUMLClass(CurrentElement));
-        CurrentElement.Delete;
-      end;
+      TBoldUMLSupport.RelinkSpecializations(TUMLClass(CurrentElement));
+      CurrentElement.Delete;
     end
     else if not (CurrentElement is TUMLAssociationEnd) then
       CurrentElement.Delete;
@@ -2500,6 +2503,12 @@ end;
 function TBoldModelEditFrm.GetCurrentModelIsBoldified: Boolean;
 begin
   Result := (behBoldified.Value as TBABoolean).AsBoolean = true;
+end;
+
+function TBoldModelEditFrm.CurrentElementIsRootClass: Boolean;
+begin
+  Result := (CurrentElement is TUMLClass) and CurrentModelIsBoldified and
+    (TBoldUMLBoldify.GetRootClass(CurrentModel) = CurrentElement);
 end;
 
 function TBoldModelEditFrm.bcrAutoCreatedGetAsCheckBoxState(aFollower: TBoldFollower): TCheckBoxState;

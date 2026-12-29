@@ -256,6 +256,7 @@
         <DCCReference Include="Code\ObjectSpace\Test.BoldElements.pas"/>
         <DCCReference Include="Code\UMLModel\Test.BoldUMLModelValidator.pas"/>
         <DCCReference Include="Code\UMLModel\Test.BoldModel.pas"/>
+        <DCCReference Include="Code\UMLModel\Test.BoldUMLModelEditForm.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldListHandle.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldActions.pas"/>
         <DCCReference Include="Code\Handles\Test.BoldDataSet.pas"/>

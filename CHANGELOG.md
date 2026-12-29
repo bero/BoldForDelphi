@@ -790,6 +790,9 @@ below have the details.
   as the project lists it. In a project that already has such an entry, the
   missing file is created. When a file in the IDE is not saved, Bold asks to
   save all files before it generates; on Cancel it writes nothing (#190)
+- The model editor offered to delete the root class of the model, and then did
+  nothing. Its menu no longer offers it, and the **Delete** key says that the
+  root class cannot be deleted, but can be renamed (#150)
 - Opening the model editor marked the form or data module of the model as
   modified, although nothing in it had changed: the data types the editor adds
   are not stored. After a save, the next real change was then not reported to
