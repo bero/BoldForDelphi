@@ -248,7 +248,9 @@ end;
 ```
 
 In a Delphi VCL application, `TBoldEvolveDBAction` or `TfrmBoldDbEvolutor.EvolveDB` (unit `BoldDbEvolutorForm`) run
-the same steps and show the script and the warnings for review before anything is executed.
+the same steps and show the script and the warnings for review before anything is executed. When the database has none
+of the model's tables, they offer to create them instead. `CalculateScript` raises `EBoldDatabaseHasNoTables` then, and
+`CreateTables` of the evolutor creates them; it keeps tables that are not Bold's.
 
 The evolutor handles:
 

@@ -32,6 +32,12 @@ type
     procedure TestEvolveWithSomeBoldTablesKeepsTheDatabaseError;
     [Test]
     [Category('DB')]
+    procedure TestCreateTablesKeepsOtherTables;
+    [Test]
+    [Category('DB')]
+    procedure TestCreateTablesRefusesADatabaseWithTables;
+    [Test]
+    [Category('DB')]
     procedure TestIndexDescriptionListsCompositeColumnsInIndexOrder;
     [Test]
     [Category('DB')]
@@ -74,6 +80,16 @@ end;
 procedure TTestBoldDbEvolutorUniDAC.TestEvolveWithSomeBoldTablesKeepsTheDatabaseError;
 begin
   FScenarios.EvolveWithSomeBoldTablesKeepsTheDatabaseError;
+end;
+
+procedure TTestBoldDbEvolutorUniDAC.TestCreateTablesKeepsOtherTables;
+begin
+  FScenarios.CreateTablesKeepsOtherTables;
+end;
+
+procedure TTestBoldDbEvolutorUniDAC.TestCreateTablesRefusesADatabaseWithTables;
+begin
+  FScenarios.CreateTablesRefusesADatabaseWithTables;
 end;
 
 procedure TTestBoldDbEvolutorUniDAC.TestIndexDescriptionListsCompositeColumnsInIndexOrder;

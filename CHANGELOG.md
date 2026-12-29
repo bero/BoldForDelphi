@@ -788,9 +788,11 @@ below have the details.
   the IDE (#190)
 - Checking a database for schema changes before its tables exist, as a new
   user does at the first **Save and Generate All**, showed only the database's
-  own error, such as "no such table" or "unable to open database file". The
-  message now says that the tables must be created first, or in which folder a
-  database file without a folder is looked for, followed by that error (#190)
+  own error, such as "no such table" or "unable to open database file". Bold
+  now offers to create the tables, and keeps tables that are not its own; this
+  also goes for `TBoldEvolveDBAction`. When the database cannot be opened, the
+  message says in which folder a database file without a folder is looked for,
+  followed by that error (#190)
 - Opening the `VCLComponent` list of a driven property of
   `TBoldPropertiesController` in the Object Inspector raised an access
   violation: the property was registered with the editor of

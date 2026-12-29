@@ -98,9 +98,9 @@ library; see [Troubleshooting](#database-client-libraries) below.
    all files first; choose **Yes**. Bold validates the model, saves it to a `.bld` file (the first time it
    asks for the file name), and generates the business classes next to the data module: `BusinessClasses.pas` with
    `BusinessClasses_Interface.inc`, and `BusinessClasses.inc` for the bodies of any methods you add to the model.
-   When the model has a persistence handle, it then asks whether to check the database for schema changes. Answer
-   **No** until the database has its tables, which [Step 8](#step-8-run-it) creates. After that, answer **Yes** when
-   you have changed the model.
+   When the model has a persistence handle, it then asks whether to check the database for schema changes. You
+   can answer **No** now: [Step 8](#step-8-run-it) creates the tables. If you answer **Yes** and the database has no
+   tables yet, Bold offers to create them. Later, answer **Yes** when you have changed the model.
    **Tools → Generate Code** generates the classes without saving a `.bld` file.
 
 The unit is called `BusinessClasses` unless you set the model's **Unit name** (select the model, the top node of
@@ -214,8 +214,8 @@ DataModule1.BoldSystemHandle1.System.Discard;   // or throw away the unsaved cha
 
 ### "The database has no Bold tables yet", or errors about missing tables when the system opens
 
-The database has no schema yet. Run `TBoldCreateDatabaseAction` once, or call
-`BoldPersistenceHandleDB1.CreateDataBaseSchema`.
+The database has no schema yet. Choose **Tools → Generate Database** in the model editor, run
+`TBoldCreateDatabaseAction` once, or call `BoldPersistenceHandleDB1.CreateDataBaseSchema`.
 
 ### "unable to open database file"
 

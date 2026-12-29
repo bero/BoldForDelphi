@@ -742,6 +742,11 @@ const
     'A database file named without a folder is looked for in the current folder, %s' + sLineBreak + sLineBreak + '%s';
   sEvolveNoBoldTables = 'The database has no Bold tables yet. Create them first, with TBoldCreateDatabaseAction or ' +
     'CreateDataBaseSchema of the persistence handle.' + sLineBreak + sLineBreak + '%s';
+  sEvolveAskCreateTables = 'The database has no tables for this model yet.' + sLineBreak +
+    'Do you want to create them now?';
+  sEvolveTablesCreated = 'The tables have been created.';
+  sEvolveCreateTablesFailed = 'The tables could not be created: %s';
+  sEvolveHasTables = 'The database has tables of this model already. Nothing was created.';
   sUnableToFindDBID = '%s.TranslateClassExpressionName: Unable to find source dbid for %s';
   sMemberChangedMapper = 'Member %s.%s changed mapper (%s->%s). Column[s] (%s) in table %s will be dropped and (%s) will be created in table %s, data loss!';
   sClassBecameAbstract = 'Class %s is concrete in old model, but %s is Abstract in new model';

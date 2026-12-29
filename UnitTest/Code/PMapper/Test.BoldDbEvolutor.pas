@@ -19,6 +19,10 @@ type
   TTestBoldDbEvolutor = class(TBoldTestCaseDB)
   private
     FScenarios: TBoldDbEvolutorScenarios;
+    {$IF defined(MSWINDOWS) and not defined(FPC)}
+    // Evolves an empty database as the user does, and returns what was shown
+    function EvolveEmptyDatabase(AAnswer: Boolean): string;
+    {$IFEND}
   protected
     procedure SetUp; override;
     procedure TearDown; override;
@@ -39,6 +43,20 @@ type
     [Category('DB')]
     procedure TestEvolveOfDatabaseThatCannotBeOpenedNamesTheFolder;
     {$ENDIF}
+    {$IFNDEF FPC}
+    [Category('DB')]
+    {$ENDIF}
+    procedure TestCreateTablesKeepsOtherTables;
+    {$IFNDEF FPC}
+    [Category('DB')]
+    {$ENDIF}
+    procedure TestCreateTablesRefusesADatabaseWithTables;
+    {$IF defined(MSWINDOWS) and not defined(FPC)}
+    [Category('DB')]
+    procedure TestEvolveDBOffersToCreateTheTablesYes;
+    [Category('DB')]
+    procedure TestEvolveDBOffersToCreateTheTablesNo;
+    {$IFEND}
     {$IFNDEF FPC}
     [Category('DB')]
     {$ENDIF}
@@ -64,7 +82,79 @@ uses
   StrUtils,
   FireDAC.Comp.Client,
   {$ENDIF}
+  {$IF defined(MSWINDOWS) and not defined(FPC)}
+  BoldEnvironment,
+  BoldAbstractPersistenceHandleDB,
+  BoldDbEvolutorForm,
+  {$IFEND}
   SysUtils;
+
+{$IF defined(MSWINDOWS) and not defined(FPC)}
+type
+  // Answers the questions instead of the user
+  TAnsweringEnvironment = class(TBoldFreestandingEnvironmentConfiguration)
+  public
+    Answer: Boolean;
+    Shown: string;
+    function AskUser(const Text: string): Boolean; overload; override;
+    procedure InformUser(const Text: string); overload; override;
+  end;
+
+function TAnsweringEnvironment.AskUser(const Text: string): Boolean;
+begin
+  Shown := Shown + 'ASK ' + Text + ';';
+  Result := Answer;
+end;
+
+procedure TAnsweringEnvironment.InformUser(const Text: string);
+begin
+  Shown := Shown + 'INFORM ' + Text + ';';
+end;
+
+function TTestBoldDbEvolutor.EvolveEmptyDatabase(AAnswer: Boolean): string;
+var
+  Environment: TAnsweringEnvironment;
+  SavedEnvironment: TBoldEnvironmentConfiguration;
+begin
+  FScenarios.DropModelTables;
+  SystemHandle.System.Discard;
+  SystemHandle.Active := False;
+
+  SavedEnvironment := BoldInternalCustomConfiguration;
+  Environment := TAnsweringEnvironment.Create;
+  try
+    Environment.Answer := AAnswer;
+    BoldInternalCustomConfiguration := Environment;
+    TfrmBoldDbEvolutor.EvolveDB(SystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB, True);
+    Result := Environment.Shown;
+  finally
+    BoldInternalCustomConfiguration := SavedEnvironment;
+    // Making a configuration makes BoldEffectiveEnvironment look again
+    TBoldFreestandingEnvironmentConfiguration.Create.Free;
+    Environment.Free;
+  end;
+end;
+
+procedure TTestBoldDbEvolutor.TestEvolveDBOffersToCreateTheTablesYes;
+var
+  Shown: string;
+begin
+  Shown := EvolveEmptyDatabase(True);
+  Assert.IsTrue(StartsText('ASK The database has no tables for this model yet', Shown), 'Shown: ' + Shown);
+  Assert.IsTrue(EndsText(';INFORM The tables have been created.;', Shown), 'Shown: ' + Shown);
+  Assert.AreEqual(0, FScenarios.MissingModelTables, 'Tables of the model that are missing');
+end;
+
+procedure TTestBoldDbEvolutor.TestEvolveDBOffersToCreateTheTablesNo;
+var
+  Shown: string;
+begin
+  Shown := EvolveEmptyDatabase(False);
+  Assert.IsTrue(StartsText('ASK The database has no tables for this model yet', Shown), 'Shown: ' + Shown);
+  Assert.IsFalse(ContainsText(Shown, 'INFORM'), 'Nothing more is shown: ' + Shown);
+  Assert.AreEqual(FScenarios.ModelTableCount, FScenarios.MissingModelTables, 'No table was created');
+end;
+{$IFEND}
 
 procedure TTestBoldDbEvolutor.SetUp;
 begin
@@ -116,6 +206,16 @@ begin
   Assert.IsTrue(ContainsText(Error, GetCurrentDir), 'The folder that a file name without a folder is in: ' + Error);
 end;
 {$ENDIF}
+
+procedure TTestBoldDbEvolutor.TestCreateTablesKeepsOtherTables;
+begin
+  FScenarios.CreateTablesKeepsOtherTables;
+end;
+
+procedure TTestBoldDbEvolutor.TestCreateTablesRefusesADatabaseWithTables;
+begin
+  FScenarios.CreateTablesRefusesADatabaseWithTables;
+end;
 
 procedure TTestBoldDbEvolutor.TestIndexDescriptionListsCompositeColumnsInIndexOrder;
 begin

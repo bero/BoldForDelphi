@@ -6,6 +6,7 @@ interface
 
 uses
   Classes,
+  BoldDefs,
   BoldSQLMappingInfo,
   BoldPSDescriptionsSQL,
   BoldDbEvolutorScript,
@@ -15,6 +16,9 @@ uses
 type
   { forward declarations }
   TBoldDataBaseEvolutor = class;
+
+  // Raised by CalculateScript when the database has none of the model's tables
+  EBoldDatabaseHasNoTables = class(EBold);
 
   { function prototypes }
   TBoldMemberMappingPairAction = procedure (NewMemberMapping, OldMemberMapping: TBoldMemberMappingInfo; Param: TObject) of object;
@@ -86,6 +90,8 @@ type
     constructor Create(PersistenceHandle: TBoldAbstractPersistenceHandleDB);
     destructor Destroy; override;
     procedure CalculateScript;
+    // Creates the tables in a database that has none of the model's, and keeps other tables
+    procedure CreateTables;
     procedure ExecuteScript;
     procedure GenerateScript(DbScript, MappingScript: TStrings);
     procedure GenerateWarnings(Info: TStrings);
@@ -99,7 +105,6 @@ implementation
 uses
   SysUtils,
 
-  BoldDefs,
   Math,
   BoldnameExpander,
   BoldLogHandler,
@@ -408,7 +413,7 @@ begin
       if DatabaseHasModelTables then
         raise
       else
-        raise EBold.CreateFmt(sEvolveNoBoldTables, [E.Message]);
+        raise EBoldDatabaseHasNoTables.CreateFmt(sEvolveNoBoldTables, [E.Message]);
   end;
 end;
 
@@ -427,6 +432,23 @@ begin
   except
     result := true;
   end;
+end;
+
+// CreateDataBaseSchema drops the model's tables that it finds, so look again:
+// time may have passed since CalculateScript found none.
+procedure TBoldDataBaseEvolutor.CreateTables;
+var
+  HasTables: Boolean;
+begin
+  OpenDatabase;
+  try
+    HasTables := DatabaseHasModelTables;
+  finally
+    PMapper.CloseDataBase;
+  end;
+  if HasTables then
+    raise EBold.Create(sEvolveHasTables);
+  PersistenceHandle.CreateDataBaseSchema(true);
 end;
 
 procedure TBoldDataBaseEvolutor.CalculateScript;

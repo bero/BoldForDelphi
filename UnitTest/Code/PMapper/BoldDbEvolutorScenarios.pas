@@ -18,6 +18,7 @@ interface
 uses
   BoldSystemHandle,
   BoldDBInterfaces,
+  BoldPSDescriptionsSQL,
   BoldAbstractDatabaseAdapter;
 
 type
@@ -27,7 +28,7 @@ type
     FAdapter: TBoldAbstractDatabaseAdapter;
     function Database: IBoldDatabase;
     procedure ExecSQL(const ASQL: string);
-    procedure DropModelTables;
+    function ModelTables: TBoldSQLDescriptionList;
     function IndexedColumnsOf(const aTableName, aIndexName: string): string;
   public
     constructor Create(ASystemHandle: TBoldSystemHandle; AAdapter: TBoldAbstractDatabaseAdapter);
@@ -35,6 +36,11 @@ type
     procedure EvolveWithoutBoldTablesSaysSo;
     procedure EvolveWithSomeBoldTablesKeepsTheDatabaseError;
     function EvolveError: string;
+    procedure CreateTablesKeepsOtherTables;
+    procedure CreateTablesRefusesADatabaseWithTables;
+    procedure DropModelTables;
+    function MissingModelTables: Integer;
+    function ModelTableCount: Integer;
     procedure IndexDescriptionListsCompositeColumnsInIndexOrder;
     procedure IndexDescriptionsFlagThePrimaryKeyUnderItsModelName;
     procedure IndexDescriptionsListAnIndexedPrimaryKeyOnce;
@@ -52,7 +58,6 @@ uses
   BoldSQLDatabaseConfig,
   BoldPersistenceControllerDefault,
   BoldPMappersDefault,
-  BoldPSDescriptionsSQL,
   BoldDbEvolutor;
 
 const
@@ -86,13 +91,34 @@ begin
   end;
 end;
 
+function TBoldDbEvolutorScenarios.ModelTables: TBoldSQLDescriptionList;
+begin
+  Result := (FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB).PersistenceControllerDefault.
+    PersistenceMapper.PSSystemDescription.SQLTablesList;
+end;
+
+function TBoldDbEvolutorScenarios.ModelTableCount: Integer;
+begin
+  Result := ModelTables.Count;
+end;
+
+function TBoldDbEvolutorScenarios.MissingModelTables: Integer;
+var
+  i: Integer;
+begin
+  Result := 0;
+  Database.Open;
+  for i := 0 to ModelTables.Count - 1 do
+    if not Database.TableExists(ModelTables[i].SQLName) then
+      Inc(Result);
+end;
+
 procedure TBoldDbEvolutorScenarios.DropModelTables;
 var
   Tables: TBoldSQLDescriptionList;
   i: Integer;
 begin
-  Tables := (FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB).PersistenceControllerDefault.
-    PersistenceMapper.PSSystemDescription.SQLTablesList;
+  Tables := ModelTables;
   for i := 0 to Tables.Count - 1 do
     if Database.TableExists(Tables[i].SQLName) then
       ExecSQL('DROP TABLE ' + Tables[i].SQLName);
@@ -142,6 +168,60 @@ begin
   Error := EvolveError;
   Assert.IsTrue(Error <> '', 'An evolve without the member mapping fails');
   Assert.IsFalse(ContainsText(Error, 'has no Bold tables yet'), 'The other tables exist: ' + Error);
+end;
+
+// An application may share its database with tables that are not Bold's.
+procedure TBoldDbEvolutorScenarios.CreateTablesKeepsOtherTables;
+const
+  cTable = 'EVOLVE_NOT_BOLD';
+var
+  Evolutor: TBoldDataBaseEvolutor;
+begin
+  ExecSQL('DROP TABLE IF EXISTS ' + cTable);
+  ExecSQL('CREATE TABLE ' + cTable + ' (ID INTEGER)');
+  try
+    DropModelTables;
+    FSystemHandle.System.Discard;
+    FSystemHandle.Active := False;
+    Evolutor := TBoldDataBaseEvolutor.Create(FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB);
+    try
+      Evolutor.CreateTables;
+    finally
+      Evolutor.Free;
+    end;
+    Assert.AreEqual(0, MissingModelTables, 'Tables of the model that are missing');
+    Assert.IsTrue(Database.TableExists(cTable), 'The other table is still there');
+  finally
+    Database.Open;
+    ExecSQL('DROP TABLE IF EXISTS ' + cTable);
+  end;
+end;
+
+// Creating the schema drops the tables it finds. Another user can have created
+// them after CalculateScript found none, while the question was on the screen.
+procedure TBoldDbEvolutorScenarios.CreateTablesRefusesADatabaseWithTables;
+var
+  Evolutor: TBoldDataBaseEvolutor;
+  Error: string;
+begin
+  ExecSQL('CREATE INDEX IX_EVOLVE_MARK ON TestClass (BOLD_TYPE, BOLD_ID)');
+  FSystemHandle.System.Discard;
+  FSystemHandle.Active := False;
+  Error := '';
+  Evolutor := TBoldDataBaseEvolutor.Create(FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB);
+  try
+    try
+      Evolutor.CreateTables;
+    except
+      on E: Exception do
+        Error := E.Message;
+    end;
+  finally
+    Evolutor.Free;
+  end;
+  Assert.IsTrue(ContainsText(Error, 'Nothing was created'), 'The error: ' + Error);
+  Database.Open;
+  Assert.AreEqual('BOLD_TYPE;BOLD_ID', IndexedColumnsOf('TestClass', 'IX_EVOLVE_MARK'), 'The table is the old one');
 end;
 
 // The evolutor asks for the indexes of a table by its upper-cased name.

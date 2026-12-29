@@ -87,6 +87,8 @@ uses
   BoldCoreConsts,
   BoldUtils,
   BoldDbEvolutor,
+  BoldEnvironment,
+  BoldEnvironmentVCL, // shows AskUser and InformUser
   BoldIsoDateTime,
   BoldGuard;
 
@@ -262,6 +264,24 @@ begin
   Application.ProcessMessages;
 end;
 
+// A new application has a database without tables: there is nothing to evolve,
+// but the tables can be created.
+procedure OfferToCreateTables(Evolutor: TBoldDataBaseEvolutor);
+begin
+  if not BoldEffectiveEnvironment.AskUser(sEvolveAskCreateTables) then
+    Exit;
+  try
+    Evolutor.CreateTables;
+  except
+    on E: Exception do
+    begin
+      BoldEffectiveEnvironment.InformUser(sEvolveCreateTablesFailed, [E.Message]);
+      Exit;
+    end;
+  end;
+  BoldEffectiveEnvironment.InformUser(sEvolveTablesCreated);
+end;
+
 class procedure TfrmBoldDbEvolutor.EvolveDB(PersistenceHandle: TBoldAbstractPersistenceHandleDB; GenerateGenericScript: Boolean);
 var
   Evolutor: TBoldDataBaseEvolutor;
@@ -285,9 +305,14 @@ begin
         EvolutorForm.MappingInfoScript);
       Evolutor.GenerateWarnings(EvolutorForm.Warnings);
     except
+      on EBoldDatabaseHasNoTables do
+      begin
+        OfferToCreateTables(Evolutor);
+        exit;
+      end;
       on e: Exception do
       begin
-        showMessage(Format(sFailedToDetectChanges, [e.message]));
+        BoldEffectiveEnvironment.InformUser(sFailedToDetectChanges, [e.message]);
         exit;
       end;
     end;
