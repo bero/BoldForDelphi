@@ -57,9 +57,10 @@ below have the details.
       through `AddToPreDisplayQueue` and `AddToPostDisplayQueue`, and links none
       of the units that import the VCL environment.
 
-    Without it, Bold's questions to the user (deleting tables when the database
-    is created, the database validator) raise an error that names
-    `BoldEnvironmentVCL`, and informational messages go to the log.
+    Without it, Bold's questions to the user (deleting Bold's tables when the
+    database is created, the database validator) raise an error that names
+    `BoldEnvironmentVCL`, and informational messages go to the log. The question about deleting one table that is not Bold's does not raise:
+    the error goes to the log and the table is kept.
 
 **Only if the application uses it**
 
