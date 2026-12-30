@@ -6,6 +6,8 @@ own, stored in SQLite. If a step of the guide does not work in your own project,
 
 It is a VCL program, so it runs on Windows.
 
+![The program: a grid with two persons, and below it a grid with the two buildings of the selected person](../../../docs/images/first-application.png)
+
 ## Running it
 
 1. Open `FirstApplication.dproj` in Delphi and press **F9**. The search path of the project points to Bold's `Source`

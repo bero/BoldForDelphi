@@ -3,6 +3,10 @@
 This guide builds a small Bold application from an empty Delphi VCL project: **persons** and the **buildings** they
 own, stored in SQLite. It takes about half an hour and shows every piece a Bold application needs.
 
+![The finished program: a grid with two persons, and below it a grid with the two buildings of the selected person](../images/first-application.png)
+
+The upper grid shows all persons, the lower grid the buildings of the selected person.
+
 !!! tip "Other routes"
     - To see a finished application first, run the [Quick Start](../quickstart.md) example.
     - For a longer guided course with explanations, follow the
