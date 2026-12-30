@@ -944,6 +944,9 @@ begin
   vDatabaseName := LowerCase(FDConnection.Params.Database);
   if DropExisting and DatabaseExists then
     DropDatabase;
+  // SQLite has no CREATE DATABASE: the file is created when the schema is
+  if SameText(FDConnection.Params.DriverID, 'SQLite') then
+    Exit;
   FDConnection.Params.Database := ''; // need to clear this to connect succesfully
   vScript := TFDScript.Create(nil);
   sl := TStringList.Create;

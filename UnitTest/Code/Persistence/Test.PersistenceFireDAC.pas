@@ -44,6 +44,9 @@ type
     procedure TestCreateDatabase;
     [Test]
     [Category('DB')]
+    procedure TestCreateDatabaseSendsNothingToSQLite;
+    [Test]
+    [Category('DB')]
     procedure TestConnectionOpenClose;
     [Test]
     [Category('DB')]
@@ -404,6 +407,40 @@ begin
         Adapter.DropDatabase;
     except
     end;
+    Adapter.Free;
+    Connection.Free;
+  end;
+end;
+
+// SQLite has no CREATE DATABASE; the statement only gave an error that TFDScript
+// hides, and that the debugger showed (#188)
+procedure TTestPersistenceFireDAC.TestCreateDatabaseSendsNothingToSQLite;
+const
+  DbName = 'BoldUnitTest_MixedCase.db';
+var
+  Connection: TFDConnection;
+  Adapter: TBoldDatabaseAdapterFireDAC;
+begin
+  if not SameText(GetTestDatabaseEngine, 'SQLite') then
+  begin
+    Assert.Pass('Only for SQLite');
+    Exit;
+  end;
+  Connection := TFDConnection.Create(nil);
+  Adapter := TBoldDatabaseAdapterFireDAC.Create(nil);
+  try
+    Adapter.Connection := Connection;
+    ConfigureConnection(Connection, Adapter);
+    Connection.Params.Database := DbName;
+
+    Adapter.CreateDatabase(False);
+    Assert.AreEqual(DbName, Connection.Params.Database, False, 'The file name should be left as it is');
+
+    // Without a template Bold raises an exception as soon as it builds the statement
+    Adapter.SQLDatabaseConfig.CreateDatabaseTemplate := '';
+    Adapter.CreateDatabase(False);
+    Assert.IsFalse(Connection.Connected, 'CreateDatabase should not connect');
+  finally
     Adapter.Free;
     Connection.Free;
   end;

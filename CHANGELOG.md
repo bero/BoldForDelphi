@@ -790,6 +790,10 @@ below have the details.
   as the project lists it. In a project that already has such an entry, the
   missing file is created. When a file in the IDE is not saved, Bold asks to
   save all files before it generates; on Cancel it writes nothing (#190)
+- `TBoldCreateDatabaseAction` with FireDAC and SQLite sent `CREATE DATABASE`,
+  which SQLite does not have. The tables were created all the same, but in the
+  debugger the program stopped with `near "DATABASE": syntax error`. Bold no
+  longer sends the statement to SQLite (#188)
 - With the DPM package, an application that uses Bold did not compile ("File not
   found: 'BoldQueryUserDlg.dfm'"): the forms, the resources and `bold.inc` were
   not in the folder that DPM puts on the project's search path (#150)
