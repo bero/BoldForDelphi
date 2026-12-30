@@ -186,6 +186,12 @@ type
     [Test]
     [Category('DB')]
     procedure TestOpenKeepsDatabaseNameCase;
+    [Test]
+    [Category('DB')]
+    procedure TestQueryOfASaveIsFreedWhenTheConnectionGoesFirst;
+    [Test]
+    [Category('DB')]
+    procedure TestQueryOfASaveIsFreedWhenTheSystemGoesFirst;
   end;
 
 implementation
@@ -208,6 +214,29 @@ uses
   maan_UndoRedoFireDAC,
   maan_UndoRedoTestCaseUtils,
   BoldTestModel;
+
+type
+  { Counts its instances, to see that no query is left behind }
+  TCountedFireDACQuery = class(TBoldFireDACQuery)
+  public
+    class var Count: Integer;
+    procedure AfterConstruction; override;
+    destructor Destroy; override;
+  end;
+
+{ TCountedFireDACQuery }
+
+procedure TCountedFireDACQuery.AfterConstruction;
+begin
+  inherited;
+  Inc(Count);
+end;
+
+destructor TCountedFireDACQuery.Destroy;
+begin
+  Dec(Count);
+  inherited;
+end;
 
 { TTestPersistenceFireDAC }
 
@@ -443,6 +472,54 @@ begin
   finally
     Adapter.Free;
     Connection.Free;
+  end;
+end;
+
+// A program that ends with the system open does not close the database, which
+// is what gives the query of the saves back. These two free the data module
+// with the system active, as such a program does.
+procedure TTestPersistenceFireDAC.TestQueryOfASaveIsFreedWhenTheConnectionGoesFirst;
+begin
+  FreeUndoRedoDM;
+  TCountedFireDACQuery.Count := 0;
+  BoldFireDACQueryClass := TCountedFireDACQuery;
+  try
+    EnsureDM;
+    TSomeClass.Create(dmUndoRedo.BoldSystemHandle1.System).aString := 'Saved';
+    dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+    Assert.IsTrue(TCountedFireDACQuery.Count > 0, 'The save should use a query of this class');
+
+    // The adapter and the connection were created last, so they go first
+    FreeAndNil(dmUndoRedo);
+    Assert.AreEqual(0, TCountedFireDACQuery.Count, 'Queries left');
+  finally
+    BoldFireDACQueryClass := TBoldFireDACQuery;
+  end;
+end;
+
+procedure TTestPersistenceFireDAC.TestQueryOfASaveIsFreedWhenTheSystemGoesFirst;
+var
+  FireDACModule: TdmUndoRedoFireDAC;
+begin
+  FreeUndoRedoDM;
+  TCountedFireDACQuery.Count := 0;
+  BoldFireDACQueryClass := TCountedFireDACQuery;
+  try
+    EnsureDM;
+    TSomeClass.Create(dmUndoRedo.BoldSystemHandle1.System).aString := 'Saved';
+    dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+
+    FireDACModule := UndoRedoFireDAC;
+    dmUndoRedo.RemoveComponent(FireDACModule);
+    try
+      FreeAndNil(dmUndoRedo);
+    finally
+      FireDACModule.Free;
+    end;
+
+    Assert.AreEqual(0, TCountedFireDACQuery.Count, 'Queries left');
+  finally
+    BoldFireDACQueryClass := TBoldFireDACQuery;
   end;
 end;
 

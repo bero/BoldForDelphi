@@ -796,6 +796,9 @@ below have the details.
   which SQLite does not have. The tables were created all the same, but in the
   debugger the program stopped with `near "DATABASE": syntax error`. Bold no
   longer sends the statement to SQLite (#188)
+- A program that saved something and ended with the system still open leaked one
+  database query, which `ReportMemoryLeaksOnShutdown` showed. It is now freed
+  with the persistence mapper (#150)
 - With the DPM package, an application that uses Bold did not compile ("File not
   found: 'BoldQueryUserDlg.dfm'"): the forms, the resources and `bold.inc` were
   not in the folder that DPM puts on the project's search path (#150)

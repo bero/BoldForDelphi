@@ -1018,7 +1018,20 @@ begin
 end;
 
 destructor TBoldSystemSQLMapper.Destroy;
+var
+  Query: TObject;
 begin
+  // CloseDataBase gives the query back, but a program that ends with the system
+  // open does not call it. The database wrapper may be freed by now, so the
+  // query is freed here instead of going back to the wrapper's pool.
+  if Assigned(fExecQuery) then
+  begin
+    Query := fExecQuery as TObject;
+    // Nil before Free: assigning nil still calls _Release on the old pointer
+    fExecQuery := nil;
+    Query.Free;
+  end;
+
   FreeAndNil(fMappingInfo);
   FreeAndNil(fCustomIndexes);
   inherited;
