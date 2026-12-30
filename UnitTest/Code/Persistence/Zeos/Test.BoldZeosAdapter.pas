@@ -31,6 +31,10 @@ type
     procedure SetUp; override;
     procedure TearDown; override;
   published
+    // A program that ends with the system open leaves the query of its saves
+    // with the mapper (#150); the twins of the tests in Test.PersistenceFireDAC
+    procedure TestQueryOfASaveIsFreedWhenTheConnectionGoesFirst;
+    procedure TestQueryOfASaveIsFreedWhenTheSystemGoesFirst;
     procedure TestParameterTypesRoundTrip;
     procedure TestRollbackDiscardsAndCommitKeeps;
     procedure TestAnotherConnectionSharesTheInMemoryDatabase;
@@ -54,7 +58,31 @@ uses
   Variants,
   Db,
   BoldDefs,
-  BoldSQLDatabaseConfig;
+  BoldSQLDatabaseConfig,
+  BoldZeosInterfaces,
+  BoldTestModel,
+  maan_UndoRedoBase;
+
+type
+  { Counts its instances, to see that no query is left behind }
+  TCountedZeosQuery = class(TBoldZeosQuery)
+  public
+    class var Count: Integer;
+    procedure AfterConstruction; override;
+    destructor Destroy; override;
+  end;
+
+procedure TCountedZeosQuery.AfterConstruction;
+begin
+  inherited;
+  Inc(Count);
+end;
+
+destructor TCountedZeosQuery.Destroy;
+begin
+  Dec(Count);
+  inherited;
+end;
 
 const
   { A shared in-memory SQLite database, as dmBoldTest uses on Delphi: with
@@ -126,6 +154,60 @@ end;
 procedure TTestBoldZeosAdapter.ExecInvalidSQL;
 begin
   Exec('select * from no_such_table');
+end;
+
+procedure SaveSomethingWithCountedQueries;
+begin
+  EnsureDM;
+  TSomeClass.Create(dmUndoRedo.BoldSystemHandle1.System).aString := 'Saved';
+  dmUndoRedo.BoldSystemHandle1.UpdateDatabase;
+  Assert.IsTrue(TCountedZeosQuery.Count > 0, 'The save should use a query of this class');
+end;
+
+procedure TTestBoldZeosAdapter.TestQueryOfASaveIsFreedWhenTheConnectionGoesFirst;
+begin
+  FreeUndoRedoDM;
+  TCountedZeosQuery.Count := 0;
+  BoldZeosQueryClass := TCountedZeosQuery;
+  try
+    SaveSomethingWithCountedQueries;
+    // The adapters and the connections were created last, so they go first
+    FreeAndNil(dmUndoRedo);
+    Assert.AreEqual(0, TCountedZeosQuery.Count, 'Queries left');
+  finally
+    BoldZeosQueryClass := TBoldZeosQuery;
+  end;
+end;
+
+procedure TTestBoldZeosAdapter.TestQueryOfASaveIsFreedWhenTheSystemGoesFirst;
+var
+  Database: TComponent;
+  Component: TComponent;
+  i: Integer;
+begin
+  FreeUndoRedoDM;
+  TCountedZeosQuery.Count := 0;
+  BoldZeosQueryClass := TCountedZeosQuery;
+  Database := TComponent.Create(nil);
+  try
+    SaveSomethingWithCountedQueries;
+    // Another owner for the database components, so that they stay
+    for i := dmUndoRedo.ComponentCount - 1 downto 0 do
+    begin
+      Component := dmUndoRedo.Components[i];
+      if (Component is TZConnection) or (Component is TBoldDatabaseAdapterZeos) then
+      begin
+        dmUndoRedo.RemoveComponent(Component);
+        Database.InsertComponent(Component);
+      end;
+    end;
+    FreeAndNil(dmUndoRedo);
+    FreeAndNil(Database);
+    Assert.AreEqual(0, TCountedZeosQuery.Count, 'Queries left');
+  finally
+    Database.Free;
+    BoldZeosQueryClass := TBoldZeosQuery;
+  end;
 end;
 
 procedure TTestBoldZeosAdapter.TestParameterTypesRoundTrip;
