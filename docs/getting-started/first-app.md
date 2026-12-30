@@ -141,6 +141,9 @@ The second holds the buildings of the person selected in the first. Set its `Nam
 ownedBuildings
 ```
 
+A list handle that is the `RootHandle` of another handle passes on its current element, here the selected person. The
+expression starts from that person, so the list changes when you select another one.
+
 **Controls** (page Bold Controls):
 
 - a `TBoldGrid` with `BoldHandle` = `blhAllPersons` and `BoldAutoColumns` = `True`
@@ -240,6 +243,12 @@ The database has no schema yet. Choose **Tools → Generate Database** in the mo
 The `Expression` of a list handle is not valid OCL. Check that it holds only the expression, such as
 `Person.allInstances`, and no text or tab copied along with it. The Object Inspector shows one line, so clear the
 property and type the expression again.
+
+### The second grid shows all buildings, not those of the selected person
+
+Check `blhOwnedBuildings`: its `RootHandle` is `blhAllPersons`, and its `Expression` is `ownedBuildings`. With
+`Building.allInstances` the list holds every building, whatever the `RootHandle` is. Buildings that were created
+without an owner are not in any person's list.
 
 ### "unable to open database file"
 
