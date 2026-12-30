@@ -25,6 +25,7 @@ type
     Button2: TButton;
     Button3: TButton;
     BoldNavigator2: TBoldNavigator;
+    procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
   private
     { Private declarations }
   public
@@ -40,5 +41,14 @@ implementation
 
 uses
   MainDataModule;
+
+procedure TForm1.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if DataModule1.BoldSystemHandle1.Active then
+  begin
+    BoldActivateSystemAction1.Execute;
+    CanClose := not DataModule1.BoldSystemHandle1.Active;
+  end;
+end;
 
 end.

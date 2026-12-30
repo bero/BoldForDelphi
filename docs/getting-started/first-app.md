@@ -174,6 +174,24 @@ and typing in that fails. To choose the columns yourself, see [`TBoldGrid`](../c
 
 Set the `BoldSystemHandle` property of each action to `DataModule1.BoldSystemHandle1`, and give each one a button.
 
+**Closing the program**: select the form, go to the `OnCloseQuery` event in the Object Inspector and press
+**Ctrl+Enter**. Fill in the event handler:
+
+```pascal
+procedure TForm1.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+begin
+  if DataModule1.BoldSystemHandle1.Active then
+  begin
+    BoldActivateSystemAction1.Execute;
+    CanClose := not DataModule1.BoldSystemHandle1.Active;
+  end;
+end;
+```
+
+The activate action closes the system, and asks first whether to save if there are unsaved changes. Choose **Cancel**,
+and the program stays open. Without this event handler, a program that is closed with unsaved changes loses them and
+ends with an [error](#destroying-system-with-dirty-objects-when-the-program-closes).
+
 ## Step 8: Run it
 
 1. Press **F9**.
@@ -183,6 +201,7 @@ Set the `BoldSystemHandle` property of each action to `DataModule1.BoldSystemHan
 5. Select a person and add buildings with the second navigator. Each new building belongs to that person. Select
    another person, and the second grid shows that person's buildings.
 6. Click the button of the update action to save.
+7. Change something and close the program without saving: it asks whether to save.
 
 That is a working Bold application. To create the tables in code instead, call
 `BoldPersistenceHandleDB1.CreateDataBaseSchema` before the system is opened, for example when the database file does
@@ -257,6 +276,12 @@ property and type the expression again.
 Check `blhOwnedBuildings`: its `RootHandle` is `blhAllPersons`, and its `Expression` is `ownedBuildings`. With
 `Building.allInstances` the list holds every building, whatever the `RootHandle` is. Buildings that were created
 without an owner are not in any person's list.
+
+### "Destroying system with dirty objects" when the program closes
+
+The program was closed with the system open and changes that were not saved. Bold raises this error because those
+changes are lost. The shutdown stops halfway, so `ReportMemoryLeaksOnShutdown` also shows a long list of objects. Add
+the `OnCloseQuery` event handler from [Step 7](#step-7-design-the-main-form).
 
 ### "unable to open database file"
 

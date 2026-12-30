@@ -18,6 +18,7 @@ It is a VCL program, so it runs on Windows.
 5. Select a person and add buildings with the lower navigator. They belong to that person: select another person, and
    the lower grid changes.
 6. Click **Update DB** to save.
+7. Close the program. If there are unsaved changes, it asks whether to save them.
 
 ## What to compare
 
@@ -25,7 +26,7 @@ It is a VCL program, so it runs on Windows.
 |------|--------------------|---------------|
 | `MainDataModule` | 2 to 5 | The Bold components, the database connection and the model |
 | `BusinessClasses` | 5 and 6 | The classes that Bold generated from the model |
-| `uMain` | 7 | The form with two list handles, two grids, two navigators and three actions |
+| `uMain` | 7 | The form with two list handles, two grids, two navigators and three actions, and the event handler that asks to save when the program closes |
 | `FirstApplication.bld` | 5 | The model as a file |
 
 To compare a form or data module with yours, right-click it in Delphi and choose **View as Text**. The two list
