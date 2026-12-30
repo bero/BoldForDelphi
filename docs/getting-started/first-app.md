@@ -13,6 +13,10 @@ own, stored in SQLite. It takes about half an hour and shows every piece a Bold 
       [LCL](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing/LCL) client: those
       frameworks bind through `TBoldDataSet` instead of the VCL controls used here.
 
+The finished program is in Bold's source, in
+[`examples/Simple/FirstApplication`](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/FirstApplication). If a step does
+not work, compare your project with it.
+
 Before you start, [install](installation.md) the Bold package in Delphi.
 
 ## Step 1: Create the project

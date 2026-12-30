@@ -8,6 +8,7 @@ shows, how it works and how to run it; the links below open it on GitHub.
 | Example | Toolchain | What it shows |
 |---------|-----------|---------------|
 | [MasterDetail](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail) | Delphi, VCL | A detail list that follows the master, with no code. The demo to start with |
+| [First Application](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/FirstApplication) | Delphi, VCL | The finished program of the [First Application](../getting-started/first-app.md) guide, to compare with your own |
 | [MasterDetail FMX](https://github.com/bero/BoldForDelphi/tree/develop/examples/Simple/ObjectSpace/MasterDetail/FMX) | Delphi, FMX, Win64 and Linux64 | The same demo with Bold's FMX grid and navigator, `TBoldGridFMX` and `TBoldNavigatorFMX` |
 | [Invoicing](https://github.com/bero/BoldForDelphi/tree/develop/examples/Compound/Invoicing) | Delphi and Lazarus | One model with an FMX client, an LCL client and console runners |
 | [Tutorial](https://github.com/bero/BoldForDelphi/tree/develop/examples/Tutorial) | Delphi, VCL | A five-step course that builds an invoicing application |
@@ -18,7 +19,7 @@ shows, how it works and how to run it; the links below open it on GitHub.
 The examples come from two generations:
 
 - **Maintained examples** have a current project file (`.dproj` for Delphi, `.lpi` for Lazarus) and use FireDAC,
-  Zeos or XML file persistence. They build and run as they are. These are the tutorial, MasterDetail and its FMX
+  Zeos or XML file persistence. They build and run as they are. These are First Application, the tutorial, MasterDetail and its FMX
   twin, Invoicing, OCL Workbench, Save and Generate, LogBridge, ASP and Conway.
 - **Original Boldsoft demos** have only a `.dpr`, and most of them use the InterBase adapter (`TBoldDatabaseAdapterIB`,
   IBX), which is under `Source/Deprecated` and not in the maintained packages. Delphi creates a `.dproj` when you open

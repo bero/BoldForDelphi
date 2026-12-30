@@ -512,6 +512,8 @@ below have the details.
 - `TBoldDbDataValidator.CorruptObjectsAction` chooses the remedy for a corrupt
   object: delete it (`caDelete`, the default, as before) or insert the missing
   row (`caInsert`), which could not be reached before (#107).
+- Example `examples/Simple/FirstApplication`: the finished program of the First
+  Application guide, to compare with your own (#150)
 - Win64 packages for Delphi 12 and 13 in the DPM specification. DPM derives the
   platforms a package supports from its build and design entries rather than from
   `targetPlatforms`, so declaring Win64 there is what `dpm install
