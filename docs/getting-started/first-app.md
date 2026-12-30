@@ -125,18 +125,32 @@ association end.
 
 Add `MainDataModule` to the main form's `uses` clause, then drop these components on the form.
 
-**List handles** (page Bold Handles), one per list the form shows:
+**List handles**: two `TBoldListHandle` (page Bold Handles), one per list the form shows.
 
-| Name | `RootHandle` | `Expression` |
-|------|--------------|--------------|
-| `blhAllPersons` | `DataModule1.BoldSystemHandle1` | `Person.allInstances` |
-| `blhAllBuildings` | `DataModule1.BoldSystemHandle1` | `Building.allInstances` |
+The first holds all persons. Set its `Name` to `blhAllPersons`, its `RootHandle` to `DataModule1.BoldSystemHandle1`
+and its `Expression` to:
+
+```
+Person.allInstances
+```
+
+The second holds the buildings of the person selected in the first. Set its `Name` to `blhOwnedBuildings`, its
+`RootHandle` to `blhAllPersons` and its `Expression` to:
+
+```
+ownedBuildings
+```
 
 **Controls** (page Bold Controls):
 
 - a `TBoldGrid` with `BoldHandle` = `blhAllPersons` and `BoldAutoColumns` = `True`
-- a `TBoldGrid` with `BoldHandle` = `blhAllBuildings` and `BoldAutoColumns` = `True`
 - a `TBoldNavigator` with `BoldHandle` = `blhAllPersons`, to add and delete persons
+- a `TBoldGrid` with `BoldHandle` = `blhOwnedBuildings` and `BoldAutoColumns` = `True`
+- a `TBoldNavigator` with `BoldHandle` = `blhOwnedBuildings`, to add buildings to the current person
+
+The delete button of the second navigator removes the building from the person, but the building itself stays in the
+database, as it can have other owners. To delete the building, set the navigator's `BoldDeleteMode` to
+`dmUnlinkAllAndDelete`.
 
 `BoldAutoColumns` gives the grid a column per attribute. Without it the grid has one column with an empty expression,
 and typing in that fails. To choose the columns yourself, see [`TBoldGrid`](../classes/TBoldGrid.md).
@@ -154,8 +168,10 @@ Set the `BoldSystemHandle` property of each action to `DataModule1.BoldSystemHan
 1. Press **F9**.
 2. The first time, click the button of the create database action: Bold creates a table for each class.
 3. Click the button of the activate action to open the system.
-4. Add persons with the navigator and type in the grid. The grid shows each change at once.
-5. Click the button of the update action to save.
+4. Add persons with the first navigator and type in the grid. The grid shows each change at once.
+5. Select a person and add buildings with the second navigator. Each new building belongs to that person. Select
+   another person, and the second grid shows that person's buildings.
+6. Click the button of the update action to save.
 
 That is a working Bold application. To create the tables in code instead, call
 `BoldPersistenceHandleDB1.CreateDataBaseSchema` before the system is opened, for example when the database file does
@@ -218,6 +234,12 @@ DataModule1.BoldSystemHandle1.System.Discard;   // or throw away the unsaved cha
 
 The database has no schema yet. Choose **Tools → Generate Database** in the model editor, run
 `TBoldCreateDatabaseAction` once, or call `BoldPersistenceHandleDB1.CreateDataBaseSchema`.
+
+### "SyncErr failed, no valid token" when the program starts
+
+The `Expression` of a list handle is not valid OCL. Check that it holds only the expression, such as
+`Person.allInstances`, and no text or tab copied along with it. The Object Inspector shows one line, so clear the
+property and type the expression again.
 
 ### "unable to open database file"
 
