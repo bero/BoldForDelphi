@@ -53,7 +53,7 @@
         <DCC_N>false</DCC_N>
         <DCC_S>false</DCC_S>
         <DCC_ImageBase>00400000</DCC_ImageBase>
-        <DCC_UnitSearchPath>..\..\..\Source;..\..\..\Source\UMLModel;..\..\..\Source\Samples;..\..\..\Source\ObjectSpace;..\..\..\Source\Handles;..\..\..\Source\Common\Include;..\..\..\Source\Common;..\..\..\Source\Common\Stubs;..\..\..\Source\ObjectSpace\COM;..\..\..\Source\Persistence;..\..\..\Source\Persistence\FireDAC;..\..\..\Source\Persistence\IDE;..\..\..\Source\BoldAwareGUI;..\..\..\Source\MoldModel;..\..\..\Source\MoldModel\IDE;..\..\..\Source\PMapper;..\..\..\Source\ValueSpace;..\..\..\Source\FreestandingValueSpace;..\..\..\Source\Common\COM;..\..\..\Source\Handles\COM;..\..\..\Source\Propagator;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\..\..\Source;..\..\..\Source\UMLModel;..\..\..\Source\Samples;..\..\..\Source\ObjectSpace;..\..\..\Source\Handles;..\..\..\Source\Common\Include;..\..\..\Source\Common;..\..\..\Source\Common\Stubs;..\..\..\Source\ObjectSpace\COM;..\..\..\Source\Persistence;..\..\..\Source\Persistence\FireDAC;..\..\..\Source\BoldAwareGUI;..\..\..\Source\MoldModel;..\..\..\Source\PMapper;..\..\..\Source\ValueSpace;..\..\..\Source\FreestandingValueSpace;..\..\..\Source\Common\COM;..\..\..\Source\Handles\COM;..\..\..\Source\Propagator;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_DcuOutput>.\dcu\$(Config)\$(Platform)</DCC_DcuOutput>
         <SanitizedProjectName>XMLDispatcher</SanitizedProjectName>
         <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;Winapi;System.Win;$(DCC_Namespace)</DCC_Namespace>

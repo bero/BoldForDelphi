@@ -71,7 +71,7 @@ targetPlatforms:
 templates:
   - name: default
     source:
-      # 734 units across 62 folders - the tree is shipped whole so the
+      # 734 units across 52 folders - the tree is shipped whole so the
       # relative unit paths inside the .dpk keep resolving.
       - src: ./Source/**/*.pas
         dest: Source

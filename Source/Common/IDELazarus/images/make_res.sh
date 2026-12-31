@@ -47,7 +47,7 @@ lazres ../boldlazarusreg.res $FILES
 
 # The icons of the OCL editor's lists (attribute, class, single link, multi
 # link, operation), in dclBold's property editor of Expression and in Delphi's
-# FMX dialog Source/ObjectSpace/FMX/boldoclexpressiondialogfmx.pas,
+# FMX dialog Source/FMX/boldoclexpressiondialogfmx.pas,
 # which links the same .res: the image
 # list of Delphi's editor, Source/ObjectSpace/boldoclpropeditor.dfm,
 # 16x16 each, with its mask as transparency.

@@ -48,12 +48,14 @@ below have the details.
    subject folder moved from its subfolders into the folder itself, so an
    application names far fewer folders: `Source\Common\Core`,
    `Source\Common\Support`, `Source\Common\Logging` and the others are now
-   `Source\Common`. Subfolders remain only for the design-time units (`IDE`,
-   `IDECOM`, `IDELazarus`), the COM units (`COM`), one toolkit (`FMX`, `LCL`,
+   `Source\Common`. The Delphi design-time units are in one folder,
+   `Source\IDE`, which an application does not need, and the units of one
+   toolkit in `Source\FMX` and `Source\LCL`. Subfolders remain only for the
+   COM units (`COM`, `IDECOM`), the Lazarus units (`IDELazarus`,
    `Common\EnvironmentLCL`), one database adapter (`Persistence\FireDAC`,
    `UniDAC`, `Zeos`), and for `Common\Include` and `Common\Stubs`. No unit
    was renamed. Copy the search path of an example, such as
-   `examples\Tutorial\Step1_NewProject\Step1.dproj` (17 folders, before 55),
+   `examples\Tutorial\Step1_NewProject\Step1.dproj` (15 folders, before 55),
    and adjust its relative paths; the installation guide describes it in
    step 3, "Let your projects find Bold's source".
 3. **Link the VCL environment.** The Bold core no longer links the VCL by
@@ -195,7 +197,7 @@ below have the details.
   dates sort as values, nulls first. An edited value sorts and filters again.
   A row added by `Append` stays last and visible until another row is
   current.
-- `TBoldGridFMX` (`Source/BoldAwareGUI/FMX/boldgridfmx.pas`,
+- `TBoldGridFMX` (`Source/FMX/boldgridfmx.pas`,
   #140), a Bold-aware grid for FireMonkey on `TBoldGridCore`: an FMX
   `TCustomGrid` whose model takes the cells' values from the core, with
   `TBoldGridColumnFMX` columns that hold the OCL expression in
@@ -327,7 +329,7 @@ below have the details.
   needs MSXML or COM there. Windows keeps MSXML; defining `BOLD_XMLDOM` selects
   the new backend on Windows too, for example to test it (#117)
 - Bold's OCL editor as an FMX dialog for Windows, macOS and Linux (#124):
-  `BoldOclExpressionDialogFMX` (`Source/ObjectSpace/FMX`), with
+  `BoldOclExpressionDialogFMX` (`Source/FMX`), with
   `BoldEditOclExpressionFMX` to open it on an expression. It and the Lazarus
   dialog are views over the new `TBoldOclEditorState` in
   `BoldOclExpressionCheck`, which holds the expression, the check, the lists,
@@ -512,7 +514,7 @@ below have the details.
   (`BoldPlatform`) is the loader call behind it: it returns whether the library
   loaded and the loader's reason, and on Windows a file that is no valid image
   shows no system "Bad Image" message box.
-- `TBoldNavigatorFMX` (`Source/BoldAwareGUI/FMX/boldnavigatorfmx.pas`,
+- `TBoldNavigatorFMX` (`Source/FMX/boldnavigatorfmx.pas`,
   #146), a Bold navigator for FireMonkey: first, prior, next, last, insert,
   delete, move up and move down on a list handle, as the VCL `TBoldNavigator`
   has them. With `Grid` set to a `TBoldGridFMX` on the same handle, Insert goes

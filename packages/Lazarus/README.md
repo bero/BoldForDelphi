@@ -21,7 +21,7 @@ from the LCL's idle handling, Bold's timers are the LCL's `TTimer` (#136), and
 a service needs only `Bold`; it calls `BoldEffectiveEnvironment.ProcessMessages`
 in a loop on its main thread, which fires Bold's timers there. It also holds
 Bold's OCL editor as an LCL dialog (`BoldOclExpressionDialogLCL`,
-`Source/ObjectSpace/LCL`): `BoldEditOclExpressionLCL` opens it on
+`Source/LCL`): `BoldEditOclExpressionLCL` opens it on
 an expression from an application, as `BoldEditOclExpressionFMX` does in an
 FMX one, and the design package opens the same dialog from the Object
 Inspector.

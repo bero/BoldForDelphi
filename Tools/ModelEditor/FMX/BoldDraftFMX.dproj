@@ -45,7 +45,7 @@
         <DCC_Define>BOLD_NO_VCL;$(DCC_Define)</DCC_Define>
         <DCC_MapFile>3</DCC_MapFile>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
-        <DCC_UnitSearchPath>..\Core;..\..\..\Source;..\..\..\Source\Common\Include;..\..\..\Source\Common;..\..\..\Source\Common\Stubs;..\..\..\Source\ObjectSpace;..\..\..\Source\ObjectSpace\COM;..\..\..\Source\ObjectSpace\FMX;..\..\..\Source\Handles;..\..\..\Source\Persistence;..\..\..\Source\Persistence\FireDAC;..\..\..\Source\Persistence\IDE;..\..\..\Source\BoldAwareGUI;..\..\..\Source\BoldAwareGUI\FMX;..\..\..\Source\UMLModel;..\..\..\Source\MoldModel;..\..\..\Source\MoldModel\IDE;..\..\..\Source\PMapper;..\..\..\Source\ValueSpace;..\..\..\Source\FreestandingValueSpace;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>..\Core;..\..\..\Source;..\..\..\Source\Common\Include;..\..\..\Source\Common;..\..\..\Source\Common\Stubs;..\..\..\Source\ObjectSpace;..\..\..\Source\ObjectSpace\COM;..\..\..\Source\FMX;..\..\..\Source\Handles;..\..\..\Source\Persistence;..\..\..\Source\Persistence\FireDAC;..\..\..\Source\BoldAwareGUI;..\..\..\Source\UMLModel;..\..\..\Source\MoldModel;..\..\..\Source\PMapper;..\..\..\Source\ValueSpace;..\..\..\Source\FreestandingValueSpace;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_ExeOutput>.\</DCC_ExeOutput>
         <DCC_DcuOutput>.\dcu\$(Config)\$(Platform)</DCC_DcuOutput>
     </PropertyGroup>

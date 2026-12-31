@@ -52,8 +52,8 @@ contains
   BoldWideStringControlPack in 'Source\Samples\BoldWideStringControlPack.pas',
   BoldWideStringInterface in 'Source\Samples\BoldWideStringInterface.pas',
 }
-  BoldEditOCLActionPropEditor in 'Source\Samples\IDE\BoldEditOCLActionPropEditor.pas',
-  BoldSamplesReg in 'Source\Samples\IDE\BoldSamplesReg.pas',
+  BoldEditOCLActionPropEditor in 'Source\IDE\BoldEditOCLActionPropEditor.pas',
+  BoldSamplesReg in 'Source\IDE\BoldSamplesReg.pas',
   BoldLockUtils in 'Source\Samples\BoldLockUtils.pas',
   BoldObjectRetriever in 'Source\Samples\BoldObjectRetriever.pas',
   BoldModelLoader in 'Source\Samples\BoldModelLoader.pas',

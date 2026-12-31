@@ -54,14 +54,16 @@ done
 
 # Source/Common/EnvironmentLCL needs the LCL, which this build does not have:
 # leaving it off the path also proves that nothing in the core uses it. The
-# same goes for Source/Common/IDELazarus, the design-time registration.
+# same goes for Source/Common/IDELazarus, the design-time registration, and
+# for Source/IDE (Delphi design time), Source/FMX and Source/LCL.
 # BoldAwareGUI holds the VCL controls; of it only the control packs, BoldGUI and
 # TBoldDataSet build without the VCL (BOLD_VCL in bold.inc). They share the
 # folder with the VCL controls, so the folder is on the path without its
-# subfolders (IDE, FMX, BoldDevex).
+# subfolder (BoldDevex).
 UNITPATHS=$( { find "$ROOT/Source" -type d \
     -not -path '*/Deprecated*' -not -path '*/BoldAwareGUI*' -not -path '*/Unassigned*' \
-    -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*'; \
+    -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*' \
+    -not -path '*/Source/IDE' -not -path '*/Source/FMX' -not -path '*/Source/LCL'; \
   echo "$ROOT/Source/BoldAwareGUI"; \
   find "$ROOT/UnitTest/Code" -type d; } | sed 's/^/-Fu/')
 

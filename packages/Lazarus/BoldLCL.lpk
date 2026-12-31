@@ -8,7 +8,7 @@
       <Version Value="11"/>
       <SearchPaths>
         <IncludeFiles Value="../../Source/Common/Include"/>
-        <OtherUnitFiles Value="../../Source/Common/EnvironmentLCL;../../Source/ObjectSpace/LCL"/>
+        <OtherUnitFiles Value="../../Source/Common/EnvironmentLCL;../../Source/LCL"/>
         <UnitOutputDirectory Value="lib/BoldLCL/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Other>
@@ -28,7 +28,7 @@
         <UnitName Value="BoldExceptionLogLCL"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/LCL/boldoclexpressiondialoglcl.pas"/>
+        <Filename Value="../../Source/LCL/boldoclexpressiondialoglcl.pas"/>
         <UnitName Value="BoldOclExpressionDialogLCL"/>
       </Item>
     </Files>

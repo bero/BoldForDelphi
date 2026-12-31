@@ -17,6 +17,7 @@ mkdir -p "$OUT"
 UNITPATHS=$(find "$ROOT/Source" -type d \
   -not -path '*/Deprecated*' -not -path '*/BoldAwareGUI*' -not -path '*/Unassigned*' \
   -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*' \
+  -not -path '*/Source/IDE' -not -path '*/Source/FMX' -not -path '*/Source/LCL' \
   | sed 's/^/-Fu/')
 
 # -vm: the warnings, hints and notes bold.inc switches off for Free Pascal (it

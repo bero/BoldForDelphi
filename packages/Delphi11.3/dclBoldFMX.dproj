@@ -88,9 +88,9 @@
         <DCCReference Include="DesignIDE.dcp"/>
         <DCCReference Include="dclfmxstd.dcp"/>
         <DCCReference Include="dclBold.dcp"/>
-        <DCCReference Include="..\..\Source\BoldAwareGUI\FMX\boldgridfmx.pas"/>
-        <DCCReference Include="..\..\Source\BoldAwareGUI\FMX\boldnavigatorfmx.pas"/>
-        <DCCReference Include="..\..\Source\BoldAwareGUI\IDE\boldfmxreg.pas"/>
+        <DCCReference Include="..\..\Source\FMX\boldgridfmx.pas"/>
+        <DCCReference Include="..\..\Source\FMX\boldnavigatorfmx.pas"/>
+        <DCCReference Include="..\..\Source\IDE\boldfmxreg.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

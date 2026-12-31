@@ -108,8 +108,8 @@
         <DCCReference Include="Source\Samples\BoldSelectionListBox.pas"/>
         <DCCReference Include="Source\Samples\BoldSelectionListBoxReg.pas"/>
         <DCCReference Include="Source\Samples\BoldFormSaver.pas"/>
-        <DCCReference Include="Source\Samples\IDE\BoldEditOCLActionPropEditor.pas"/>
-        <DCCReference Include="Source\Samples\IDE\BoldSamplesReg.pas"/>
+        <DCCReference Include="Source\IDE\BoldEditOCLActionPropEditor.pas"/>
+        <DCCReference Include="Source\IDE\BoldSamplesReg.pas"/>
         <DCCReference Include="Source\Samples\BoldLockUtils.pas"/>
         <DCCReference Include="Source\Samples\BoldObjectRetriever.pas"/>
         <DCCReference Include="Source\Samples\BoldModelLoader.pas"/>

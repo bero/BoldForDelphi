@@ -47,7 +47,7 @@
         <DCC_MapFile>3</DCC_MapFile>
         <DCC_SYMBOL_PLATFORM>false</DCC_SYMBOL_PLATFORM>
         <DCC_Namespace>System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
-        <DCC_UnitSearchPath>$(DUnitX);..\..\Source\Common\Stubs;..\..\Source;..\..\Source\Handles;..\..\Source\Samples;..\..\Source\Common\Include;..\..\Source\Common;..\..\Source\Common\IDE;..\..\Source\Common\COM;..\..\Source\ObjectSpace;..\..\Source\ObjectSpace\COM;..\..\Source\ObjectSpace\IDE;..\..\Source\Handles\IDE;..\..\Source\Handles\COM;..\..\Source\Persistence;..\..\Source\Persistence\FireDAC;..\..\Source\Persistence\IDE;..\..\Source\Persistence\COM;..\..\Source\PMapper;..\..\Source\MoldModel;..\..\Source\MoldModel\IDE;..\..\Source\UMLModel;..\..\Source\UMLModel\IDE;..\..\Source\ValueSpace;..\..\Source\FreestandingValueSpace;..\..\Source\BoldAwareGUI;..\..\Source\BoldAwareGUI\IDE;..\..\Source\ConcurrencyControl;..\..\Source\Propagator;..\Code\ObjectSpace;..\Code\Main;..\..\Source\BoldAwareGUI\FMX;..\Code\Common;..\Code\Handles;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>$(DUnitX);..\..\Source\Common\Stubs;..\..\Source;..\..\Source\Handles;..\..\Source\Samples;..\..\Source\Common\Include;..\..\Source\Common;..\..\Source\Common\COM;..\..\Source\ObjectSpace;..\..\Source\ObjectSpace\COM;..\..\Source\Handles\COM;..\..\Source\Persistence;..\..\Source\Persistence\FireDAC;..\..\Source\Persistence\COM;..\..\Source\PMapper;..\..\Source\MoldModel;..\..\Source\UMLModel;..\..\Source\ValueSpace;..\..\Source\FreestandingValueSpace;..\..\Source\BoldAwareGUI;..\..\Source\ConcurrencyControl;..\..\Source\Propagator;..\Code\ObjectSpace;..\Code\Main;..\..\Source\FMX;..\Code\Common;..\Code\Handles;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_ExeOutput>.\</DCC_ExeOutput>
         <DCC_DcuOutput>.\dcu\$(Config)\$(Platform)</DCC_DcuOutput>
     </PropertyGroup>
@@ -75,9 +75,9 @@
         <DCCReference Include="..\Code\ObjectSpace\jehoBCBoldTest.pas"/>
         <DCCReference Include="..\Code\ObjectSpace\jehoBoldTestDataModule.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\boldgridcore.pas"/>
-        <DCCReference Include="..\..\Source\BoldAwareGUI\FMX\boldgridfmx.pas"/>
+        <DCCReference Include="..\..\Source\FMX\boldgridfmx.pas"/>
         <DCCReference Include="..\..\Source\BoldAwareGUI\boldnavigatorcore.pas"/>
-        <DCCReference Include="..\..\Source\BoldAwareGUI\FMX\boldnavigatorfmx.pas"/>
+        <DCCReference Include="..\..\Source\FMX\boldnavigatorfmx.pas"/>
         <DCCReference Include="..\..\Source\Common\boldstylefmx.pas"/>
         <DCCReference Include="Test.BoldGridFMX.pas"/>
         <DCCReference Include="Test.BoldNavigatorFMX.pas"/>

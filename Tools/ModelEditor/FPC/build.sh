@@ -20,7 +20,8 @@ mkdir -p "$OUT"
 # clients (Core/BoldModelEditorData) needs TBoldDataSet.
 UNITPATHS=$( { find "$ROOT/Source" -type d \
     -not -path '*/Deprecated*' -not -path '*/BoldAwareGUI*' -not -path '*/Unassigned*' \
-    -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*'; \
+    -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*' \
+    -not -path '*/Source/IDE' -not -path '*/Source/FMX' -not -path '*/Source/LCL'; \
   echo "$ROOT/Source/BoldAwareGUI"; } | sed 's/^/-Fu/')
 
 # shellcheck disable=SC2086

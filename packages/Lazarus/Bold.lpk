@@ -8,7 +8,7 @@
       <Version Value="11"/>
       <SearchPaths>
         <IncludeFiles Value="../../Source/Common/Include"/>
-        <OtherUnitFiles Value="../../Source/BoldAwareGUI;../../Source/Common;../../Source/Common/Stubs;../../Source/FreestandingValueSpace;../../Source/Handles;../../Source/MoldModel;../../Source/MoldModel/IDE;../../Source/ObjectSpace;../../Source/ObjectSpace/COM;../../Source/ObjectSpace/IDE;../../Source/PMapper;../../Source/Persistence;../../Source/Persistence/IDE;../../Source/UMLModel;../../Source/ValueSpace"/>
+        <OtherUnitFiles Value="../../Source/BoldAwareGUI;../../Source/Common;../../Source/Common/Stubs;../../Source/FreestandingValueSpace;../../Source/Handles;../../Source/MoldModel;../../Source/ObjectSpace;../../Source/ObjectSpace/COM;../../Source/PMapper;../../Source/Persistence;../../Source/UMLModel;../../Source/ValueSpace"/>
         <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Other>
@@ -392,7 +392,7 @@
         <UnitName Value="BoldAbstractModel"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/IDE/boldtypenamehandle.pas"/>
+        <Filename Value="../../Source/MoldModel/boldtypenamehandle.pas"/>
         <UnitName Value="BoldTypeNameHandle"/>
       </Item>
       <Item>
@@ -468,7 +468,7 @@
         <UnitName Value="BoldMetaElementList"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/IDE/boldexternalobjectspaceeventhandler.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldexternalobjectspaceeventhandler.pas"/>
         <UnitName Value="BoldExternalObjectSpaceEventHandler"/>
       </Item>
       <Item>
@@ -724,7 +724,7 @@
         <UnitName Value="BoldPersistenceHandleFileXML"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/IDE/boldpersistencehandlefile.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencehandlefile.pas"/>
         <UnitName Value="BoldPersistenceHandleFile"/>
       </Item>
       <Item>

@@ -9,7 +9,7 @@ procedure Register;
 
 implementation
 
-{$R ..\BoldManipulators.res}
+{$R ..\Handles\BoldManipulators.res}
 
 uses
   SysUtils,

@@ -53,7 +53,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="../../../Source/Common/Include;$(ProjOutDir)"/>
-      <OtherUnitFiles Value="../../../Source/Common/IDELazarus;../../../Source/Common/IDE"/>
+      <OtherUnitFiles Value="../../../Source/Common/IDELazarus;../../../Source/IDE"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Other>
