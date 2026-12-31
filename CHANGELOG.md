@@ -58,6 +58,11 @@ below have the details.
    `examples\Tutorial\Step1_NewProject\Step1.dproj` (15 folders, before 55),
    and adjust its relative paths; the installation guide describes it in
    step 3, "Let your projects find Bold's source".
+   If you registered `BoldSOAP.tlb` with `tregsvr` (the SOAP and HTTP
+   persistence clients and `examples\Compound\ASP` need it), register it
+   again from its new place, `Source\Common\BoldSOAP.tlb`, before
+   `Source\Common\SOAP`. The old registration points at a file that is gone,
+   and the program fails with "Unable to load type library LIBID_BoldSOAP".
 3. **Link the VCL environment.** The Bold core no longer links the VCL by
    itself. Bold's VCL controls still link it, and the IDE adds
    `BoldEnvironmentVCL` to the uses clause of a VCL form, frame or data module
