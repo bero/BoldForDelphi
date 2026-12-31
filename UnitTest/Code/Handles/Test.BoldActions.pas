@@ -2,10 +2,11 @@
 
 { Tests of TBoldActivateSystemAction (BoldActions, VCL): the moment at which
   OnSystemOpened and OnSystemClosed fire. They use the jehoBCBoldTest system,
-  activated in memory. }
+  activated in memory. Windows only: BoldActions uses the VCL. }
 
 interface
 
+{$IFDEF MSWINDOWS}
 uses
   Classes,
   SysUtils,
@@ -51,8 +52,11 @@ type
     // not reported again
     procedure TestDestroyingTheClosedHandleReportsNoSecondClose;
   end;
+{$ENDIF}
 
 implementation
+
+{$IFDEF MSWINDOWS}
 
 uses
   jehoBCBoldTest;
@@ -196,5 +200,6 @@ end;
 
 initialization
   BoldRegisterTest(TTestBoldActivateSystemAction);
+{$ENDIF}
 
 end.
