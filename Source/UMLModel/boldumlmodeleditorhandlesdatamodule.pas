@@ -148,6 +148,7 @@ type
     property IgnoreModelChanges: Boolean read FIgnoreModelChanges write SetIgnoreModelChanges;
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     procedure AfterConstruction; override;
     procedure EditOclExpression(Element: TUMLModelElement; TaggedValue: String; Context: TUMLModelElement);
@@ -350,6 +351,13 @@ begin
   inherited;
   if (csDesigning in ComponentState) then
     InitInheritedComponent(Self, TDataModule);
+end;
+
+destructor TdmBoldUMLModelEditorHandles.Destroy;
+begin
+  inherited;
+  if dmBoldUMLModelEditorHandles = Self then
+    dmBoldUMLModelEditorHandles := nil;
 end;
 
 procedure TdmBoldUMLModelEditorHandles.DataModuleCreate(Sender: TObject);
@@ -567,5 +575,13 @@ begin
       Result := TypeNameMapping.ExpandedMapperName;
   end;
 end;
+
+initialization
+
+finalization
+  // Application owns the data module. In a design-time package that is the IDE,
+  // which goes on after the package is unloaded and must not keep an object of it.
+  // The editor's forms are freed before this, by BoldUMLModelEdit.
+  FreeAndNil(dmBoldUMLModelEditorHandles);
 
 end.

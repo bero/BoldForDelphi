@@ -39,6 +39,7 @@ type
     procedure TestAssociationAndRoleMayHaveAnEmptyName;
     procedure TestAnotherNameIsStored;
     procedure TestTreeAndGridsCheckTheName;
+    procedure TestEditorOpensAgainAfterItsDataModuleIsFreed;
   end;
 {$ENDIF}
 
@@ -53,6 +54,7 @@ uses
   BoldGrid,
   BoldQueue,
   BoldUMLModelEdit,
+  BoldUMLModelEditorHandlesDataModule,
   BoldUMLModelSupport;
 
 type
@@ -119,6 +121,17 @@ begin
     TBoldFreestandingEnvironmentConfiguration.Create.Free;
     Environment.Free;
   end;
+end;
+
+// Application owns the data module and frees it first when a program ends; the
+// unit's finalization then relies on the variable being nil
+procedure TTestBoldUMLModelEditForm.TestEditorOpensAgainAfterItsDataModuleIsFreed;
+begin
+  FreeAndNil(FForm);
+  dmBoldUMLModelEditorHandles.Free;
+  Assert.IsTrue(dmBoldUMLModelEditorHandles = nil, 'the variable is cleared');
+  FForm := UMLModelEditor.EnsureFormForBoldModel(FModel) as TBoldModelEditFrm;
+  Assert.IsTrue(FForm.CurrentModelIsBoldified, 'the new form shows the model');
 end;
 
 procedure TTestBoldUMLModelEditForm.TestDeletingTheRootClassSaysWhyNot;

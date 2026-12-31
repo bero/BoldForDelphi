@@ -841,6 +841,10 @@ below have the details.
   modified, although nothing in it had changed: the data types the editor adds
   are not stored. After a save, the next real change was then not reported to
   the IDE (#190)
+- Delphi raised an access violation in `rtl*.bpl` when Bold's design-time
+  package was unloaded after the model editor had been opened, as DPM does when
+  the project closes: a data module of the editor stayed behind in the IDE. It
+  is now freed with the package (#150)
 - Checking a database for schema changes before its tables exist, as a new
   user does at the first **Save and Generate All**, showed only the database's
   own error, such as "no such table" or "unable to open database file". Bold
