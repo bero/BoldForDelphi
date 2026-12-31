@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [27.1.0] - Unreleased
+## [27.1.0] - 2027-01-01
 
 The first release since 26.9.0. Version 26.9.1 was prepared but never released;
 its changes are part of this one.
