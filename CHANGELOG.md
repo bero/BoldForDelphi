@@ -58,6 +58,14 @@ below have the details.
    `examples\Tutorial\Step1_NewProject\Step1.dproj` (15 folders, before 55),
    and adjust its relative paths; the installation guide describes it in
    step 3, "Let your projects find Bold's source".
+   Some applications need more folders than that. When Delphi reports a Bold
+   unit as not found (F2613), add the folder that holds the unit:
+   `BoldExternalObjectSpaceEventHandler`, for example, also needs
+   `Source\Propagator`. `examples\Simple\FirstApplication` names 31 folders.
+   Also delete the old `.dcu` files that Delphi left in the subfolders of
+   Bold's `Source` folder. While the search path still names the old folders,
+   Delphi finds those files and reports an undeclared identifier inside Bold's
+   own source instead of a missing unit.
    If you registered `BoldSOAP.tlb` with `tregsvr` (the SOAP and HTTP
    persistence clients and `examples\Compound\ASP` need it), register it
    again from its new place, `Source\Common\BoldSOAP.tlb`, before
