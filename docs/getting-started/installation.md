@@ -118,7 +118,11 @@ Delphi 13. For a project of your own, start at step 3 and use its path.
    form, save, and press F9. An empty form opens. You can now delete the project.
 
 Instead of steps 3 to 5 you can stay in the IDE: right-click the project in the Projects pane, choose
-**Manage DPM Packages** and install `bero.BoldForDelphi`.
+**Manage DPM Packages** and install `bero.BoldForDelphi`. Then choose **File → Save All** and **File → Close All**, and
+open the project again. The Bold components are not on the palette until the project has been opened again.
+
+Use either Smart Setup or DPM for Bold in one Delphi version, not both. Uninstall the one before you install with the
+other, or a Debug build can use the wrong version of Bold without a warning.
 
 The packages are Win32 for Delphi 11, and Win32 and Win64 for Delphi 12 and 13. They come from the public feed at
 [delphi.dev](https://delphi.dev), so no source needs to be configured. DPM puts Bold's compiled units on the project's
