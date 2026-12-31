@@ -236,7 +236,7 @@ begin
 
   SystemHandle.Active := False;
   FDConnection.Close;
-  FDConnection.Params.Database := 'no_such_folder\building.db';
+  FDConnection.Params.Database := 'no_such_folder' + PathDelim + 'building.db';
   Error := FScenarios.EvolveError;
   Assert.IsTrue(ContainsText(Error, 'unable to open database file'), 'The database error: ' + Error);
   Assert.IsTrue(ContainsText(Error, GetCurrentDir), 'The folder that a file name without a folder is in: ' + Error);
