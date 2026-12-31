@@ -270,8 +270,9 @@ below name the changes that can need an edit in the application, newest first. T
 ### From release 26.9.0
 
 The changelog has the list: [Upgrading from 26.9.0](../changelog.md#upgrading-from-2690). Most VCL applications need
-only its first two steps: the new design-time package, and `BoldEnvironmentVCL` in one uses clause when the application
-has no Bold-aware control.
+only its first three steps: the new design-time package, Bold's new and shorter list of folders on the search path
+([Step 3](#step-3-let-your-projects-find-bolds-source)), and `BoldEnvironmentVCL` in one uses clause when the
+application has no Bold-aware control.
 
 ### Before release 25.12, or from Bold 4
 

@@ -6,7 +6,7 @@ uses
   FileReplacer in 'FileReplacer.pas',
   DirectoryTraverser in 'DirectoryTraverser.pas',
   Clientifier in 'Clientifier.pas',
-  BoldUMLModelDataModule in '..\..\Source\UMLModel\Core\BoldUMLModelDataModule.pas' {dmModelEdit: TDataModule};
+  BoldUMLModelDataModule in '..\..\Source\UMLModel\BoldUMLModelDataModule.pas' {dmModelEdit: TDataModule};
 
 {$R *.RES}
 

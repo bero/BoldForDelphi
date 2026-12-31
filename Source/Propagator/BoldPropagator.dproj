@@ -113,7 +113,7 @@
         <DCCReference Include="Enterprise\BoldListNodes.pas"/>
         <DCCReference Include="Enterprise\BoldIndexedList.pas"/>
         <DCCReference Include="Enterprise\BoldPropagatorSubscriptions.pas"/>
-        <DCCReference Include="Common\BoldPropagatorGUIDs.pas"/>
+        <DCCReference Include="BoldPropagatorGUIDs.pas"/>
         <DCCReference Include="Enterprise\BoldSubscriptionHandler.pas"/>
         <DCCReference Include="Enterprise\BoldAbstractOutputQueueHandler.pas"/>
         <DCCReference Include="Enterprise\BoldOutputQueueHandler.pas"/>
@@ -122,7 +122,7 @@
         <DCCReference Include="Enterprise\BoldClientQueue.pas"/>
         <DCCReference Include="Enterprise\BoldAdvancedPropagator.pas"/>
         <DCCReference Include="Enterprise\BoldPropagatorCleanup.pas"/>
-        <DCCReference Include="Common\BoldPropagatorInterfaces_TLB.pas"/>
+        <DCCReference Include="BoldPropagatorInterfaces_TLB.pas"/>
         <DCCReference Include="Enterprise\BoldPropagatorUIManager.pas"/>
         <DCCReference Include="Enterprise\BoldPropagatorApplication.pas"/>
         <DCCReference Include="Enterprise\BoldLockManager.pas"/>
@@ -144,7 +144,7 @@
         <DCCReference Include="Enterprise\BoldClientHandlerCOM.pas"/>
         <DCCReference Include="Enterprise\BoldEnqueuerCOM.pas"/>
         <DCCReference Include="..\Common\COM\BoldApartmentThread.pas"/>
-        <DCCReference Include="Common\BoldObjectMarshaler.pas"/>
+        <DCCReference Include="BoldObjectMarshaler.pas"/>
         <DCCReference Include="PropagatorConsts.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>

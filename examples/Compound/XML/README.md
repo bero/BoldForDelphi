@@ -188,7 +188,7 @@ result as the response content.
   `http://www.w3.org/1999/XSL/Transform` namespace.
 - The whole XML and COM layer is built on MSXML and Bold's COM object space.
   `webModule.pas` and `dmXMLProducerForBudget.pas` use `Bold_MSXML_TLB`, Bold's
-  own import of the MSXML type library, in `Source\Common\MSXML`.
+  own import of the MSXML type library, in `Source\Common`.
 - `TdmMain.DataModuleCreate` sets the adapter's `DatabaseEngine` in code
   (`dbeInterbaseSQLDialect3`: of Bold's engines, the one whose SQL is closest
   to SQLite's). An engine read from the form file would not initialise the

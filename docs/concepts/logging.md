@@ -1,6 +1,6 @@
 # Logging
 
-Bold for Delphi has three logging systems for different needs. All three are in `Source/Common/Logging` and build
+Bold for Delphi has three logging systems for different needs. All three are in `Source/Common` and build
 with Delphi and Free Pascal.
 
 | System | Unit | Best for | Output | Thread-safe |
@@ -465,7 +465,7 @@ TThread.CreateAnonymousThread(
 
 ## Source Files
 
-The units are in `Source/Common/Logging`, except `BoldExceptionLogLCL`, which is in
+The units are in `Source/Common`, except `BoldExceptionLogLCL`, which is in
 `Source/Common/EnvironmentLCL`:
 
 | Unit | Description |

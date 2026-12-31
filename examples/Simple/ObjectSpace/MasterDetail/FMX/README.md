@@ -76,7 +76,7 @@ opens an empty one. Closing the window with unsaved changes asks first.
 The project defines `BOLD_NO_VCL`, so Bold's control packs, which
 `TBoldGridFMX` builds on, compile without their VCL parts and link no VCL
 unit (see `BOLD_VCL` in `Source\Common\Include\bold.inc`). The grid and
-the navigator are in `Source\BoldAwareGUI\BoldControls\FMX`, on the
+the navigator are in `Source\BoldAwareGUI\FMX`, on the
 project's search path.
 
 ## Running it

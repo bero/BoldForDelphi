@@ -43,8 +43,8 @@ requires
   dclBold;
 
 contains
-  BoldGridFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldgridfmx.pas',
-  BoldNavigatorFMX in '..\..\Source\BoldAwareGUI\BoldControls\FMX\boldnavigatorfmx.pas',
+  BoldGridFMX in '..\..\Source\BoldAwareGUI\FMX\boldgridfmx.pas',
+  BoldNavigatorFMX in '..\..\Source\BoldAwareGUI\FMX\boldnavigatorfmx.pas',
   BoldFMXReg in '..\..\Source\BoldAwareGUI\IDE\boldfmxreg.pas';
 
 end.

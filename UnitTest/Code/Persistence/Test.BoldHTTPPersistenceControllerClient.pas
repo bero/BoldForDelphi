@@ -17,7 +17,7 @@
   TBoldHTTPSOAPService.Create calls LoadRegTypeLib(LIBID_BoldSOAP). Register it
   once per machine, no elevation needed:
 
-    "<Delphi>\bin\tregsvr.exe" -c <repo>\Source\Common\SOAP\BoldSOAP.tlb
+    "<Delphi>\bin\tregsvr.exe" -c <repo>\Source\Common\BoldSOAP.tlb
 
   Without it the tests fail with "Unable to load type library LIBID_BoldSOAP"
   rather than on their own assertions.

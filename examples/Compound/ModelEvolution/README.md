@@ -68,7 +68,7 @@ fail (seen with Delphi 13 on 2026-12-25):
 - **BatchUpgrader** (step 5) stops on SQLite with "ambiguous column name:
   BOLD_TYPE".
 
-The cause is in Bold's object upgrading (`Source\Persistence\ObjectUpgrading`),
+The cause is in Bold's object upgrading (`Source\Persistence`),
 not in this example. The rest of this page describes how the mechanisms are
 meant to work.
 

@@ -147,13 +147,13 @@ demo says so rather than sending a request that cannot resolve.
    ```
 
    the moment you press **Open system**. The type library itself is in the
-   repository - `Source\Common\SOAP\BoldSOAP.tlb` - and Delphi ships the tool
+   repository - `Source\Common\BoldSOAP.tlb` - and Delphi ships the tool
    that registers it. Nothing has to be built and no administrator rights are
    needed:
 
    ```powershell
    & 'C:\Program Files (x86)\Embarcadero\Studio\23.0\bin\tregsvr.exe' -c `
-       'C:\path\to\BoldForDelphi\Source\Common\SOAP\BoldSOAP.tlb'
+       'C:\path\to\BoldForDelphi\Source\Common\BoldSOAP.tlb'
    ```
 
    Both paths are spelled out on purpose. `$env:BDS` is only defined inside a
@@ -175,7 +175,7 @@ demo says so rather than sending a request that cannot resolve.
    Nothing needs restarting - the client looks the library up when
    `TBoldHTTPSOAPService` is constructed, so just press **Open system** again.
 
-   **Do not use `regsvr32` here.** `Source\Common\SOAP\BoldSOAP.dpr` looks like
+   **Do not use `regsvr32` here.** `Source\Common\BoldSOAP.dpr` looks like
    the way in - it is an ActiveX library that embeds the same `.tlb` and
    exports `DllRegisterServer` - but registering it fails with
    `0x80004005`. `DllRegisterServer` calls `ComServer.UpdateRegistry`, which
@@ -393,7 +393,7 @@ not as established behaviour.
 
 SQLite is only the default, chosen so the demo needs nothing installed. Bold
 itself speaks a range of dialects - the `TBoldDataBaseEngine` values in
-`Source\PMapper\SQL\boldsqldatabaseconfig.pas` are `dbeInterbaseSQLDialect1`,
+`Source\PMapper\boldsqldatabaseconfig.pas` are `dbeInterbaseSQLDialect1`,
 `dbeInterbaseSQLDialect3`, `dbeGenericANSISQL92`, `dbeSQLServer`, `dbePostgres`,
 `dbeMySQL`, `dbeDBISAM`, `dbeOracle`, `dbeAdvantage`, `dbeParadox` and
 `dbeInformix`.

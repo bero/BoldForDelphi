@@ -37,7 +37,7 @@ palette.
 ## What does not work today
 
 `Server` builds and starts. `Client` and `ServerAndClient` do not compile (seen
-with Delphi 13 on 2026-12-25): `Source\ClientHandlesCom\Core\boldexpressionhandlecom.pas`
+with Delphi 13 on 2026-12-25): `Source\ClientHandlesCom\boldexpressionhandlecom.pas`
 uses the unit `BoldVariableDefinitionCom`, which is only in `Source\Deprecated`
 and not on the search path. Bold's COM layer is on its way out (issue #149), so
 the two client programs are left as they are.

@@ -5,7 +5,7 @@ BoldDraft is Bold's standalone model editor (#128): a program that opens and sav
 classes, for Delphi and Lazarus projects alike, without the Delphi IDE.
 
 Use it where the Delphi IDE is not at hand: with Lazarus or on Linux. Bold's
-classic model editor (`Source/UMLModel/Editor`) is VCL and runs inside the
+classic model editor (`Source/UMLModel`) is VCL and runs inside the
 Delphi IDE, through the design package `dclBold`. So far BoldDraft
 edits the classes, their attributes, their associations and their methods,
 with the derivations of derived attributes and roles in Bold's OCL editor,
@@ -84,7 +84,7 @@ generates from the Invoicing model is the code the Delphi IDE generated
 `TdmModelEditor` (`Core/BoldModelEditorData.pas` with its `.dfm`) is a data
 module that both clients create; Delphi and Free Pascal read the same `.dfm`.
 It imports no VCL, LCL or FMX unit and nothing from Bold's VCL model editor
-in `Source/UMLModel/Editor`. It holds:
+in `Source/UMLModel`. It holds:
 
 - the document, and the Bold handles on its UML model: `rhModel` (the model),
   `lhClasses` (`classes`) and `lhAttributes`, rooted on `lhClasses`
@@ -390,7 +390,7 @@ the case of the item it begins, so `boo` becomes `Boo|lean` as in LCL. An
 action per command feeds the File and Model menus and the buttons, with a
 hint each; the boolean columns show `True` and `False`, Bold's long
 representation (`BoldProperties.Representation = 3`). The project defines `BOLD_NO_VCL` and its unit search
-path leaves out `Source\UMLModel\Editor`; `UnitTest\check_no_vcl.ps1` builds
+path leaves out `Source\UMLModel`; `UnitTest\check_no_vcl.ps1` builds
 it and checks that it links no VCL unit. As in the other FMX clients, the
 dpr links the resource file with the manifest that the hints need on
 Windows, and names `BoldStyleFMX`, which gives the program FmxLinux's GNOME

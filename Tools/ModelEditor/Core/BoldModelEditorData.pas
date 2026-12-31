@@ -11,7 +11,7 @@ unit BoldModelEditorData;
 
   The data module (BoldModelEditorData.dfm) is read by both compilers, as
   TDataModule is declared in Classes on both. The unit imports no VCL, LCL or
-  FMX unit, and nothing from Bold's VCL model editor (Source/UMLModel/Editor).
+  FMX unit, and nothing from Bold's VCL model editor (Source/UMLModel).
 
   The handles:
     rhModel       the UML model of the document

@@ -8,7 +8,7 @@ uses
   MMToolsAPI,
   BoldMMPlugin_TLB in 'BoldMMPlugin_TLB.pas',
   BoldMMImporter in '..\Support\BoldMMImporter.pas',
-  BoldUMLModelDataModule in '..\..\..\Core\BoldUMLModelDataModule.pas' {dmModelEdit: TDataModule},
+  BoldUMLModelDataModule in '..\..\..\BoldUMLModelDataModule.pas' {dmModelEdit: TDataModule},
   BoldMMExpert in 'BoldMMExpert.pas',
   BoldMMTVEditor in 'BoldMMTVEditor.pas' {frmBoldMMTVEdit},
   BoldMMTVMemo in 'BoldMMTVMemo.pas' {frmMemoEdit};

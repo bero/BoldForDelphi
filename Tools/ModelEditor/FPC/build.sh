@@ -21,9 +21,7 @@ mkdir -p "$OUT"
 UNITPATHS=$( { find "$ROOT/Source" -type d \
     -not -path '*/Deprecated*' -not -path '*/BoldAwareGUI*' -not -path '*/Unassigned*' \
     -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*'; \
-  echo "$ROOT/Source/BoldAwareGUI/ControlPacks"; \
-  echo "$ROOT/Source/BoldAwareGUI/Core"; \
-  echo "$ROOT/Source/BoldAwareGUI/BoldControls"; } | sed 's/^/-Fu/')
+  echo "$ROOT/Source/BoldAwareGUI"; } | sed 's/^/-Fu/')
 
 # shellcheck disable=SC2086
 # -gl: line information, so that the call stacks of exceptions name their

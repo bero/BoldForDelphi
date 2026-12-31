@@ -101,7 +101,7 @@ Build `InvoicingFMX.dproj` for Win64 (Win32 still compiles) and run it, or for
 Linux64 (see below). **Save changes** writes to the database.
 
 **Edit OCL...** opens Bold's OCL editor as an FMX dialog
-(`Source\ObjectSpace\UtilsGUI\FMX\boldoclexpressiondialogfmx.pas`) on the
+(`Source\ObjectSpace\FMX\boldoclexpressiondialogfmx.pas`) on the
 Invoicing model. It checks the expression as you type, shows the type of the
 result or the error, and lists the members, operations and variables that
 can follow it. After **OK** the client evaluates the expression and shows the

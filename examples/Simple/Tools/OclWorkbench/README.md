@@ -243,7 +243,7 @@ again. No restart.
 
 ## The OCL Explorer
 
-`Source\UMLModel\Editor\BoldOCLExplorer.pas` holds `TOclExplorerForm`, a two-pane
+`Source\UMLModel\BoldOCLExplorer.pas` holds `TOclExplorerForm`, a two-pane
 OCL browser: every class on the left with its instance counts, a drill-down list
 on the right, an Edit OCL button on each, and an Evaluate in PS box on each.
 **Tools, OCL Explorer** opens it, and it is part of the ordinary build.

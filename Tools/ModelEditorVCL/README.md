@@ -1,6 +1,6 @@
 # BoldModelEditor
 
-Bold's classic VCL model editor (`Source/UMLModel/Editor`) as an ordinary
+Bold's classic VCL model editor (`Source/UMLModel`) as an ordinary
 Windows program. Use it to debug the model editor, its plugins and the database
 evolutor without a second Delphi IDE.
 
@@ -13,7 +13,7 @@ without the IDE, use [BoldDraft](../ModelEditor/README.md).
    have to install a Bold package, and the search paths are relative to this
    repository.
 2. Set a breakpoint, for example in `TBoldDataBaseEvolutor.CalculateScript`
-   (`Source/PMapper/DBEvolutor/BoldDbEvolutor.pas`).
+   (`Source/PMapper/BoldDbEvolutor.pas`).
 3. Press **F9** and choose **Tools > Evolve database** in the model editor.
 
 The debugger also stops at database errors that Bold handles itself, such as

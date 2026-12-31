@@ -37,14 +37,26 @@ A preview ships with its tests, but its installation and walkthroughs are
 checked less than the VCL's.
 
 ### Upgrading from 26.9.0
-Check each line; most VCL applications need only the first two. The entries
+Check each line; most VCL applications need only the first three. The entries
 below have the details.
 
 **Every VCL application**
 
 1. **Rebuild the design-time package** `dclBold`, or install the new one, in
    place of the old one.
-2. **Link the VCL environment.** The Bold core no longer links the VCL by
+2. **Replace Bold's folders on the search path** (#194). The units of each
+   subject folder moved from its subfolders into the folder itself, so an
+   application names far fewer folders: `Source\Common\Core`,
+   `Source\Common\Support`, `Source\Common\Logging` and the others are now
+   `Source\Common`. Subfolders remain only for the design-time units (`IDE`,
+   `IDECOM`, `IDELazarus`), the COM units (`COM`), one toolkit (`FMX`, `LCL`,
+   `Common\EnvironmentLCL`), one database adapter (`Persistence\FireDAC`,
+   `UniDAC`, `Zeos`), and for `Common\Include` and `Common\Stubs`. No unit
+   was renamed. Copy the search path of an example, such as
+   `examples\Tutorial\Step1_NewProject\Step1.dproj` (17 folders, before 55),
+   and adjust its relative paths; the installation guide describes it in
+   step 3, "Let your projects find Bold's source".
+3. **Link the VCL environment.** The Bold core no longer links the VCL by
    itself. Bold's VCL controls still link it, and the IDE adds
    `BoldEnvironmentVCL` to the uses clause of a VCL form, frame or data module
    that holds a non-visual Bold component and no Bold control, when it is saved
@@ -69,8 +81,8 @@ below have the details.
   form, but an older Bold shows a text in the new form as empty, without an
   error. Back up the database first.
 - **`TBoldPersistenceProgressNotifier`** is in the new unit
-  `BoldPersistenceProgressNotifier`. Add `Source\Persistence\UtilsGUI` to the
-  search path. The IDE adds the unit to the uses clause when the form is saved.
+  `BoldPersistenceProgressNotifier`. It is in `Source\Persistence`, which is on the
+  search path already. The IDE adds the unit to the uses clause when the form is saved.
 - **Code derivations** (`_<Name>_DeriveAndSubscribe`) are now computed again when
   any member they read changes, also without `DefaultSubscribe`. A project that
   wants the former behaviour defines `NoAutoSubscription`.
@@ -136,7 +148,7 @@ below have the details.
   leaves alone a timer it made on the main thread. The first time it makes
   no timer on another thread, Bold says so as debug output
   (`OutputDebugString` on Windows, standard error elsewhere).
-- `BoldEnvironmentFMX` (`Source/Common/Environment/boldenvironmentfmx.pas`,
+- `BoldEnvironmentFMX` (`Source/Common/boldenvironmentfmx.pas`,
   #136), the FireMonkey twin of `BoldEnvironmentVCL` and
   `BoldEnvironmentLCL`. An FMX program that names it in one uses clause runs
   on Bold's FMX environment: Bold's display queue is drained from FMX's idle
@@ -146,7 +158,7 @@ below have the details.
   and `InformUser` show FMX dialogs. It is in no package, as the IDE runs
   on the VCL environment. BoldDraftFMX, InvoicingFMX and MasterDetailFMX name
   it and no longer drain the queue from `Application.OnIdle`.
-- `BoldStyleFMX` (`Source/Common/UtilsGUI/boldstylefmx.pas`): an FMX program
+- `BoldStyleFMX` (`Source/Common/boldstylefmx.pas`): an FMX program
   that names it in its uses clause has FmxLinux's GNOME style on Linux on
   every desktop, which selects a row in blue as on Windows. FmxLinux by
   itself chooses its Ubuntu style on an Ubuntu session, with a salmon pink
@@ -183,7 +195,7 @@ below have the details.
   dates sort as values, nulls first. An edited value sorts and filters again.
   A row added by `Append` stays last and visible until another row is
   current.
-- `TBoldGridFMX` (`Source/BoldAwareGUI/BoldControls/FMX/boldgridfmx.pas`,
+- `TBoldGridFMX` (`Source/BoldAwareGUI/FMX/boldgridfmx.pas`,
   #140), a Bold-aware grid for FireMonkey on `TBoldGridCore`: an FMX
   `TCustomGrid` whose model takes the cells' values from the core, with
   `TBoldGridColumnFMX` columns that hold the OCL expression in
@@ -215,7 +227,7 @@ below have the details.
   12.3 and 13; it requires `dclBold`): on the Bold Controls page of FMX
   forms, with an Items Editor that adds Bold columns. Its tests are in a new DUnitX program for Bold's FMX
   controls, `UnitTest/FMX/UnitTestFMX`, which uses FMX and not the VCL.
-- `BoldExceptionTrace` (`Source/Common/Logging`, #130): an exception with its
+- `BoldExceptionTrace` (`Source/Common`, #130): an exception with its
   call stack, for Bold's log (`BoldLogException`, `BoldExceptionReport`,
   `BoldExceptionCallStack`). Bold names no stack-trace library: under Delphi it
   reads `Exception.StackTrace`, which a provider such as Stacker fills, and
@@ -315,7 +327,7 @@ below have the details.
   needs MSXML or COM there. Windows keeps MSXML; defining `BOLD_XMLDOM` selects
   the new backend on Windows too, for example to test it (#117)
 - Bold's OCL editor as an FMX dialog for Windows, macOS and Linux (#124):
-  `BoldOclExpressionDialogFMX` (`Source/ObjectSpace/UtilsGUI/FMX`), with
+  `BoldOclExpressionDialogFMX` (`Source/ObjectSpace/FMX`), with
   `BoldEditOclExpressionFMX` to open it on an expression. It and the Lazarus
   dialog are views over the new `TBoldOclEditorState` in
   `BoldOclExpressionCheck`, which holds the expression, the check, the lists,
@@ -500,7 +512,7 @@ below have the details.
   (`BoldPlatform`) is the loader call behind it: it returns whether the library
   loaded and the loader's reason, and on Windows a file that is no valid image
   shows no system "Bad Image" message box.
-- `TBoldNavigatorFMX` (`Source/BoldAwareGUI/BoldControls/FMX/boldnavigatorfmx.pas`,
+- `TBoldNavigatorFMX` (`Source/BoldAwareGUI/FMX/boldnavigatorfmx.pas`,
   #146), a Bold navigator for FireMonkey: first, prior, next, last, insert,
   delete, move up and move down on a list handle, as the VCL `TBoldNavigator`
   has them. With `Grid` set to a `TBoldGridFMX` on the same handle, Insert goes
@@ -629,7 +641,7 @@ below have the details.
   editor's LCL client does (#128).
 - The OCL editor (`BoldOclPropEditor`) takes its checking, parser messages
   and lists of members, operations and variables from the new unit
-  `BoldOclExpressionCheck` (`Source/ObjectSpace/Ocl`), which the Lazarus OCL
+  `BoldOclExpressionCheck` (`Source/ObjectSpace`), which the Lazarus OCL
   editor uses too, so there is one copy of that logic (#124). The form shows
   what it showed before; a line of the list now carries its OCL symbol
   through the filter. New tests `Test.BoldOclPropEditor` (the form, Windows)
@@ -687,7 +699,7 @@ below have the details.
   own environments have it.
 - `TBoldPersistenceProgressNotifier`, which shows fetch and update progress in
   VCL controls, moved from `BoldPersistenceNotifier` to the new unit
-  `BoldPersistenceProgressNotifier` (`Source\Persistence\UtilsGUI`, part of
+  `BoldPersistenceProgressNotifier` (`Source\Persistence`, part of
   `dclBold`). `BoldPersistenceNotifier` with `TBoldPersistenceNotifier` imports
   no VCL unit now and compiles for every platform and for Free Pascal (#117).
   **Action needed:** a unit that declares a `TBoldPersistenceProgressNotifier`

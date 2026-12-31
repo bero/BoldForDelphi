@@ -6,7 +6,7 @@ uses
   Forms,
   BoldLowEndPropagatorMainForm in 'BoldLowEndPropagatorMainForm.pas' {BoldLEPropagatorMainForm},
   BoldLowEndPropagatorClasses in 'BoldLowEndPropagatorClasses.pas',
-  BoldPropagatorInterfaces_TLB in '..\Common\BoldPropagatorInterfaces_TLB.pas';
+  BoldPropagatorInterfaces_TLB in '..\BoldPropagatorInterfaces_TLB.pas';
 
 {$R ..\common\BoldPropagatorInterfaces.tlb}
 {$R *.RES}

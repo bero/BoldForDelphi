@@ -38,28 +38,28 @@ requires
   BoldUml;
 
 contains
-  BoldDebugActions in 'Source\Samples\Actions\BoldDebugActions.pas',
-  BoldEditOCLAction in 'Source\Samples\Actions\BoldEditOCLAction.pas',
-  BoldCheckListBox in 'Source\Samples\BoldCheckListBox\BoldCheckListBox.pas',
-  BoldCheckListBoxReg in 'Source\Samples\BoldCheckListBox\BoldCheckListBoxReg.pas',
-  BoldCustomCheckListBox in 'Source\Samples\BoldCheckListBox\BoldCustomCheckListBox.pas',
-  BoldSelectionListBox in 'Source\Samples\BoldCheckListBox\BoldSelectionListBox.pas',
-  BoldSelectionListBoxReg in 'Source\Samples\BoldCheckListBox\BoldSelectionListBoxReg.pas',
-  BoldFormSaver in 'Source\Samples\FormSaver\BoldFormSaver.pas',
+  BoldDebugActions in 'Source\Samples\BoldDebugActions.pas',
+  BoldEditOCLAction in 'Source\Samples\BoldEditOCLAction.pas',
+  BoldCheckListBox in 'Source\Samples\BoldCheckListBox.pas',
+  BoldCheckListBoxReg in 'Source\Samples\BoldCheckListBoxReg.pas',
+  BoldCustomCheckListBox in 'Source\Samples\BoldCustomCheckListBox.pas',
+  BoldSelectionListBox in 'Source\Samples\BoldSelectionListBox.pas',
+  BoldSelectionListBoxReg in 'Source\Samples\BoldSelectionListBoxReg.pas',
+  BoldFormSaver in 'Source\Samples\BoldFormSaver.pas',
 {
-  BoldAttributeWideString in 'Source\Samples\Unicode\BoldAttributeWideString.pas',
-  BoldPMWideString in 'Source\Samples\Unicode\BoldPMWideString.pas',
-  BoldWideStringControlPack in 'Source\Samples\Unicode\BoldWideStringControlPack.pas',
-  BoldWideStringInterface in 'Source\Samples\Unicode\BoldWideStringInterface.pas',
+  BoldAttributeWideString in 'Source\Samples\BoldAttributeWideString.pas',
+  BoldPMWideString in 'Source\Samples\BoldPMWideString.pas',
+  BoldWideStringControlPack in 'Source\Samples\BoldWideStringControlPack.pas',
+  BoldWideStringInterface in 'Source\Samples\BoldWideStringInterface.pas',
 }
   BoldEditOCLActionPropEditor in 'Source\Samples\IDE\BoldEditOCLActionPropEditor.pas',
   BoldSamplesReg in 'Source\Samples\IDE\BoldSamplesReg.pas',
-  BoldLockUtils in 'Source\Samples\Misc\BoldLockUtils.pas',
-  BoldObjectRetriever in 'Source\Samples\Misc\BoldObjectRetriever.pas',
-  BoldModelLoader in 'Source\Samples\ModelLoader\BoldModelLoader.pas',
-  BoldNewObjectInterceptor in 'Source\Samples\NewObjectInterceptor\BoldNewObjectInterceptor.pas',
-  BoldSystemComparer in 'Source\Samples\SystemComparer\BoldSystemComparer.pas',
-  BoldSystemDebuggerForm in 'Source\Samples\SystemDebugger\BoldSystemDebuggerForm.pas',
-  BoldUMLNameTrimmer in 'Source\Samples\UMLPlugins\BoldUMLNameTrimmer.pas';
+  BoldLockUtils in 'Source\Samples\BoldLockUtils.pas',
+  BoldObjectRetriever in 'Source\Samples\BoldObjectRetriever.pas',
+  BoldModelLoader in 'Source\Samples\BoldModelLoader.pas',
+  BoldNewObjectInterceptor in 'Source\Samples\BoldNewObjectInterceptor.pas',
+  BoldSystemComparer in 'Source\Samples\BoldSystemComparer.pas',
+  BoldSystemDebuggerForm in 'Source\Samples\BoldSystemDebuggerForm.pas',
+  BoldUMLNameTrimmer in 'Source\Samples\BoldUMLNameTrimmer.pas';
 
 end.

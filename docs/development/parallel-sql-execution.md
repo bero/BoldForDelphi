@@ -204,7 +204,7 @@ This record contains only primitive types and arrays — it is safe to create on
 
 ### 4. Integration Point in Bold
 
-The natural integration point is `TBoldObjectDefaultMapper.PMFetchExactIDList` (unit `BoldPMappersDefault` in `Source/PMapper/Default`), which `TBoldObjectPersistenceMapper.PMFetchApproximateIDList` calls for each class of the fetch. This is where SQL queries are built and executed during a fetch operation.
+The natural integration point is `TBoldObjectDefaultMapper.PMFetchExactIDList` (unit `BoldPMappersDefault` in `Source/PMapper`), which `TBoldObjectPersistenceMapper.PMFetchApproximateIDList` calls for each class of the fetch. This is where SQL queries are built and executed during a fetch operation.
 
 **Current flow (simplified):**
 ```
@@ -441,8 +441,8 @@ The speedup is most significant when there are **many independent queries** of s
 ## References
 
 - **Flow Framework**: `C:\Attracs\Attracs-Flow\` — Structured concurrency, TTask, TMainThreadDispatch
-- **BoldDbCopy**: unit `BoldDbCopy` in `Source/Persistence/DB` — Existing 4-thread parallel pattern with `CreateAnotherDatabaseConnection` (not production-deployed)
-- **BoldDbValidator**: unit `BoldDbValidator` in `Source/PMapper/Validator` — Production-proven multi-threaded worker pattern with `CreateAnotherDatabaseConnection`
-- **BoldThreadSafeQueue**: unit `BoldThreadSafeQueue` in `Source/Common/Core` — Thread-safe queue (alternative to Flow channels)
-- **IBoldDatabase**: unit `BoldDBInterfaces` in `Source/Persistence/DB` — `CreateAnotherDatabaseConnection` interface
-- **TBoldObjectDefaultMapper.PMFetchExactIDList**: unit `BoldPMappersDefault` in `Source/PMapper/Default` — Integration point for parallel fetch
+- **BoldDbCopy**: unit `BoldDbCopy` in `Source/Persistence` — Existing 4-thread parallel pattern with `CreateAnotherDatabaseConnection` (not production-deployed)
+- **BoldDbValidator**: unit `BoldDbValidator` in `Source/PMapper` — Production-proven multi-threaded worker pattern with `CreateAnotherDatabaseConnection`
+- **BoldThreadSafeQueue**: unit `BoldThreadSafeQueue` in `Source/Common` — Thread-safe queue (alternative to Flow channels)
+- **IBoldDatabase**: unit `BoldDBInterfaces` in `Source/Persistence` — `CreateAnotherDatabaseConnection` interface
+- **TBoldObjectDefaultMapper.PMFetchExactIDList**: unit `BoldPMappersDefault` in `Source/PMapper` — Integration point for parallel fetch

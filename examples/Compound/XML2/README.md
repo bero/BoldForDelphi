@@ -141,7 +141,7 @@ five shipped stylesheets divide into two display pages (`Person.xslt`,
 `BoldXMLExporter`, `BoldXMLExportAdapters` and `BoldXMLExportInterfaces`. They
 are compiled into this project directly, from a CVS path dated 2003. They use
 Bold's import of the MSXML type library, `Bold_MSXML_TLB` in
-`Source\Common\MSXML`.
+`Source\Common`.
 
 `TBoldXMLExporter` walks an object or a list and emits an element per object and
 per attribute, decorated with namespaced attributes such as `XML.boldID` and

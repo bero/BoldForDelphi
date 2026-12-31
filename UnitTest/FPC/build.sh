@@ -56,14 +56,13 @@ done
 # leaving it off the path also proves that nothing in the core uses it. The
 # same goes for Source/Common/IDELazarus, the design-time registration.
 # BoldAwareGUI holds the VCL controls; of it only the control packs, BoldGUI and
-# TBoldDataSet build without the VCL (BOLD_VCL in bold.inc), so only their
-# folders are on the path.
+# TBoldDataSet build without the VCL (BOLD_VCL in bold.inc). They share the
+# folder with the VCL controls, so the folder is on the path without its
+# subfolders (IDE, FMX, BoldDevex).
 UNITPATHS=$( { find "$ROOT/Source" -type d \
     -not -path '*/Deprecated*' -not -path '*/BoldAwareGUI*' -not -path '*/Unassigned*' \
     -not -path '*/EnvironmentLCL*' -not -path '*/IDELazarus*'; \
-  echo "$ROOT/Source/BoldAwareGUI/ControlPacks"; \
-  echo "$ROOT/Source/BoldAwareGUI/Core"; \
-  echo "$ROOT/Source/BoldAwareGUI/BoldControls"; \
+  echo "$ROOT/Source/BoldAwareGUI"; \
   find "$ROOT/UnitTest/Code" -type d; } | sed 's/^/-Fu/')
 
 # shellcheck disable=SC2086

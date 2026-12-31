@@ -8,7 +8,7 @@ uses
   BoldListNodes in 'Enterprise\BoldListNodes.pas',
   BoldIndexedList in 'Enterprise\BoldIndexedList.pas',
   BoldPropagatorSubscriptions in 'Enterprise\BoldPropagatorSubscriptions.pas',
-  BoldPropagatorGUIDs in 'Common\BoldPropagatorGUIDs.pas',
+  BoldPropagatorGUIDs in 'BoldPropagatorGUIDs.pas',
   BoldSubscriptionHandler in 'Enterprise\BoldSubscriptionHandler.pas',
   BoldAbstractOutputQueueHandler in 'Enterprise\BoldAbstractOutputQueueHandler.pas',
   BoldOutputQueueHandler in 'Enterprise\BoldOutputQueueHandler.pas',
@@ -17,7 +17,7 @@ uses
   BoldClientQueue in 'Enterprise\BoldClientQueue.pas',
   BoldAdvancedPropagator in 'Enterprise\BoldAdvancedPropagator.pas',
   BoldPropagatorCleanup in 'Enterprise\BoldPropagatorCleanup.pas',
-  BoldPropagatorInterfaces_TLB in 'Common\BoldPropagatorInterfaces_TLB.pas',
+  BoldPropagatorInterfaces_TLB in 'BoldPropagatorInterfaces_TLB.pas',
   BoldPropagatorUIManager in 'Enterprise\BoldPropagatorUIManager.pas',
   BoldPropagatorApplication in 'Enterprise\BoldPropagatorApplication.pas',
   BoldLockManager in 'Enterprise\BoldLockManager.pas',
@@ -36,7 +36,7 @@ uses
   BoldClientHandlerCOM in 'Enterprise\BoldClientHandlerCOM.pas',
   BoldEnqueuerCOM in 'Enterprise\BoldEnqueuerCOM.pas',
   BoldApartmentThread in '..\Common\COM\BoldApartmentThread.pas',
-  BoldObjectMarshaler in 'Common\BoldObjectMarshaler.pas',
+  BoldObjectMarshaler in 'BoldObjectMarshaler.pas',
   PropagatorConsts in 'PropagatorConsts.pas';
 
 {$R BoldPropagatorInterfaces.tlb}

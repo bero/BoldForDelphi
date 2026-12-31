@@ -8,7 +8,7 @@
       <Version Value="11"/>
       <SearchPaths>
         <IncludeFiles Value="../../Source/Common/Include"/>
-        <OtherUnitFiles Value="../../Source/BoldAwareGUI/BoldControls;../../Source/BoldAwareGUI/ControlPacks;../../Source/BoldAwareGUI/Core;../../Source/Common/Core;../../Source/Common/Environment;../../Source/Common/Logging;../../Source/Common/Queue;../../Source/Common/Stubs;../../Source/Common/Subscription;../../Source/Common/Support;../../Source/Common/TaggedValues;../../Source/Common/UML;../../Source/FreestandingValueSpace/Core;../../Source/Handles/Core;../../Source/Handles/UnLoader;../../Source/MoldModel/Bld;../../Source/MoldModel/CodeGenerator;../../Source/MoldModel/Core;../../Source/MoldModel/Handles;../../Source/MoldModel/IDE;../../Source/MoldModel/TypeNameDictionary;../../Source/ObjectSpace/BORepresentation;../../Source/ObjectSpace/COM;../../Source/ObjectSpace/Core;../../Source/ObjectSpace/IDE;../../Source/ObjectSpace/Interfaces;../../Source/ObjectSpace/Ocl;../../Source/ObjectSpace/PessimisticLocking;../../Source/ObjectSpace/RTModel;../../Source/ObjectSpace/Undo;../../Source/ObjectSpace/Unloader;../../Source/PMapper/Core;../../Source/PMapper/DBEvolutor;../../Source/PMapper/Default;../../Source/PMapper/SQL;../../Source/PMapper/Validator;../../Source/Persistence/Core;../../Source/Persistence/DB;../../Source/Persistence/File;../../Source/Persistence/IDE;../../Source/Persistence/ObjectUpgrading;../../Source/Persistence/Propagation;../../Source/UMLModel/Core;../../Source/UMLModel/Handles;../../Source/ValueSpace/Condition;../../Source/ValueSpace/ExternalEvents;../../Source/ValueSpace/Id;../../Source/ValueSpace/Interfaces;../../Source/ValueSpace/XMLStreaming"/>
+        <OtherUnitFiles Value="../../Source/BoldAwareGUI;../../Source/Common;../../Source/Common/Stubs;../../Source/FreestandingValueSpace;../../Source/Handles;../../Source/MoldModel;../../Source/MoldModel/IDE;../../Source/ObjectSpace;../../Source/ObjectSpace/COM;../../Source/ObjectSpace/IDE;../../Source/PMapper;../../Source/Persistence;../../Source/Persistence/IDE;../../Source/UMLModel;../../Source/ValueSpace"/>
         <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
       </SearchPaths>
       <Other>
@@ -20,111 +20,111 @@
     <Version Major="27" Minor="1"/>
     <Files>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/BoldControls/bolddataset.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/bolddataset.pas"/>
         <UnitName Value="BoldDataSet"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldcontrollerlistcontrolpack.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldcontrollerlistcontrolpack.pas"/>
         <UnitName Value="BoldControllerListControlPack"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldlistcontrolpack.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldlistcontrolpack.pas"/>
         <UnitName Value="BoldListControlPack"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldlisthandlefollower.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldlisthandlefollower.pas"/>
         <UnitName Value="BoldListHandleFollower"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldgridcore.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldgridcore.pas"/>
         <UnitName Value="BoldGridCore"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldnavigatorcore.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldnavigatorcore.pas"/>
         <UnitName Value="BoldNavigatorCore"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldlistlistcontrolpack.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldlistlistcontrolpack.pas"/>
         <UnitName Value="BoldListListControlPack"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/ControlPacks/boldstringcontrolpack.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldstringcontrolpack.pas"/>
         <UnitName Value="BoldStringControlPack"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/Core/boldexceptionhandlers.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldexceptionhandlers.pas"/>
         <UnitName Value="BoldExceptionHandlers"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/Core/boldgui.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldgui.pas"/>
         <UnitName Value="BoldGUI"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/BoldAwareGUI/Core/boldguiresourcestrings.pas"/>
+        <Filename Value="../../Source/BoldAwareGUI/boldguiresourcestrings.pas"/>
         <UnitName Value="BoldGuiResourceStrings"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Core/boldbase.pas"/>
+        <Filename Value="../../Source/Common/boldbase.pas"/>
         <UnitName Value="BoldBase"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Core/boldcontainers.pas"/>
+        <Filename Value="../../Source/Common/boldcontainers.pas"/>
         <UnitName Value="BoldContainers"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Core/bolddefs.pas"/>
+        <Filename Value="../../Source/Common/bolddefs.pas"/>
         <UnitName Value="BoldDefs"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Core/boldstreams.pas"/>
+        <Filename Value="../../Source/Common/boldstreams.pas"/>
         <UnitName Value="BoldStreams"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Core/boldthreadsafequeue.pas"/>
+        <Filename Value="../../Source/Common/boldthreadsafequeue.pas"/>
         <UnitName Value="BoldThreadSafeQueue"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Environment/boldenvironment.pas"/>
+        <Filename Value="../../Source/Common/boldenvironment.pas"/>
         <UnitName Value="BoldEnvironment"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldexceptionlog.pas"/>
+        <Filename Value="../../Source/Common/boldexceptionlog.pas"/>
         <UnitName Value="BoldExceptionLog"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldexceptiontrace.pas"/>
+        <Filename Value="../../Source/Common/boldexceptiontrace.pas"/>
         <UnitName Value="BoldExceptionTrace"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldloghandler.pas"/>
+        <Filename Value="../../Source/Common/boldloghandler.pas"/>
         <UnitName Value="BoldLogHandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldloginterfaces.pas"/>
+        <Filename Value="../../Source/Common/boldloginterfaces.pas"/>
         <UnitName Value="BoldLogInterfaces"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldlogreceiverinterface.pas"/>
+        <Filename Value="../../Source/Common/boldlogreceiverinterface.pas"/>
         <UnitName Value="BoldLogReceiverInterface"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldlogsinks.pas"/>
+        <Filename Value="../../Source/Common/boldlogsinks.pas"/>
         <UnitName Value="BoldLogSinks"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Logging/boldthreadsafelog.pas"/>
+        <Filename Value="../../Source/Common/boldthreadsafelog.pas"/>
         <UnitName Value="BoldThreadSafeLog"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Queue/boldabstractdequeuer.pas"/>
+        <Filename Value="../../Source/Common/boldabstractdequeuer.pas"/>
         <UnitName Value="BoldAbstractDequeuer"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Queue/boldeventqueue.pas"/>
+        <Filename Value="../../Source/Common/boldeventqueue.pas"/>
         <UnitName Value="BoldEventQueue"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Queue/boldqueue.pas"/>
+        <Filename Value="../../Source/Common/boldqueue.pas"/>
         <UnitName Value="BoldQueue"/>
       </Item>
       <Item>
@@ -144,251 +144,251 @@
         <UnitName Value="BoldTraceLog"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Subscription/boldderiver.pas"/>
+        <Filename Value="../../Source/Common/boldderiver.pas"/>
         <UnitName Value="BoldDeriver"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Subscription/boldexpressionsubscriber.pas"/>
+        <Filename Value="../../Source/Common/boldexpressionsubscriber.pas"/>
         <UnitName Value="BoldExpressionSubscriber"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Subscription/boldsubscribablecollection.pas"/>
+        <Filename Value="../../Source/Common/boldsubscribablecollection.pas"/>
         <UnitName Value="BoldSubscribableCollection"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Subscription/boldsubscription.pas"/>
+        <Filename Value="../../Source/Common/boldsubscription.pas"/>
         <UnitName Value="BoldSubscription"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldbase64.pas"/>
+        <Filename Value="../../Source/Common/boldbase64.pas"/>
         <UnitName Value="BoldBase64"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldcollections.pas"/>
+        <Filename Value="../../Source/Common/boldcollections.pas"/>
         <UnitName Value="BoldCollections"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldcontrolpack.pas"/>
+        <Filename Value="../../Source/Common/boldcontrolpack.pas"/>
         <UnitName Value="BoldControlPack"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldcontrolpackdefs.pas"/>
+        <Filename Value="../../Source/Common/boldcontrolpackdefs.pas"/>
         <UnitName Value="BoldControlPackDefs"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/bolddirectorytraverser.pas"/>
+        <Filename Value="../../Source/Common/bolddirectorytraverser.pas"/>
         <UnitName Value="BoldDirectoryTraverser"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldexternalizedreferences.pas"/>
+        <Filename Value="../../Source/Common/boldexternalizedreferences.pas"/>
         <UnitName Value="BoldExternalizedReferences"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldfilehandler.pas"/>
+        <Filename Value="../../Source/Common/boldfilehandler.pas"/>
         <UnitName Value="BoldFileHandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldguard.pas"/>
+        <Filename Value="../../Source/Common/boldguard.pas"/>
         <UnitName Value="BoldGuard"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldguidutils.pas"/>
+        <Filename Value="../../Source/Common/boldguidutils.pas"/>
         <UnitName Value="BoldGUIDUtils"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldhashindexes.pas"/>
+        <Filename Value="../../Source/Common/boldhashindexes.pas"/>
         <UnitName Value="BoldHashIndexes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldindex.pas"/>
+        <Filename Value="../../Source/Common/boldindex.pas"/>
         <UnitName Value="BoldIndex"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldindexablelist.pas"/>
+        <Filename Value="../../Source/Common/boldindexablelist.pas"/>
         <UnitName Value="BoldIndexableList"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldindexcollection.pas"/>
+        <Filename Value="../../Source/Common/boldindexcollection.pas"/>
         <UnitName Value="BoldIndexCollection"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldisodatetime.pas"/>
+        <Filename Value="../../Source/Common/boldisodatetime.pas"/>
         <UnitName Value="BoldIsoDateTime"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldloggablecriticalsection.pas"/>
+        <Filename Value="../../Source/Common/boldloggablecriticalsection.pas"/>
         <UnitName Value="BoldLoggableCriticalSection"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldmd5.pas"/>
+        <Filename Value="../../Source/Common/boldmd5.pas"/>
         <UnitName Value="BoldMD5"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldnamedvaluelist.pas"/>
+        <Filename Value="../../Source/Common/boldnamedvaluelist.pas"/>
         <UnitName Value="BoldNamedValueList"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldplatform.pas"/>
+        <Filename Value="../../Source/Common/boldplatform.pas"/>
         <UnitName Value="BoldPlatform"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldregex.pas"/>
+        <Filename Value="../../Source/Common/boldregex.pas"/>
         <UnitName Value="BoldRegEx"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldrev.pas"/>
+        <Filename Value="../../Source/Common/boldrev.pas"/>
         <UnitName Value="BoldRev"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldsharedstrings.pas"/>
+        <Filename Value="../../Source/Common/boldsharedstrings.pas"/>
         <UnitName Value="BoldSharedStrings"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldsorter.pas"/>
+        <Filename Value="../../Source/Common/boldsorter.pas"/>
         <UnitName Value="BoldSorter"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldtemplateexpander.pas"/>
+        <Filename Value="../../Source/Common/boldtemplateexpander.pas"/>
         <UnitName Value="BoldTemplateExpander"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/bolduri.pas"/>
+        <Filename Value="../../Source/Common/bolduri.pas"/>
         <UnitName Value="BoldURI"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldutils.pas"/>
+        <Filename Value="../../Source/Common/boldutils.pas"/>
         <UnitName Value="BoldUtils"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/Support/boldxmlstreaming.pas"/>
+        <Filename Value="../../Source/Common/boldxmlstreaming.pas"/>
         <UnitName Value="BoldXMLStreaming"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/TaggedValues/bolddefaulttaggedvalues.pas"/>
+        <Filename Value="../../Source/Common/bolddefaulttaggedvalues.pas"/>
         <UnitName Value="BoldDefaultTaggedValues"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/TaggedValues/boldtaggedvaluelist.pas"/>
+        <Filename Value="../../Source/Common/boldtaggedvaluelist.pas"/>
         <UnitName Value="BoldTaggedValueList"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/TaggedValues/boldtaggedvaluesupport.pas"/>
+        <Filename Value="../../Source/Common/boldtaggedvaluesupport.pas"/>
         <UnitName Value="BoldTaggedValueSupport"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/TaggedValues/boldumltaggedvalues.pas"/>
+        <Filename Value="../../Source/Common/boldumltaggedvalues.pas"/>
         <UnitName Value="BoldUMLTaggedValues"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Common/UML/boldumltypes.pas"/>
+        <Filename Value="../../Source/Common/boldumltypes.pas"/>
         <UnitName Value="BoldUMLTypes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/FreestandingValueSpace/Core/boldfreestandingvaluefactories.pas"/>
+        <Filename Value="../../Source/FreestandingValueSpace/boldfreestandingvaluefactories.pas"/>
         <UnitName Value="BoldFreeStandingValueFactories"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/FreestandingValueSpace/Core/boldfreestandingvalues.pas"/>
+        <Filename Value="../../Source/FreestandingValueSpace/boldfreestandingvalues.pas"/>
         <UnitName Value="BoldFreeStandingValues"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/FreestandingValueSpace/Core/freestandingvaluesconst.pas"/>
+        <Filename Value="../../Source/FreestandingValueSpace/freestandingvaluesconst.pas"/>
         <UnitName Value="FreeStandingValuesConst"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldabstractlisthandle.pas"/>
+        <Filename Value="../../Source/Handles/boldabstractlisthandle.pas"/>
         <UnitName Value="BoldAbstractListHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldcursorhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldcursorhandle.pas"/>
         <UnitName Value="BoldCursorHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldexpressionhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldexpressionhandle.pas"/>
         <UnitName Value="BoldExpressionHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldfilteredhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldfilteredhandle.pas"/>
         <UnitName Value="BoldFilteredHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldhandle.pas"/>
         <UnitName Value="BoldHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldhandles.pas"/>
+        <Filename Value="../../Source/Handles/boldhandles.pas"/>
         <UnitName Value="BoldHandles"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldlisthandle.pas"/>
+        <Filename Value="../../Source/Handles/boldlisthandle.pas"/>
         <UnitName Value="BoldListHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldoclvariables.pas"/>
+        <Filename Value="../../Source/Handles/boldoclvariables.pas"/>
         <UnitName Value="BoldOclVariables"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldderivedhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldderivedhandle.pas"/>
         <UnitName Value="BoldDerivedHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldvariablehandle.pas"/>
+        <Filename Value="../../Source/Handles/boldvariablehandle.pas"/>
         <UnitName Value="BoldVariableHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldreferencehandle.pas"/>
+        <Filename Value="../../Source/Handles/boldreferencehandle.pas"/>
         <UnitName Value="BoldReferenceHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldplaceablesubscriber.pas"/>
+        <Filename Value="../../Source/Handles/boldplaceablesubscriber.pas"/>
         <UnitName Value="BoldPlaceableSubscriber"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldrootedhandles.pas"/>
+        <Filename Value="../../Source/Handles/boldrootedhandles.pas"/>
         <UnitName Value="BoldRootedHandles"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldsortedhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldsortedhandle.pas"/>
         <UnitName Value="BoldSortedHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/Core/boldsystemhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldsystemhandle.pas"/>
         <UnitName Value="BoldSystemHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Handles/UnLoader/boldunloaderhandle.pas"/>
+        <Filename Value="../../Source/Handles/boldunloaderhandle.pas"/>
         <UnitName Value="BoldUnloaderHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/Bld/boldbld.pas"/>
+        <Filename Value="../../Source/MoldModel/boldbld.pas"/>
         <UnitName Value="BoldBld"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/CodeGenerator/boldgen.pas"/>
+        <Filename Value="../../Source/MoldModel/boldgen.pas"/>
         <UnitName Value="BoldGen"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/CodeGenerator/boldgeneratortemplates.pas"/>
+        <Filename Value="../../Source/MoldModel/boldgeneratortemplates.pas"/>
         <UnitName Value="BoldGeneratorTemplates"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/CodeGenerator/boldgeneratortemplatesdelphi.pas"/>
+        <Filename Value="../../Source/MoldModel/boldgeneratortemplatesdelphi.pas"/>
         <UnitName Value="BoldGeneratorTemplatesDelphi"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/Core/boldmeta.pas"/>
+        <Filename Value="../../Source/MoldModel/boldmeta.pas"/>
         <UnitName Value="BoldMeta"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/Core/boldmetasupport.pas"/>
+        <Filename Value="../../Source/MoldModel/boldmetasupport.pas"/>
         <UnitName Value="BoldMetaSupport"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/Core/boldnameexpander.pas"/>
+        <Filename Value="../../Source/MoldModel/boldnameexpander.pas"/>
         <UnitName Value="BoldNameExpander"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/Handles/boldabstractmodel.pas"/>
+        <Filename Value="../../Source/MoldModel/boldabstractmodel.pas"/>
         <UnitName Value="BoldAbstractModel"/>
       </Item>
       <Item>
@@ -396,59 +396,59 @@
         <UnitName Value="BoldTypeNameHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/MoldModel/TypeNameDictionary/boldtypenamedictionary.pas"/>
+        <Filename Value="../../Source/MoldModel/boldtypenamedictionary.pas"/>
         <UnitName Value="BoldTypeNameDictionary"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldattributes.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldattributes.pas"/>
         <UnitName Value="BoldAttributes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldderivedvalueset.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldderivedvalueset.pas"/>
         <UnitName Value="BoldDerivedValueSet"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/bolddomainelement.pas"/>
+        <Filename Value="../../Source/ObjectSpace/bolddomainelement.pas"/>
         <UnitName Value="BoldDomainElement"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldelementlist.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldelementlist.pas"/>
         <UnitName Value="BoldElementList"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldlinks.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldlinks.pas"/>
         <UnitName Value="BoldLinks"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldmlattributes.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldmlattributes.pas"/>
         <UnitName Value="BoldMLAttributes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldobjectlistcontrollers.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldobjectlistcontrollers.pas"/>
         <UnitName Value="BoldObjectListControllers"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldobjectspacelists.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldobjectspacelists.pas"/>
         <UnitName Value="BoldObjectSpaceLists"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldoptimisticlockingsupport.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoptimisticlockingsupport.pas"/>
         <UnitName Value="BoldOptimisticLockingSupport"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldsystem.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldsystem.pas"/>
         <UnitName Value="BoldSystem"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldsystemoldvaluehandler.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldsystemoldvaluehandler.pas"/>
         <UnitName Value="BoldSystemOldValuehandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldsystempersistencehandler.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldsystempersistencehandler.pas"/>
         <UnitName Value="BoldSystemPersistenceHandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/BORepresentation/boldtypelist.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldtypelist.pas"/>
         <UnitName Value="BoldTypeList"/>
       </Item>
       <Item>
@@ -456,15 +456,15 @@
         <UnitName Value="BoldComponentValidator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Core/boldcoreconsts.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldcoreconsts.pas"/>
         <UnitName Value="BoldCoreConsts"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Core/boldelements.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldelements.pas"/>
         <UnitName Value="BoldElements"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Core/boldmetaelementlist.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldmetaelementlist.pas"/>
         <UnitName Value="BoldMetaElementList"/>
       </Item>
       <Item>
@@ -472,255 +472,255 @@
         <UnitName Value="BoldExternalObjectSpaceEventHandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Interfaces/boldundointerfaces.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldundointerfaces.pas"/>
         <UnitName Value="BoldUndoInterfaces"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldocl.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldocl.pas"/>
         <UnitName Value="BoldOcl"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclclasses.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclclasses.pas"/>
         <UnitName Value="BoldOclClasses"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclerror.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclerror.pas"/>
         <UnitName Value="BoldOclError"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclexpressioncheck.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclexpressioncheck.pas"/>
         <UnitName Value="BoldOclExpressionCheck"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclevaluator.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclevaluator.pas"/>
         <UnitName Value="BoldOclEvaluator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldocllightweightnodemaker.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldocllightweightnodemaker.pas"/>
         <UnitName Value="BoldOclLightWeightNodeMaker"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldocllightweightnodes.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldocllightweightnodes.pas"/>
         <UnitName Value="BoldOclLightWeightNodes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclrtdebug.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclrtdebug.pas"/>
         <UnitName Value="BoldOclRTDebug"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclsemantics.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclsemantics.pas"/>
         <UnitName Value="BoldOclSemantics"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldoclsymbolimplementations.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldoclsymbolimplementations.pas"/>
         <UnitName Value="BoldOclSymbolImplementations"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldored.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldored.pas"/>
         <UnitName Value="BoldORed"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldssexcept.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldssexcept.pas"/>
         <UnitName Value="BoldSSExcept"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldsslexu.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldsslexu.pas"/>
         <UnitName Value="BoldSSLexU"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Ocl/boldssyaccu.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldssyaccu.pas"/>
         <UnitName Value="BoldSSYaccU"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/PessimisticLocking/boldlockregions.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldlockregions.pas"/>
         <UnitName Value="BoldLockRegions"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/PessimisticLocking/boldregiondefinitionparser.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldregiondefinitionparser.pas"/>
         <UnitName Value="BoldRegionDefinitionParser"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/PessimisticLocking/boldregiondefinitions.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldregiondefinitions.pas"/>
         <UnitName Value="BoldRegionDefinitions"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/RTModel/boldgeneratedcodedictionary.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldgeneratedcodedictionary.pas"/>
         <UnitName Value="BoldGeneratedCodeDictionary"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/RTModel/boldmembertypedictionary.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldmembertypedictionary.pas"/>
         <UnitName Value="BoldMemberTypeDictionary"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/RTModel/boldsystemrt.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldsystemrt.pas"/>
         <UnitName Value="BoldSystemRT"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Undo/boldundohandler.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldundohandler.pas"/>
         <UnitName Value="BoldUndoHandler"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ObjectSpace/Unloader/boldunloader.pas"/>
+        <Filename Value="../../Source/ObjectSpace/boldunloader.pas"/>
         <UnitName Value="BoldUnloader"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldabstractobjectupgrader.pas"/>
+        <Filename Value="../../Source/PMapper/boldabstractobjectupgrader.pas"/>
         <UnitName Value="BoldAbstractObjectUpgrader"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldpmapper.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmapper.pas"/>
         <UnitName Value="BoldPMapper"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldpmapperlists.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmapperlists.pas"/>
         <UnitName Value="BoldPMapperLists"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldpmappers.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmappers.pas"/>
         <UnitName Value="BoldPMappers"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldpsdescriptions.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsdescriptions.pas"/>
         <UnitName Value="BoldPSDescriptions"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Core/boldpsparams.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsparams.pas"/>
         <UnitName Value="BoldPSParams"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/DBEvolutor/bolddbevolutor.pas"/>
+        <Filename Value="../../Source/PMapper/bolddbevolutor.pas"/>
         <UnitName Value="BoldDbEvolutor"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/DBEvolutor/bolddbevolutorscript.pas"/>
+        <Filename Value="../../Source/PMapper/bolddbevolutorscript.pas"/>
         <UnitName Value="BoldDbEvolutorScript"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldmappinginfo.pas"/>
+        <Filename Value="../../Source/PMapper/boldmappinginfo.pas"/>
         <UnitName Value="BoldMappingInfo"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldpmappersattributedefault.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmappersattributedefault.pas"/>
         <UnitName Value="BoldPMappersAttributeDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldpmappersdefault.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmappersdefault.pas"/>
         <UnitName Value="BoldPMappersDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldpmapperslinkdefault.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmapperslinkdefault.pas"/>
         <UnitName Value="BoldPMappersLinkDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldpsdescriptionsdefault.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsdescriptionsdefault.pas"/>
         <UnitName Value="BoldPSDescriptionsDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Default/boldpsparamsdefault.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsparamsdefault.pas"/>
         <UnitName Value="BoldPSParamsDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldpmapperssql.pas"/>
+        <Filename Value="../../Source/PMapper/boldpmapperssql.pas"/>
         <UnitName Value="BoldPMappersSQL"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldpsdescriptionssql.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsdescriptionssql.pas"/>
         <UnitName Value="BoldPSDescriptionsSQL"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldpsparamssql.pas"/>
+        <Filename Value="../../Source/PMapper/boldpsparamssql.pas"/>
         <UnitName Value="BoldPSParamsSQL"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqldatabaseconfig.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqldatabaseconfig.pas"/>
         <UnitName Value="BoldSQLDatabaseConfig"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlmappinginfo.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlmappinginfo.pas"/>
         <UnitName Value="BoldSQLMappingInfo"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlnodemaker.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlnodemaker.pas"/>
         <UnitName Value="BoldSqlNodeMaker"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlnodes.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlnodes.pas"/>
         <UnitName Value="BoldSqlNodes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlnodesresolver.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlnodesresolver.pas"/>
         <UnitName Value="BoldSqlNodesResolver"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlquery.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlquery.pas"/>
         <UnitName Value="BoldSQLQuery"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlquerygenerator.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlquerygenerator.pas"/>
         <UnitName Value="BoldSqlQueryGenerator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/SQL/boldsqlsymbols.pas"/>
+        <Filename Value="../../Source/PMapper/boldsqlsymbols.pas"/>
         <UnitName Value="BoldSqlSymbols"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Validator/bolddbdatavalidator.pas"/>
+        <Filename Value="../../Source/PMapper/bolddbdatavalidator.pas"/>
         <UnitName Value="BoldDbDataValidator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/PMapper/Validator/bolddbvalidator.pas"/>
+        <Filename Value="../../Source/PMapper/bolddbvalidator.pas"/>
         <UnitName Value="BoldDbValidator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldabstractsnooper.pas"/>
+        <Filename Value="../../Source/Persistence/boldabstractsnooper.pas"/>
         <UnitName Value="BoldAbstractSnooper"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldpersistencecontroller.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencecontroller.pas"/>
         <UnitName Value="BoldPersistenceController"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldpersistencehandle.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencehandle.pas"/>
         <UnitName Value="BoldPersistenceHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldpersistencehandlepassthrough.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencehandlepassthrough.pas"/>
         <UnitName Value="BoldPersistenceHandlePassthrough"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldpersistencenotifier.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencenotifier.pas"/>
         <UnitName Value="BoldPersistenceNotifier"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Core/boldupdateprecondition.pas"/>
+        <Filename Value="../../Source/Persistence/boldupdateprecondition.pas"/>
         <UnitName Value="BoldUpdatePrecondition"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/boldabstractdatabaseadapter.pas"/>
+        <Filename Value="../../Source/Persistence/boldabstractdatabaseadapter.pas"/>
         <UnitName Value="BoldAbstractDatabaseAdapter"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/boldabstractpersistencehandledb.pas"/>
+        <Filename Value="../../Source/Persistence/boldabstractpersistencehandledb.pas"/>
         <UnitName Value="BoldAbstractPersistenceHandleDB"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/bolddbcopy.pas"/>
+        <Filename Value="../../Source/Persistence/bolddbcopy.pas"/>
         <UnitName Value="BoldDbCopy"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/bolddbinterfaces.pas"/>
+        <Filename Value="../../Source/Persistence/bolddbinterfaces.pas"/>
         <UnitName Value="BoldDBInterfaces"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/boldpersistencecontrollerdefault.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencecontrollerdefault.pas"/>
         <UnitName Value="BoldPersistenceControllerDefault"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/DB/boldpersistencehandledb.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencehandledb.pas"/>
         <UnitName Value="BoldPersistenceHandleDB"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/File/boldpersistencehandlefilexml.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencehandlefilexml.pas"/>
         <UnitName Value="BoldPersistenceHandleFileXML"/>
       </Item>
       <Item>
@@ -728,87 +728,87 @@
         <UnitName Value="BoldPersistenceHandleFile"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/ObjectUpgrading/boldabstractobjectupgraderhandle.pas"/>
+        <Filename Value="../../Source/Persistence/boldabstractobjectupgraderhandle.pas"/>
         <UnitName Value="BoldAbstractObjectUpgraderHandle"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/Persistence/Propagation/boldpersistencecontrollerpassthrough.pas"/>
+        <Filename Value="../../Source/Persistence/boldpersistencecontrollerpassthrough.pas"/>
         <UnitName Value="BoldPersistenceControllerPassthrough"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlabstractmodelvalidator.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlabstractmodelvalidator.pas"/>
         <UnitName Value="BoldUMLAbstractModelValidator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlattributes.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlattributes.pas"/>
         <UnitName Value="BoldUMLAttributes"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlmodel.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodel.pas"/>
         <UnitName Value="BoldUMLModel"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlmodelconverter.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodelconverter.pas"/>
         <UnitName Value="BoldUMLModelConverter"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlmodeldatamodule.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodeldatamodule.pas"/>
         <UnitName Value="BoldUMLModelDataModule"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlmodelsupport.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodelsupport.pas"/>
         <UnitName Value="BoldUMLModelSupport"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlmodelvalidator.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodelvalidator.pas"/>
         <UnitName Value="BoldUMLModelValidator"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Core/boldumlutils.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlutils.pas"/>
         <UnitName Value="BoldUMLUtils"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Handles/boldmodel.pas"/>
+        <Filename Value="../../Source/UMLModel/boldmodel.pas"/>
         <UnitName Value="BoldModel"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/UMLModel/Handles/boldumlmodelstreamer.pas"/>
+        <Filename Value="../../Source/UMLModel/boldumlmodelstreamer.pas"/>
         <UnitName Value="BoldUMLModelStreamer"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Condition/boldcondition.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldcondition.pas"/>
         <UnitName Value="BoldCondition"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/ExternalEvents/boldobjectspaceexternalevents.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldobjectspaceexternalevents.pas"/>
         <UnitName Value="BoldObjectSpaceExternalEvents"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Id/bolddefaultid.pas"/>
+        <Filename Value="../../Source/ValueSpace/bolddefaultid.pas"/>
         <UnitName Value="BoldDefaultId"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Id/boldglobalid.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldglobalid.pas"/>
         <UnitName Value="BoldGlobalId"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Id/boldid.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldid.pas"/>
         <UnitName Value="BoldId"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Interfaces/boldvalueinterfaces.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldvalueinterfaces.pas"/>
         <UnitName Value="BoldValueInterfaces"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/Interfaces/boldvaluespaceinterfaces.pas"/>
+        <Filename Value="../../Source/ValueSpace/boldvaluespaceinterfaces.pas"/>
         <UnitName Value="BoldValueSpaceInterfaces"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/XMLStreaming/bolddefaultstreamnames.pas"/>
+        <Filename Value="../../Source/ValueSpace/bolddefaultstreamnames.pas"/>
         <UnitName Value="BoldDefaultStreamNames"/>
       </Item>
       <Item>
-        <Filename Value="../../Source/ValueSpace/XMLStreaming/bolddefaultxmlstreaming.pas"/>
+        <Filename Value="../../Source/ValueSpace/bolddefaultxmlstreaming.pas"/>
         <UnitName Value="BoldDefaultXMLStreaming"/>
       </Item>
     </Files>

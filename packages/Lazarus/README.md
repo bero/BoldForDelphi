@@ -21,7 +21,7 @@ from the LCL's idle handling, Bold's timers are the LCL's `TTimer` (#136), and
 a service needs only `Bold`; it calls `BoldEffectiveEnvironment.ProcessMessages`
 in a loop on its main thread, which fires Bold's timers there. It also holds
 Bold's OCL editor as an LCL dialog (`BoldOclExpressionDialogLCL`,
-`Source/ObjectSpace/UtilsGUI/LCL`): `BoldEditOclExpressionLCL` opens it on
+`Source/ObjectSpace/LCL`): `BoldEditOclExpressionLCL` opens it on
 an expression from an application, as `BoldEditOclExpressionFMX` does in an
 FMX one, and the design package opens the same dialog from the Object
 Inspector.
@@ -84,7 +84,7 @@ for the system) and the operations, with the filter and the Derived,
 Persistent and Transient boxes; a double click or Enter adds the line. At the
 left are the OCL variables. The checking, the messages and the lists are one
 unit that Delphi's form uses too, `BoldOclExpressionCheck`
-(`Source/ObjectSpace/Ocl`, in `Bold.lpk`; #124), so the two editors show the
+(`Source/ObjectSpace`, in `Bold.lpk`; #124), so the two editors show the
 same. The dialog keeps what the user has done in that unit's
 `TBoldOclEditorState`, as Delphi's FMX dialog `BoldOclExpressionDialogFMX`
 does, so the LCL and the FMX dialog share the filter, the options and the

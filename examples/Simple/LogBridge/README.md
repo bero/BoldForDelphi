@@ -151,7 +151,7 @@ reference counted.
 
 ## See also
 
-- [`boldloginterfaces.pas`](../../../Source/Common/Logging/boldloginterfaces.pas)
+- [`boldloginterfaces.pas`](../../../Source/Common/boldloginterfaces.pas)
   (unit `BoldLogInterfaces`): `IBoldLogSink`, `BoldLogManager`, `BoldLog`
-- [`boldlogsinks.pas`](../../../Source/Common/Logging/boldlogsinks.pas)
+- [`boldlogsinks.pas`](../../../Source/Common/boldlogsinks.pas)
   (unit `BoldLogSinks`): the file, console, debug and memory sinks

@@ -127,7 +127,7 @@ implementation
 
 { The icons of the lists, PNG files as RCDATA: the resource of the Lazarus
   dialog, which shows the same icons }
-{$R '..\..\..\Common\IDELazarus\boldoclexpressionpropedit.res'}
+{$R '..\..\Common\IDELazarus\boldoclexpressionpropedit.res'}
 
 uses
   System.SysUtils,

@@ -124,7 +124,7 @@ implementation
 
 { The icons of the lists, PNG files as RCDATA; the FMX dialog links the same
   file. images/make_res.sh in that folder makes it. }
-{$R ../../../Common/IDELazarus/boldoclexpressionpropedit.res}
+{$R ../../Common/IDELazarus/boldoclexpressionpropedit.res}
 
 uses
   SysUtils,
