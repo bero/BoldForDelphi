@@ -71,6 +71,7 @@ type
     constructor Create(Owner: TComponent); override;
     destructor Destroy; override;
     class procedure EvolveDB(PersistenceHandle: TBoldAbstractPersistenceHandleDB; GenerateGenericScript: Boolean);
+    procedure SaveScripts(const FileName: string);
     property SQLScript: TStrings read GetSQLScript;
     property MappingInfoScript: TStrings read GetMappingInfoScript;
     property Warnings: TStrings read GetWarnings;
@@ -96,22 +97,28 @@ uses
 { TfrmBoldDbEvolutor }
 
 procedure TfrmBoldDbEvolutor.btnSaveScriptClick(Sender: TObject);
-var
-  sl: TStringList;
 begin
   SaveDialog1.FileName := AsIsoDateTime(now);
   if SaveDialog1.Execute then
-  begin
-    sl := TStringList.Create;
-    try
-      sl.Add('-- Mapping Info Script');
-      sl.AddStrings(MappingInfoScript);
-      sl.Add('-- SQL Script');
-      sl.AddStrings(SQLScript);
-      SQLScript.SaveToFile(SaveDialog1.FileName);
-    finally
-      sl.free;
-    end;
+    SaveScripts(SaveDialog1.FileName);
+end;
+
+// In the order of TBoldDataBaseEvolutor.ExecuteScript: the tables first, then
+// what Bold stores about them.
+procedure TfrmBoldDbEvolutor.SaveScripts(const FileName: string);
+var
+  sl: TStringList;
+begin
+  sl := TStringList.Create;
+  try
+    sl.Add('-- SQL Script');
+    sl.AddStrings(SQLScript);
+    sl.Add('-- Mapping Info Script');
+    sl.Add('-- Run this part only if everything above succeeded: it tells Bold that the changes are made.');
+    sl.AddStrings(MappingInfoScript);
+    sl.SaveToFile(FileName);
+  finally
+    sl.Free;
   end;
 end;
 

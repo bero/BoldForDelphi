@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Save scripts in the Db Evolution window** saved only the SQL script and left
+  out the mapping info script without a message. It now saves both, in the order
+  to run them: the SQL script first (#201).
+- **The mapping info script could not be run by hand** on SQL Server, PostgreSQL,
+  MySQL and MariaDB: an `INSERT` with many rows had a `;` after each row. The
+  button Execute was not affected (#201).
+
 ## [27.1.0] - 2027-01-01
 
 The first release since 26.9.0. Version 26.9.1 was prepared but never released;

@@ -38,6 +38,9 @@ type
     procedure TestCreateTablesRefusesADatabaseWithTables;
     [Test]
     [Category('DB')]
+    procedure TestMappingScriptCanBeRunByHand;
+    [Test]
+    [Category('DB')]
     procedure TestIndexDescriptionListsCompositeColumnsInIndexOrder;
     [Test]
     [Category('DB')]
@@ -90,6 +93,11 @@ end;
 procedure TTestBoldDbEvolutorUniDAC.TestCreateTablesRefusesADatabaseWithTables;
 begin
   FScenarios.CreateTablesRefusesADatabaseWithTables;
+end;
+
+procedure TTestBoldDbEvolutorUniDAC.TestMappingScriptCanBeRunByHand;
+begin
+  FScenarios.MappingScriptCanBeRunByHand;
 end;
 
 procedure TTestBoldDbEvolutorUniDAC.TestIndexDescriptionListsCompositeColumnsInIndexOrder;

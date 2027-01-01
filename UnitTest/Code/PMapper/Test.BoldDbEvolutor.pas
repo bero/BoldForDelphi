@@ -62,7 +62,12 @@ type
     procedure TestEvolveDBLeavesNoWindowWithoutTables;
     [Category('DB')]
     procedure TestEvolveDBLeavesNoWindowWithoutChanges;
+    procedure TestSaveScriptsSavesBothInTheOrderToRunThem;
     {$IFEND}
+    {$IFNDEF FPC}
+    [Category('DB')]
+    {$ENDIF}
+    procedure TestMappingScriptCanBeRunByHand;
     {$IFNDEF FPC}
     [Category('DB')]
     {$ENDIF}
@@ -90,6 +95,7 @@ uses
   {$ENDIF}
   {$IF defined(MSWINDOWS) and not defined(FPC)}
   Vcl.Forms,
+  System.IOUtils,
   BoldEnvironment,
   BoldAbstractPersistenceHandleDB,
   BoldDbEvolutorForm,
@@ -190,6 +196,29 @@ begin
   Assert.AreEqual('INFORM No update needed!;', EvolveDB(False));
   Assert.AreEqual(0, EvolutorWindows, 'Evolutor windows left');
 end;
+
+procedure TTestBoldDbEvolutor.TestSaveScriptsSavesBothInTheOrderToRunThem;
+var
+  Form: TfrmBoldDbEvolutor;
+  FileName: string;
+begin
+  FileName := TPath.GetTempFileName;
+  try
+    Form := TfrmBoldDbEvolutor.Create(nil);
+    try
+      Form.SQLScript.Add('ALTER TABLE A;');
+      Form.MappingInfoScript.Add('DELETE FROM B;');
+      Form.SaveScripts(FileName);
+    finally
+      Form.Free;
+    end;
+    Assert.AreEqual('-- SQL Script|ALTER TABLE A;|-- Mapping Info Script|' +
+      '-- Run this part only if everything above succeeded: it tells Bold that the changes are made.|DELETE FROM B;',
+      string.Join('|', TFile.ReadAllLines(FileName)));
+  finally
+    TFile.Delete(FileName);
+  end;
+end;
 {$IFEND}
 
 procedure TTestBoldDbEvolutor.SetUp;
@@ -251,6 +280,11 @@ end;
 procedure TTestBoldDbEvolutor.TestCreateTablesRefusesADatabaseWithTables;
 begin
   FScenarios.CreateTablesRefusesADatabaseWithTables;
+end;
+
+procedure TTestBoldDbEvolutor.TestMappingScriptCanBeRunByHand;
+begin
+  FScenarios.MappingScriptCanBeRunByHand;
 end;
 
 procedure TTestBoldDbEvolutor.TestIndexDescriptionListsCompositeColumnsInIndexOrder;

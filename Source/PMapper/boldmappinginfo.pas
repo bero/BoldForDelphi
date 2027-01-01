@@ -229,11 +229,10 @@ begin
     row := 0;
     for i := 0 to fAllInstancesMapping.Count - 1 do
     begin
-      sl.Add(format('(''%s'', ''%s'', %d)%s', [ // do not localize
+      sl.Add(format('(''%s'', ''%s'', %d)', [ // do not localize
           AllInstancesMappingInfo[i].ClassExpressionName,
           AllInstancesMappingInfo[i].TableName,
-          Bool2Int[AllInstancesMappingInfo[i].classIdrequired],
-          Terminator]));
+          Bool2Int[AllInstancesMappingInfo[i].classIdrequired]]));
       if row = 0 then
         sl[sl.count-1] := vInsertSql + sl[sl.count-1]
       else
@@ -241,7 +240,7 @@ begin
       inc(row);
       if (row = limit) or (i = fAllInstancesMapping.Count - 1) then
       begin
-        Script.Add(sl.Text);
+        Script.Add(TrimRight(sl.Text) + Terminator); // one statement, however many rows
         sl.clear;
         if Separator <> '' then
           Script.Add(Separator);
@@ -269,19 +268,19 @@ begin
     begin
       sl.Add(Format(
 {$IFDEF IndexColumn}
-          '(''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d)%s', [ // do not localize
+          '(''%s'', ''%s'', ''%s'', ''%s'', ''%s'', %d)', [ // do not localize
 {$ELSE}
-          '(''%s'', ''%s'', ''%s'', ''%s'', ''%s'')%s', [ // do not localize
+          '(''%s'', ''%s'', ''%s'', ''%s'', ''%s'')', [ // do not localize
 {$ENDIF}          
           MemberMappingInfo[i].ClassExpressionName,
           MemberMappingInfo[i].MemberName,
           MemberMappingInfo[i].TableName,
           MemberMappingInfo[i].Columns,
-          MemberMappingInfo[i].MapperName,
+          MemberMappingInfo[i].MapperName
 {$IFDEF IndexColumn}
-          Integer(MemberMappingInfo[i].ColumnIndex),
+          ,Integer(MemberMappingInfo[i].ColumnIndex)
 {$ENDIF}
-          terminator]));
+          ]));
       if row = 0 then
         sl[sl.count-1] := vInsertSql + sl[sl.count-1]
       else
@@ -289,7 +288,7 @@ begin
       inc(row);
       if (row = limit) or (i = fMemberMapping.Count - 1) then
       begin
-        Script.Add(sl.Text);
+        Script.Add(TrimRight(sl.Text) + Terminator); // one statement, however many rows
         sl.clear;        
         if Separator <> '' then
           Script.Add(Separator);
@@ -305,10 +304,9 @@ begin
           ]);
     for i := 0 to fObjectStorageMapping.Count - 1 do
     begin
-      sl.Add(format('(''%s'', ''%s'')%s', [ // do not localize
+      sl.Add(format('(''%s'', ''%s'')', [ // do not localize
           ObjectStorageMappingInfo[i].ClassExpressionName,
-          ObjectStorageMappingInfo[i].TableName,
-          Terminator]));
+          ObjectStorageMappingInfo[i].TableName]));
       if row = 0 then
         sl[sl.count-1] := vInsertSql + sl[sl.count-1]
       else
@@ -316,7 +314,7 @@ begin
       inc(row);        
       if (row = limit) or (i = fObjectStorageMapping.Count - 1) then
       begin
-        Script.Add(sl.Text);
+        Script.Add(TrimRight(sl.Text) + Terminator); // one statement, however many rows
         sl.clear;        
         if Separator <> '' then
           Script.Add(Separator);
@@ -331,10 +329,9 @@ begin
           ExpandColumn(CLASSNAMECOLUMN_NAME)]);
     for i := 0 to fDbTypeMapping.Count - 1 do
     begin
-      sl.Add(format('(%d, ''%s'')%s', [ // do not localize
+      sl.Add(format('(%d, ''%s'')', [ // do not localize
           DbTypeMapping[i].DbType,
-          DbTypeMapping[i].ClassExpressionName,
-          Terminator]));
+          DbTypeMapping[i].ClassExpressionName]));
       if row = 0 then
         sl[sl.count-1] := vInsertSql + sl[sl.count-1]
       else
@@ -342,7 +339,7 @@ begin
       inc(row);        
       if (row = limit) or (i = fDbTypeMapping.Count - 1) then
       begin
-        Script.Add(sl.Text);
+        Script.Add(TrimRight(sl.Text) + Terminator); // one statement, however many rows
         sl.clear;        
         if Separator <> '' then
           Script.Add(Separator);

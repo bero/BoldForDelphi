@@ -41,6 +41,7 @@ type
     procedure DropModelTables;
     function MissingModelTables: Integer;
     function ModelTableCount: Integer;
+    procedure MappingScriptCanBeRunByHand;
     procedure IndexDescriptionListsCompositeColumnsInIndexOrder;
     procedure IndexDescriptionsFlagThePrimaryKeyUnderItsModelName;
     procedure IndexDescriptionsListAnIndexedPrimaryKeyOnce;
@@ -265,6 +266,62 @@ begin
     DbScript.Free;
     Evolutor.Free;
   end;
+end;
+
+// The user can run the scripts of the Db Evolution window by hand. With a row
+// limit above 1, one INSERT holds many rows, and only its end is terminated.
+procedure TBoldDbEvolutorScenarios.MappingScriptCanBeRunByHand;
+var
+  Evolutor: TBoldDataBaseEvolutor;
+  PersistenceHandle: TBoldAbstractPersistenceHandleDB;
+  Config: TBoldSQLDataBaseConfig;
+  DbScript, MappingScript: TStringList;
+  Line, Statement, Terminator: string;
+  OldLimit, Inserts: Integer;
+begin
+  FSystemHandle.System.Discard;
+  FSystemHandle.Active := False;
+  PersistenceHandle := FSystemHandle.PersistenceHandle as TBoldAbstractPersistenceHandleDB;
+  Config := PersistenceHandle.SQLDataBaseConfig;
+  OldLimit := Config.MultiRowInsertLimit;
+  Terminator := Config.SqlScriptTerminator;
+
+  DbScript := nil;
+  MappingScript := nil;
+  Evolutor := TBoldDataBaseEvolutor.Create(PersistenceHandle);
+  try
+    DbScript := TStringList.Create;
+    MappingScript := TStringList.Create;
+    Config.MultiRowInsertLimit := 1000;
+    Evolutor.CalculateScript;
+    Evolutor.GenerateScript(DbScript, MappingScript);
+
+    Inserts := 0;
+    Database.Open;
+    for Line in MappingScript do
+    begin
+      Statement := Trim(Line);
+      if (Statement = '') or (Statement = Config.SqlScriptSeparator) then
+        Continue;
+      Assert.IsTrue(EndsStr(Terminator, Statement), 'Not terminated: ' + Statement);
+      SetLength(Statement, Length(Statement) - Length(Terminator));
+      Assert.AreEqual(0, Pos(Terminator, Statement), 'Terminated before its end: ' + Statement);
+      if StartsText('INSERT', Statement) then
+      begin
+        Inc(Inserts);
+        ExecSQL(Statement);
+      end
+      else if StartsText('DELETE', Statement) then
+        ExecSQL(Statement);
+    end;
+    Assert.AreEqual(4, Inserts, 'One INSERT for each of the mapping tables');
+  finally
+    Config.MultiRowInsertLimit := OldLimit;
+    MappingScript.Free;
+    DbScript.Free;
+    Evolutor.Free;
+  end;
+  Assert.AreEqual('', EvolveError, 'The mapping that the script wrote can be read');
 end;
 
 procedure TBoldDbEvolutorScenarios.IndexDescriptionListsCompositeColumnsInIndexOrder;
