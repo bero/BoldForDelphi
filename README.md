@@ -277,10 +277,10 @@ identity: TMS Smart Setup and DPM install from it. Each release is described in 
   [AttracsBold](https://github.com/Embarcadero/BoldForDelphi/tree/AttracsBold) branch at Embarcadero. Those 103
   commits from 2021 are part of this repository's history: the merge of the Attracs branch into the open source
   (672 files), the FireDAC and UniDAC adapters, creating, dropping and checking for databases from Bold, the Bold
-  actions (create, evolve and validate the database, discard changes, the form saver's OK, Apply and Cancel), the
-  constraint validator, a subscribable undo handler, JSON messages for the object space synchronization, one design
-  package with everything, and the 64-bit platform flag on every component. The merges of 2024 brought in later
-  work from the Attracs repository.
+  actions (create, evolve and validate the database, discard changes, autosubscription of codederived Boldmembers,
+  the form saver's OK, Apply and Cancel), the constraint validator, a subscribable undo handler, JSON messages for
+  the object space synchronization, one design package with everything, and the 64-bit platform flag on every component.
+  The merges of 2024 brought in later work from the Attracs repository.
 - **Stefan Westner**'s version of Bold was merged with the Attracs branch in 2024.
 
 ## License
