@@ -33,7 +33,7 @@ Never zero-pad the month (Boss/semver rejects leading zeros).
       280/290/370 since LIBSUFFIX AUTO (NOT 28/29.3/30)
 - [ ] `version.txt` in the repo root -> `bero.boldfordelphi: <Y.M.b>` (TMS Smart Setup shows it as the
       product version; the installable versions themselves are the git tags)
-- [ ] `packaging/tmsbuild.yaml` unchanged? If it changed, mirror it to the registry folder
+- [ ] `tmsbuild.yaml` in the repo root unchanged? If it changed, mirror it to the registry folder
       `bero.boldfordelphi/` in tmssoftware/smartsetup-registry via pull request
 - [ ] DPM: from the repo root `dpm pack packaging\BoldForDelphi.dspec.yaml -basepath=. -o=<folder>`
       gives three `.dpkg` (delphi11.0 Win32; delphi12.0 and delphi13.0 Win32+Win64 - the platform
