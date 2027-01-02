@@ -24,6 +24,10 @@ type
     procedure BatchedMixedUpdateRoundTrips;
     procedure BatchReleasesQueryWithParamCheckRestored;
     procedure FailedBatchLeavesSystemUsable;
+    procedure StringKeepsUnicode;
+    procedure LongStringKeepsUnicode;
+    procedure UnicodeParameterFindsObject;
+    procedure CopiedFieldAfterNewText;
   end;
 
 implementation
@@ -66,6 +70,26 @@ end;
 procedure TTestPersistenceScenariosZeos.FailedBatchLeavesSystemUsable;
 begin
   FScenarios.FailedBatchLeavesSystemUsable;
+end;
+
+procedure TTestPersistenceScenariosZeos.StringKeepsUnicode;
+begin
+  FScenarios.StringKeepsUnicode;
+end;
+
+procedure TTestPersistenceScenariosZeos.LongStringKeepsUnicode;
+begin
+  FScenarios.LongStringKeepsUnicode;
+end;
+
+procedure TTestPersistenceScenariosZeos.UnicodeParameterFindsObject;
+begin
+  FScenarios.UnicodeParameterFindsObject;
+end;
+
+procedure TTestPersistenceScenariosZeos.CopiedFieldAfterNewText;
+begin
+  FScenarios.CopiedFieldAfterNewText;
 end;
 
 initialization

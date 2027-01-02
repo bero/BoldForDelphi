@@ -193,6 +193,8 @@ begin
       AConnection.SpecificOptions.Values['Direct'] := 'True';
       AConnection.SpecificOptions.Values['EnableSharedCache'] := 'True';
       AConnection.SpecificOptions.Values['ForceCreateDatabase'] := 'True';
+      // Strings travel as Unicode, not through the ANSI code page
+      AConnection.SpecificOptions.Values['UseUnicode'] := 'True';
       AAdapter.DatabaseEngine := dbeGenericANSISQL92;
       with AAdapter.SQLDatabaseConfig do
       begin

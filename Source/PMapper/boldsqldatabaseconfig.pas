@@ -221,6 +221,9 @@ type
     function GetTableExistsQuery(const TableName: string): string;
 
     function IsSQLServerEngine: Boolean;
+    // Whether an adapter sends a String as a Unicode parameter. Not to the VARCHAR columns of SQL Server:
+    // they cannot store it, and with an SQL_ collation the comparison would not use their index
+    function SendStringsAsUnicode: Boolean;
 
     property EffectiveSQLForNotNull: string read GetEffectiveSQLForNotNull;
     property OnChange: TNotifyEvent read fOnChange write fOnChange;
@@ -1539,6 +1542,12 @@ end;
 function TBoldSQLDataBaseConfig.IsSQLServerEngine: Boolean;
 begin
   Result := Engine = dbeSQLServer;
+end;
+
+function TBoldSQLDataBaseConfig.SendStringsAsUnicode: Boolean;
+begin
+  Result := TreatStringFieldAsUnicode and
+    (not IsSQLServerEngine or SameText(Copy(Trim(ColumnTypeForString), 1, 1), 'N')); // NVARCHAR, NCHAR
 end;
 
 procedure TBoldSQLDataBaseConfig.SetColumnTypeForCurrency(const Value: string);

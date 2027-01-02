@@ -79,6 +79,24 @@ BoldSystemHandle1.PersistenceHandle := BoldPersistenceHandleDB1;
 `dbeGenericANSISQL92` is declared in the unit `BoldSQLDatabaseConfig`. On a form or data module the same properties
 are set in the Object Inspector. `examples/Compound/Invoicing/Data/dmInvoicing.pas` is a complete data module.
 
+#### Characters outside the Windows code page
+
+With `SQLDatabaseConfig.TreatStringFieldAsUnicode` on, which is the default, Bold sends strings to FireDAC as Unicode.
+On SQLite it also reads them as Unicode, in its own queries only: your queries on the same connection
+read as before. To read such characters there, set `StringFormat=Unicode` on the connection; a `TStringField` on a `VARCHAR`
+column must then be a `TWideStringField`.
+
+**SQL Server:** Bold's default column for a string is `VARCHAR`, which normally cannot store such characters. Set
+`ColumnTypeForString` to `NVARCHAR(%d)` (and `ColumnTypeForText` to `NVARCHAR(MAX)`), set
+`UnicodeStringPrefix` to `N` so that a text written in an OCL expression is found too, and change the columns of an
+existing database to match. Bold sends Unicode only then, because a Unicode value compared with a `VARCHAR` column can
+make SQL Server read the whole index. This needs `Engine` to be `dbeSQLServer`: with another engine chosen, Unicode is sent
+whatever the column type is.
+
+**Oracle:** FireDAC sends a Unicode parameter as national character (`NVARCHAR2`), and a condition on an indexed `VARCHAR2`
+column may then not use the index. Use `NVARCHAR2` columns, or turn `TreatStringFieldAsUnicode` off if you do not need
+such characters. Bold's tests do not run on Oracle.
+
 ### Free Pascal with Zeos
 
 The Zeos adapter is used in the same way, with a `TZConnection`:

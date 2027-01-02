@@ -15,6 +15,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The mapping info script could not be run by hand** on SQL Server, PostgreSQL,
   MySQL and MariaDB: an `INSERT` with many rows had a `;` after each row. The
   button Execute was not affected (#201).
+- **FireDAC: `String` attributes lost characters outside the Windows code page**,
+  such as Chinese or Cyrillic ones in Western Europe: they were saved as `?`. They
+  are now sent as Unicode when `SQLDatabaseConfig.TreatStringFieldAsUnicode` is on,
+  which is the default. Texts above 4000 characters can be saved too. On SQL Server
+  this needs Unicode columns, see below (#203).
+
+### Changed
+- **FireDAC with SQL Server:** when the columns are NVARCHAR, set
+  `ColumnTypeForString` of `SQLDatabaseConfig` to `NVARCHAR(%d)` and
+  `UnicodeStringPrefix` to `N`. With the default, `VARCHAR(%d)`, strings are sent
+  as before (#203).
+- **FireDAC with Oracle:** strings are now sent as national characters, which may
+  keep an index on a VARCHAR2 column from being used. See "Characters outside the
+  Windows code page" in `docs/concepts/persistence.md` (#203).
 
 ## [27.1.0] - 2027-01-01
 

@@ -74,6 +74,9 @@ type
     function GetFDParam: TFireDacParam;
     procedure AssignFieldValue(const source: IBoldField);
     procedure Assign(const source: IBoldParameter);
+    procedure SetUnicodeString(const Value: string);
+    procedure UnprepareQuery;
+    procedure ChangeDataType(Value: TFieldType);
     property FDParam: TFireDacParam read GetFDParam;
   public
     constructor Create(FireDACParameter: TFireDacParam; DatasetWrapper: TBoldAbstractQueryWrapper);
@@ -85,6 +88,8 @@ type
     fQuery: TFDQuery;
     fReadTransactionStarted: Boolean;
     fUseReadTransactions: boolean;
+    fReadsUnicode: Boolean;
+    procedure EnsureReadsUnicode;
     function GetQuery: TFDQuery;
     procedure AssignParams(Sourceparams: TParams);
     function GetParamCount: Integer;
@@ -503,6 +508,7 @@ begin
         ownership so Close commits it; clearing the flag here orphans the
         transaction on the shared connection. }
       Query.UpdateOptions.ReadOnly := true;
+      EnsureReadsUnicode;
       inherited;
     except
       on E: Exception do
@@ -525,8 +531,40 @@ begin
   Result := TBoldFireDACParameter.Create(lFDParam, Self)
 end;
 
+// FireDAC reads the VARCHAR and CLOB columns of SQLite through the ANSI code
+// page. StringFormat=Unicode on the connection would cure that too, but then a
+// TStringField in the application's own queries no longer opens.
+procedure TBoldFireDACQuery.EnsureReadsUnicode;
+var
+  Connection: TFDConnection;
+
+  // FireDAC applies a rule without a name mask to parameters too, backwards: they would become ANSI
+  procedure AddReadRule(Source, Target: TFDDataType);
+  var
+    Rule: TFDMapRule;
+  begin
+    Rule := Query.FormatOptions.MapRules.Add;
+    Rule.SourceDataType := Source;
+    Rule.TargetDataType := Target;
+    Rule.NameMask := '%';
+  end;
+
+begin
+  Connection := (DatabaseWrapper as TBoldFireDACConnection).FDConnection;
+  if fReadsUnicode or (Connection.RDBMSKind <> TFDRDBMSKinds.SQLite) or
+    not DatabaseWrapper.SQLDataBaseConfig.SendStringsAsUnicode then
+    Exit;
+  Query.FormatOptions.OwnMapRules := True;
+  // Own rules hide the connection's, so those of the application come along, first
+  Query.FormatOptions.MapRules.Assign(Connection.FormatOptions.MapRules);
+  AddReadRule(dtAnsiString, dtWideString);
+  AddReadRule(dtMemo, dtWideMemo);
+  fReadsUnicode := True;
+end;
+
 procedure TBoldFireDACQuery.Prepare;
 begin
+  EnsureReadsUnicode;
   Query.Prepare;
 end;
 
@@ -1266,6 +1304,7 @@ end;
 
 procedure TBoldFireDACParameter.SetAsAnsiString(const Value: TBoldAnsiString);
 begin
+  ChangeDataType(ftString);
   FDParam.AsAnsiString := Value;
 end;
 
@@ -1337,12 +1376,59 @@ end;
 
 procedure TBoldFireDACParameter.SetAsString(const Value: string);
 begin
-  if Value = '' then
-  begin
-    FDParam.AsString := DatasetWrapper.DatabaseWrapper.SQLDataBaseConfig.EmptyStringMarker;
-  end else
-  begin
+  if DatasetWrapper.DatabaseWrapper.SQLDataBaseConfig.SendStringsAsUnicode then
+    SetUnicodeString(Value)
+  else if Value = '' then
+    FDParam.AsString := DatasetWrapper.DatabaseWrapper.SQLDataBaseConfig.EmptyStringMarker
+  else
     FDParam.AsString := Value;
+end;
+
+// FireDAC refuses a new type in a query that is prepared, as when one object has
+// a short text and the next a long one.
+procedure TBoldFireDACParameter.UnprepareQuery;
+var
+  Query: TFDQuery;
+begin
+  if DatasetWrapper is TBoldFireDACQuery then
+    Query := TBoldFireDACQuery(DatasetWrapper).Query
+  else if DatasetWrapper is TBoldFireDACExecQuery then
+    Query := TBoldFireDACExecQuery(DatasetWrapper).ExecQuery
+  else
+    Query := nil;
+  if Assigned(Query) and Query.Prepared and not Query.Active then
+    Query.Unprepare;
+end;
+
+procedure TBoldFireDACParameter.ChangeDataType(Value: TFieldType);
+begin
+  if FDParam.DataType = Value then
+    Exit;
+  UnprepareQuery;
+  FDParam.DataType := Value;
+end;
+
+// The type is set first: FireDAC keeps a type that is already ftString, and
+// then converts the value to ANSI.
+procedure TBoldFireDACParameter.SetUnicodeString(const Value: string);
+const
+  cMaxWideStringLength = 4000; // FireDAC refuses a longer ftWideString on SQL Server and PostgreSQL
+var
+  Text: string;
+begin
+  if Value = '' then
+    Text := DatasetWrapper.DatabaseWrapper.SQLDataBaseConfig.EmptyStringMarker
+  else
+    Text := Value;
+  if Length(Text) > cMaxWideStringLength then
+  begin
+    ChangeDataType(ftWideMemo);
+    FDParam.Value := Text;
+  end
+  else
+  begin
+    ChangeDataType(ftWideString);
+    FDParam.AsWideString := Text;
   end;
 end;
 
@@ -1358,13 +1444,7 @@ end;
 
 procedure TBoldFireDACParameter.SetAsWideString(const Value: Widestring);
 begin
-  if Value = '' then
-  begin
-    FDParam.AsString := DatasetWrapper.DatabaseWrapper.SQLDataBaseConfig.EmptyStringMarker;
-  end else
-  begin
-    FDParam.AsWideString := Value;
-  end;
+  SetUnicodeString(Value);
 end;
 
 procedure TBoldFireDACParameter.SetAsWord(Value: Integer);
@@ -1374,7 +1454,7 @@ end;
 
 procedure TBoldFireDACParameter.SetDataType(Value: TFieldType);
 begin
-  FDParam.DataType := Value;
+  ChangeDataType(Value);
 end;
 
 procedure TBoldFireDACParameter.SetText(const Value: string);
@@ -1388,12 +1468,18 @@ begin
 end;
 
 procedure TBoldFireDACParameter.AssignFieldValue(const source: IBoldField);
+var
+  OldType: TFieldType;
 begin
   // Not FDParam.Assign(source.Field): TParam.Assign(TField) also copies the
   // field's name onto the parameter, and FireDAC binds by name - a statement
   // with :p0_0 markers then finds no parameter and binds NULL (TBoldDbCopy).
   // AssignFieldValue sets type and value only, like the base class does.
+  OldType := FDParam.DataType;
   FDParam.AssignFieldValue(source.Field, source.AsVariant);
+  // A versioned class: the object before this one may have had a changed text here, of another type
+  if FDParam.DataType <> OldType then
+    UnprepareQuery;
 end;
 
 procedure TBoldFireDACConnection.ReleaseCachedObjects;

@@ -45,6 +45,8 @@ type
     function AllNames: string;
     function PooledExecQueryImplementor: TObject;
     procedure EnableBatchQueries;
+    procedure MakeNameColumnUnicode;
+    procedure SetLongText(const AParam: IBoldParameter; const AText: string);
   public
     constructor Create(ASystemHandle: TBoldSystemHandle; AAdapter: TBoldAbstractDatabaseAdapter);
     destructor Destroy; override;
@@ -61,18 +63,31 @@ type
     procedure BatchReleasesQueryWithParamCheckRestored;
     { #80: a failed batch returns its query to the pool and the retry saves. }
     procedure FailedBatchLeavesSystemUsable;
+    { #203: a String attribute keeps characters that no Windows code page has together. }
+    procedure StringKeepsUnicode;
+    { #203: the same for texts on both sides of the 4000 and 8000 limits, in one prepared query. }
+    procedure LongStringKeepsUnicode;
+    { #203: such a text is found again, as a parameter of a query and as an OCL variable. }
+    procedure UnicodeParameterFindsObject;
+    { #203: one prepared query gets a new text and then a value copied from a field, whose
+      type can differ, as when several objects of a versioned class are saved. }
+    procedure CopiedFieldAfterNewText;
   end;
 
 implementation
 
 uses
   TypInfo,
+  DB,
+  BoldElements,
   BoldPersistenceControllerDefault;
 
 const
   cTestClass = 'TestClass';
   cNameAttribute = 'Name';
   cInvalidBatchPrefix = 'THIS IS NOT SQL;';
+  // Chinese, Cyrillic, Greek and a Swedish letter
+  cUnicodeText = 'x' + #$4E2D#$6587#$0416#$03A9#$00E5;
 
 { TBoldPersistenceScenarios }
 
@@ -310,6 +325,180 @@ begin
 
   Save;
   Assert.AreEqual(2, SavedObjectCount, 'The retried save must persist the object the failed batch dropped: ' + AllNames);
+end;
+
+// Bold's VARCHAR(255) column for a String cannot hold the values of these
+// scenarios on every engine; whether the adapter sends them is the question.
+procedure TBoldPersistenceScenarios.MakeNameColumnUnicode;
+var
+  Query: IBoldExecQuery;
+  SQL: string;
+begin
+  case FAdapter.DatabaseEngine of
+    dbeSQLServer:
+    begin
+      // The column has a default, and SQL Server refuses to alter it until that is gone
+      SQL := 'DECLARE @drop NVARCHAR(400); ' +
+        'SELECT @drop = ''ALTER TABLE TestClass DROP CONSTRAINT '' + QUOTENAME(d.name) ' +
+        'FROM sys.default_constraints d JOIN sys.columns c ' +
+        'ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id ' +
+        'WHERE d.parent_object_id = OBJECT_ID(''TestClass'') AND c.name = ''Name''; ' +
+        'EXEC(@drop); ' +
+        'ALTER TABLE TestClass ALTER COLUMN Name NVARCHAR(MAX)';
+      Config.ColumnTypeForString := 'NVARCHAR(%d)'; // as an application with such columns does
+    end;
+    dbePostgres: SQL := 'ALTER TABLE TestClass ALTER COLUMN Name TYPE TEXT';
+  else
+    Exit; // SQLite has no limit on a column
+  end;
+  Query := Database.GetExecQuery;
+  try
+    Query.AssignSQLText(SQL);
+    Query.ExecSQL;
+  finally
+    Database.ReleaseExecQuery(Query);
+  end;
+end;
+
+procedure TBoldPersistenceScenarios.StringKeepsUnicode;
+begin
+  MakeNameColumnUnicode;
+  NewTestObject(cUnicodeText);
+  Save;
+  Assert.AreEqual(1, SavedObjectCount, 'Saved objects');
+  Assert.AreEqual(1, CountWithName(cUnicodeText), 'The saved text: ' + AllNames);
+end;
+
+procedure TBoldPersistenceScenarios.SetLongText(const AParam: IBoldParameter; const AText: string);
+begin
+  // UniDAC cuts a long text on SQL Server unless the type is set (#210)
+  if SameText(FAdapter.ClassName, 'TBoldDatabaseAdapterUniDAC') and Config.IsSQLServerEngine then
+    AParam.DataType := ftWideMemo;
+  AParam.AsString := AText;
+end;
+
+// The model limits the attribute to 255 characters, so these go straight to
+// the parameter, in one query as when Bold saves many objects.
+procedure TBoldPersistenceScenarios.LongStringKeepsUnicode;
+const
+  cLengths: array[0..6] of Integer = (6, 10000, 6, 4000, 4001, 8001, 6);
+var
+  ExecQuery: IBoldExecQuery;
+  Query: IBoldQuery;
+  IdParam, NameParam: IBoldParameter;
+  Text, Saved: string;
+  i: Integer;
+begin
+  MakeNameColumnUnicode;
+  NewTestObject('short');
+  Save;
+
+  ExecQuery := Database.GetExecQuery;
+  Query := Database.GetQuery;
+  try
+    ExecQuery.AssignSQLText('UPDATE TestClass SET Name = :Name WHERE BOLD_ID > :Id');
+    for i := Low(cLengths) to High(cLengths) do
+    begin
+      Text := '';
+      while Length(Text) < cLengths[i] do
+        Text := Text + cUnicodeText;
+      SetLength(Text, cLengths[i]);
+      IdParam := ExecQuery.ParamByName('Id');
+      IdParam.AsInteger := 0; // set before the text: a change of its type must not lose this value
+      NameParam := ExecQuery.ParamByName('Name');
+      SetLongText(NameParam, Text);
+      ExecQuery.ExecSQL;
+
+      // The CAST: on SQLite the column is declared VARCHAR(255), and the adapters read no more than that
+      if FAdapter.DatabaseEngine in [dbeSQLServer, dbePostgres] then
+        Query.AssignSQLText('SELECT Name FROM TestClass')
+      else
+        Query.AssignSQLText('SELECT CAST(Name AS TEXT) AS Name FROM TestClass');
+      Query.Open;
+      Saved := Query.FieldByName('Name').AsString;
+      Query.Close;
+      Assert.AreEqual(Length(Text), Length(Saved), 'Length of the saved text');
+      Assert.IsTrue(Text = Saved, 'The saved text begins with: ' + Copy(Saved, 1, 20));
+    end;
+  finally
+    Database.ReleaseQuery(Query);
+    Database.ReleaseExecQuery(ExecQuery);
+  end;
+end;
+
+procedure TBoldPersistenceScenarios.UnicodeParameterFindsObject;
+var
+  Query: IBoldQuery;
+  Vars: TBoldExternalVariableList;
+  Found: TBoldIndirectElement;
+begin
+  MakeNameColumnUnicode;
+  NewTestObject(cUnicodeText);
+  NewTestObject('other');
+  Save;
+  ReloadFromDatabase;
+
+  Query := Database.GetQuery;
+  try
+    Query.AssignSQLText('SELECT BOLD_ID FROM TestClass WHERE Name = :Name');
+    Query.ParamByName('Name').AsString := cUnicodeText;
+    Query.Open;
+    Assert.IsFalse(Query.Eof, 'The query finds the object');
+    Query.Close;
+  finally
+    Database.ReleaseQuery(Query);
+  end;
+
+  Found := TBoldIndirectElement.Create;
+  Vars := TBoldExternalVariableList.CreateWithStringVariable('v', cUnicodeText, System.Evaluator);
+  try
+    System.EvaluateExpression('TestClass.allInstances->select(name = v)', Found, True, Vars);
+    Assert.AreEqual(1, (Found.Value as TBoldObjectList).Count, 'The OCL in the database finds the object');
+  finally
+    Vars.Free;
+    Found.Free;
+  end;
+end;
+
+// Both lengths: the field is a memo on some engines and a string on others.
+procedure TBoldPersistenceScenarios.CopiedFieldAfterNewText;
+const
+  cLengths: array[0..1] of Integer = (6, 5000);
+var
+  ExecQuery: IBoldExecQuery;
+  Source: IBoldQuery;
+  i: Integer;
+begin
+  MakeNameColumnUnicode;
+  NewTestObject(cUnicodeText);
+  Save;
+
+  ExecQuery := Database.GetExecQuery;
+  Source := Database.GetQuery;
+  try
+    ExecQuery.AssignSQLText('UPDATE TestClass SET Name = :Name');
+    for i := Low(cLengths) to High(cLengths) do
+    begin
+      Source.AssignSQLText('SELECT Name FROM TestClass');
+      Source.Open;
+      SetLongText(ExecQuery.ParamByName('Name'), StringOfChar('x', cLengths[i]));
+      ExecQuery.ExecSQL;
+      ExecQuery.ParamByName('Name').AssignFieldValue(Source.FieldByName('Name'));
+      ExecQuery.ExecSQL;
+      ExecQuery.ParamByName('Name').AsAnsiString := 'x'; // an AnsiString attribute
+      ExecQuery.ExecSQL;
+      ExecQuery.ParamByName('Name').AssignFieldValue(Source.FieldByName('Name'));
+      ExecQuery.ExecSQL;
+      Source.Close;
+
+      Source.Open;
+      Assert.AreEqual(cUnicodeText, Source.FieldByName('Name').AsString, 'The copied text');
+      Source.Close;
+    end;
+  finally
+    Database.ReleaseQuery(Source);
+    Database.ReleaseExecQuery(ExecQuery);
+  end;
 end;
 
 end.

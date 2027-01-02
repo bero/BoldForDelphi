@@ -37,6 +37,18 @@ type
     [Test]
     [Category('DB')]
     procedure FailedBatchLeavesSystemUsable;
+    [Test]
+    [Category('DB')]
+    procedure StringKeepsUnicode;
+    [Test]
+    [Category('DB')]
+    procedure LongStringKeepsUnicode;
+    [Test]
+    [Category('DB')]
+    procedure UnicodeParameterFindsObject;
+    [Test]
+    [Category('DB')]
+    procedure CopiedFieldAfterNewText;
   end;
 
 implementation
@@ -79,6 +91,26 @@ end;
 procedure TTestPersistenceScenariosUniDAC.FailedBatchLeavesSystemUsable;
 begin
   FScenarios.FailedBatchLeavesSystemUsable;
+end;
+
+procedure TTestPersistenceScenariosUniDAC.StringKeepsUnicode;
+begin
+  FScenarios.StringKeepsUnicode;
+end;
+
+procedure TTestPersistenceScenariosUniDAC.LongStringKeepsUnicode;
+begin
+  FScenarios.LongStringKeepsUnicode;
+end;
+
+procedure TTestPersistenceScenariosUniDAC.UnicodeParameterFindsObject;
+begin
+  FScenarios.UnicodeParameterFindsObject;
+end;
+
+procedure TTestPersistenceScenariosUniDAC.CopiedFieldAfterNewText;
+begin
+  FScenarios.CopiedFieldAfterNewText;
 end;
 
 initialization
