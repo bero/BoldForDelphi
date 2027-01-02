@@ -184,6 +184,8 @@ begin
   GHandler := TEchoHandler.Create;
   GServer := TIdHTTPServer.Create(nil);
   GServer.DefaultPort := 0;          // let the OS pick a free port
+  // Only this machine: otherwise Windows Firewall asks about each new path of the exe
+  GServer.Bindings.Add.IP := '127.0.0.1';
   GServer.OnCommandGet := GHandler.CommandGet;
   GServer.Active := True;
   FPort := GServer.Bindings[0].Port;
@@ -225,7 +227,7 @@ var
 begin
   Connection := AConnectionClass.Create(nil);
   try
-    Connection.URL := Format('http://localhost:%d/persistence', [FPort]);
+    Connection.URL := Format('http://127.0.0.1:%d/persistence', [FPort]);
     Service := TBoldHTTPSOAPService.Create;
     try
       Service.WebConnection := Connection;
